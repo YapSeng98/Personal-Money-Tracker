@@ -130,6 +130,37 @@ def fetch_table(key, table):
     return rows
 
 
+def fetch_receipts(key, txn_rows, stage):
+    # Receipt photos (migration 008) live in the private "receipts" bucket, not
+    # in a table. Each one a transaction points at is copied into the backup
+    # under receipts/<user id>/<transaction id>.jpg. A photo that can't be
+    # fetched is noted and skipped: the rows are the backup; the photos are extra.
+    paths = sorted({r['receipt_path'] for r in txn_rows or [] if r.get('receipt_path')})
+    got = missing = 0
+    for p in paths:
+        safe = os.path.normpath(p)
+        if safe.startswith('..') or os.path.isabs(safe):
+            missing += 1
+            continue
+        headers = {'apikey': key}
+        if key.startswith('eyJ'):
+            headers['Authorization'] = 'Bearer ' + key
+        url = f'{SUPABASE_URL}/storage/v1/object/receipts/' + urllib.parse.quote(p)
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=60) as r:
+                data = r.read()
+        except (urllib.error.HTTPError, urllib.error.URLError) as e:
+            log(f'  receipt {p}: not copied ({getattr(e, "code", None) or getattr(e, "reason", e)})')
+            missing += 1
+            continue
+        dest = os.path.join(stage, 'receipts', safe)
+        os.makedirs(os.path.dirname(dest), exist_ok=True)
+        with open(dest, 'wb') as f:
+            f.write(data)
+        got += 1
+    return got, missing
+
+
 def newest_backup_age(today):
     """Days since the newest finished backup folder, or None if there is none."""
     if not os.path.isdir(BACKUP_DIR):
@@ -179,10 +210,13 @@ def main():
     os.makedirs(stage)
 
     counts, per_user = {}, {}
+    txn_rows = []
     for table in TABLES:
         rows = fetch_table(key, table)
         if rows is None:
             continue
+        if table == 'transactions':
+            txn_rows = rows
         with open(os.path.join(stage, table + '.json'), 'w') as f:
             json.dump(rows, f, indent=1, ensure_ascii=False)
         counts[table] = len(rows)
@@ -199,8 +233,13 @@ def main():
         shutil.rmtree(stage, ignore_errors=True)
         fail('no transactions came back — refusing to write an empty backup; previous ones are untouched')
 
+    receipts_saved, receipts_missing = fetch_receipts(key, txn_rows, stage)
+    if receipts_saved or receipts_missing:
+        log(f'  receipts: {receipts_saved} copied' + (f', {receipts_missing} could not be' if receipts_missing else ''))
+
     with open(os.path.join(stage, 'manifest.json'), 'w') as f:
         json.dump({'exported_on': today, 'source': SUPABASE_URL, 'tables': counts,
+                   'receipts': {'copied': receipts_saved, 'missing': receipts_missing},
                    'total_rows': sum(counts.values()), 'per_user': per_user,
                    'redacted_fields': [f'{t}.{c}' for t, cols in REDACT.items() for c in cols]},
                   f, indent=2)
