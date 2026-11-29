@@ -13,6 +13,9 @@
       // &open=wall|year|budget: a window on top of the page, for screenshots
       const open = P.get('open');
       if (open === 'wall') openWall(); else if (open === 'year') openYearReview(); else if (open === 'budget') { openBudgetModal(); setSelectVal('budget-cat', 'Food & Drink'); renderBudgetSuggestions(); }
+      else if (open === 'txn') openTxnModal();
+      else if (open === 'cmdk') { openCmdK(); const box = document.getElementById('cmdk-input'); box.value = 'grab'; renderCmdK(); }
+      else if (open === 'keys') openShortcuts();
       else if (open === 'returns') {
         // Investment returns with accounts in several currencies, scrolled to.
         const d = localDateStr();
@@ -1376,6 +1379,115 @@
            'shortcuts: ?add=transfer opens the transfer form, and the address forgets it', location.search);
         closeTxnModal();
         history.replaceState(null, '', keepUrl);
+      }
+
+      // ── Pro: the overview panels and status bar; the palette and shortcuts ──
+      {
+        const keepTheme = state.theme, keepMask = state.balancesMasked, keepNotes = (state.notes || []).slice(), keepRange = state.proRange, keepMonth = state.filterMonth;
+        const shownEl = el => !!el && getComputedStyle(el).display !== 'none' && el.getClientRects().length > 0;
+        setTheme('light'); nav('dashboard'); await wait(20);
+        ok(!shownEl($('#pro-overview')) && !$('#pro-overview .pro-panel') && !shownEl($('#pro-status')), 'pro: Ledger shows no Pro panels and no status bar');
+        state.balancesMasked = false;
+        setTheme('pro'); await wait(30); nav('dashboard'); await wait(30);
+        ok(shownEl($('#pro-overview')) && $$('#pro-overview .pro-panel').length === 5, 'pro: the overview has its five panels', $$('#pro-overview .pro-panel').length);
+        const cur = proCur(), month = state.filterMonth, today = localDateStr();
+        // Net worth: each account's balance at the month end, added up here.
+        const endMonth = month < today.slice(0, 7) ? month : today.slice(0, 7);
+        const nwHere = Math.round(state.accounts.filter(a => (a.currency || state.currency) === cur).reduce((sum, a) => sum + balanceOn(a, monthEndDate(endMonth)), 0) * 100) / 100;
+        ok($('#pro-nw-now').textContent === fmtSigned(nwHere, cur), 'pro: net worth is every account in the currency at the month end', `${$('#pro-nw-now').textContent} vs ${fmtSigned(nwHere, cur)}`);
+        // Budget pace: the budgets against what the Budgets page says each has spent.
+        const mineB = state.budgets.filter(b => (b.currency || state.currency) === cur);
+        if (mineB.length && month < today.slice(0, 7)) {
+          const total = mineB.reduce((sum, b) => sum + pfmtBudgetLimit(b, state.transactions, month, state.currency), 0);
+          const spent = [...new Set(mineB.map(b => b.category))].reduce((sum, cat) => sum + getBudgetSpent(cat, cur, month), 0);
+          const diff = Math.round((total - spent) * 100) / 100;
+          ok($('#pro-pace-chip').textContent === `${fmtWithCur(Math.abs(diff), cur)} ${diff >= 0 ? 'under' : 'over'} pace`, 'pro: budget pace for a past month is the budgets less what they spent', $('#pro-pace-chip').textContent);
+        }
+        // Cash flow: the month in view says the Monthly Review's income and spending.
+        const st = curStats(cur, getMonthTxns(month), month), flowLabel = ($('.pro-flow svg') || { getAttribute: () => '' }).getAttribute('aria-label') || '';
+        ok(!(st.inc || st.exp) || (flowLabel.includes(`income ${fmtWithCur(st.inc, cur)}`) && flowLabel.includes(`spending ${fmtWithCur(st.exp, cur)}`)), 'pro: cash flow agrees with the Monthly Review', flowLabel);
+        // Range: 3 months is three month ends.
+        $$('.pro-seg button').find(b => b.textContent === '3M').click(); await wait(20);
+        ok(state.proRange === '3M' && $$('.pro-nw .pc-hit').length === 3 && $$('.pro-seg button').find(b => b.textContent === '3M').getAttribute('aria-pressed') === 'true', 'pro: a range button redraws net worth over that many months');
+        // Hidden balances stay hidden here too.
+        state.balancesMasked = true; renderProOverview();
+        ok($('#pro-nw-now').textContent === '••••' && !$('.pro-nw .pc-tick'), 'pro: hidden balances hide net worth and its axis');
+        state.balancesMasked = false;
+        // Next 14 days: a note due tomorrow, with what it will take out.
+        const tomorrow = localDateStr(new Date(Date.now() + 86400000));
+        state.notes = keepNotes.concat([{ id: 'pro-note', body: 'Pay the plumber', amount: 42, currency: cur, dueDate: tomorrow, kind: 'expense' }]);
+        renderProOverview();
+        const nextText = $('.pro-next').textContent, dueNow = upcomingDue(upcomingItems(state.bills || [], state.transactions, state.notes, today, state.currency, 14));
+        ok(/Pay the plumber/.test(nextText) && /Note/.test(nextText) && Object.entries(dueNow).every(([cc, v]) => $('#pro-next-due').textContent.includes(fmtWithCur(v, cc))) && dueNow[cur] >= 42,
+           'pro: next 14 days lists a dated note and adds it to what is due', $('#pro-next-due').textContent);
+        state.notes = keepNotes; renderProOverview();
+        // The status bar
+        renderProStatus();
+        ok((window.innerWidth > 900 ? shownEl($('#pro-status')) : !shownEl($('#pro-status'))) && /transactions? in /.test($('#pro-status').textContent) && /backup/i.test($('#pro-status').textContent),
+           'pro: the status bar shows saving, backup and this month (on a computer; a phone has no room for it)', $('#pro-status').textContent);
+
+        // Command palette: Ctrl K opens it from anywhere.
+        const key = (k, o = {}, target = document.body) => target.dispatchEvent(new KeyboardEvent('keydown', Object.assign({ key: k, bubbles: true, cancelable: true }, o)));
+        const typeIn = async q => { const box = $('#cmdk-input'); box.value = q; box.dispatchEvent(new Event('input', { bubbles: true })); await wait(10); };
+        key('k', { ctrlKey: true }); await wait(30);
+        ok($('#cmdk-modal').classList.contains('open') && document.activeElement === $('#cmdk-input') && $$('#cmdk-list [role="option"]').length > 5,
+           'palette: Ctrl K opens it with the field focused, listing actions and pages');
+        const wet = state.transactions.find(t => !t.transferGroup && /Wet market/.test(t.description || ''));
+        await typeIn('wet market');
+        const first = $('#cmdk-list [role="option"]');
+        ok(first && /Wet market/.test(first.textContent) && first.getAttribute('aria-selected') === 'true' && $('#cmdk-input').getAttribute('aria-activedescendant') === first.id,
+           'palette: typing finds transactions by the Transactions page search, first one chosen', first && first.textContent);
+        key('Enter', {}, $('#cmdk-input')); await wait(40);
+        ok(!$('#cmdk-modal').classList.contains('open') && $('#txn-modal').classList.contains('open') && (!wet || $('#txn-desc').value === wet.description), 'palette: Enter opens the transaction');
+        closeTxnModal(); await wait(20);
+        key('k', { ctrlKey: true }); await wait(20);
+        await typeIn('go to budg');
+        ok($$('#cmdk-list [role="option"]').length === 1 && /Go to Budgets/.test($('#cmdk-list').textContent), 'palette: actions and pages match by name');
+        key('Enter', {}, $('#cmdk-input')); await wait(30);
+        ok(activeViewName() === 'budgets', 'palette: Enter on a page goes there');
+        key('k', { ctrlKey: true }); await wait(20);
+        await typeIn('add');
+        key('ArrowDown', {}, $('#cmdk-input')); await wait(10);
+        const sel = $('#cmdk-list .cmdk-item.sel');
+        ok(sel && /Add income/.test(sel.textContent) && sel.getAttribute('aria-selected') === 'true', 'palette: the arrow keys move the choice', sel && sel.textContent);
+        key('Escape'); await wait(20);
+        ok(!$('#cmdk-modal').classList.contains('open'), 'palette: Esc closes it');
+        key('k', { ctrlKey: true }); await wait(20);
+        await typeIn('grab');
+        key('Enter', { shiftKey: true }, $('#cmdk-input')); await wait(40);
+        ok(activeViewName() === 'transactions' && $('#search-input').value === 'grab' && $('#filter-period').value === 'all', 'palette: Shift Enter shows every matching transaction');
+        $('#search-input').value = ''; $('#filter-period').value = ''; renderTransactions();
+
+        // Keyboard shortcuts
+        document.activeElement && document.activeElement.blur && document.activeElement.blur();
+        for (const [k, type] of [['e', 'expense'], ['i', 'income'], ['t', 'transfer']]) {
+          key(k); await wait(30);
+          ok($('#txn-modal').classList.contains('open') && state.currentType === type, `shortcuts: ${k.toUpperCase()} opens the form for ${type}`, state.currentType);
+          closeTxnModal(); await wait(20);
+        }
+        $('#search-input').focus(); key('e', {}, $('#search-input')); await wait(20);
+        ok(!$('#txn-modal').classList.contains('open'), 'shortcuts: never while typing in a field');
+        $('#search-input').blur();
+        const m0 = state.filterMonth;
+        key('['); await wait(20);
+        ok(state.filterMonth === prevMonthKey(m0), 'shortcuts: [ goes to the month before');
+        key(']'); await wait(20);
+        ok(state.filterMonth === m0, 'shortcuts: ] comes back');
+        key('g'); key('a'); await wait(30);
+        ok(activeViewName() === 'analytics', 'shortcuts: G then A goes to Analytics');
+        const masked0 = !!state.balancesMasked;
+        key('h'); await wait(20);
+        ok(!!state.balancesMasked === !masked0, 'shortcuts: H hides or shows balances');
+        state.balancesMasked = masked0; saveState();
+        key('?'); await wait(30);
+        ok($('#keys-modal').classList.contains('open') && /Keyboard shortcuts/.test($('#keys-modal').textContent), 'shortcuts: ? lists them');
+        key('e'); await wait(20);
+        ok(!$('#txn-modal').classList.contains('open'), 'shortcuts: never over an open window');
+        key('Escape'); await wait(20);
+        ok(!$('#keys-modal').classList.contains('open'), 'shortcuts: Esc closes the list');
+
+        state.proRange = keepRange; state.filterMonth = keepMonth; state.balancesMasked = keepMask;
+        setTheme(keepTheme); await wait(20); nav('dashboard'); await wait(10);
       }
 
       // ── Investment returns, repeat suggestions, better search, wall ──

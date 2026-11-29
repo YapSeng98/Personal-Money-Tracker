@@ -73,14 +73,21 @@ For a layer of privacy on top of auto-connect — a PIN prompt on every reopen, 
 
 The PIN is stored only on this device (like the balance mask) — it never reaches Supabase, and doesn't sync to your other devices. Each device you use it on needs its own PIN set separately.
 
-### Light & dark theme
+### Looks: Ledger, Pro and Command Center
 
-**Settings → Appearance**, or the 🌙 / ☀️ button in the top bar for a quick flip.
+**Settings → Appearance**, or the button in the top bar to step through them.
 
-- **Auto** (default) follows your phone or computer's own light/dark setting — including switching automatically when your device does at sunset
-- **Light** / **Dark** pin it on this device regardless of the system setting
+- **Ledger** is the everyday look. **Auto** (default) follows your phone or computer's light/dark setting, including when it switches at sunset; **Light** and **Dark** pin it on this device.
+- **Pro** (dark or light) is denser and adds five panels to the dashboard: your net worth over time (3 months to 2 years), how this month's budgeted spending compares with spending the budget evenly, six months of income against spending, the categories most above or below their usual, and everything due in the next 14 days. A bar along the bottom shows whether everything is saved, when you last backed up, and the month's count.
+- **Command Center** is the operations-room dark look.
 
-The choice is saved per device, so your phone can run dark while your laptop stays light.
+The choice is saved per device, so your phone can run Ledger while your laptop runs Pro.
+
+### Search and keyboard shortcuts
+
+Press **Ctrl K** (**⌘ K** on a Mac), or the search button in the top bar, to find any transaction by words or amount (`grab`, `27.90`, `>100`) or to jump to a page or action. **Enter** opens what's chosen; **Shift Enter** shows every matching transaction.
+
+When you're not typing in a field: **E**, **I**, **T** add an expense, income or transfer · **/** searches transactions · **[** and **]** change month · **H** hides balances · **G** then a letter goes to a page (D dashboard, T transactions, N notes, B budgets, L bills, G goals, A analytics, C accounts, S settings) · **?** shows the list.
 
 ### Working offline
 

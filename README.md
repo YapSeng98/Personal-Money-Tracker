@@ -374,21 +374,45 @@ added to a home screen; `sw.js` caches the page and its pinned libraries
 (network-first for the page, never for Supabase), so it opens with no
 connection and queues changes in the outbox.
 
-**Three themes.** Light, Dark and Command Center (Settings → Appearance, or
-the top-bar button, which steps light → dark → Command Center). Command Center
-is the dark theme with a skin on top (`data-theme="dark"` plus
-`data-skin="command"`), so every dark-mode rule still applies. It reads as an
-operations wall: square instrument panels with a bracket at each corner (drawn
-as background gradients, so no pseudo-element is taken), a header rule and a lit
-marker on every panel title, line icons in the menus, logo and theme button (each
-holder keeps its emoji in `.emo` for Light and Dark, `lineIcon()` draws the rest),
-a cyan grid with scan lines behind the page, Chakra Petch figures that line up,
-and outlined buttons that light up on hover. From 1280px the top bar carries a
-live status strip (`#cc-status`): the connection (ONLINE, n QUEUED, OFFLINE,
-n NOT SAVED, or LOCAL when signed out), a clock, and the last sync. It changes its
-text nodes in place, so the once-a-second tick doesn't wake the accessibility
-observer, and it is hidden from screen readers since the sync badge and month bar
-say the same. Its text tokens keep 4.5:1 like the others.
+**Three looks.** Settings → Appearance groups them; the top-bar button steps
+light → dark → Pro → Command Center.
+
+- **Ledger** (Auto, Light, Dark) is the default. One typeface (Geist, with
+  tabular figures so amounts line up), calm cards with a hairline border and
+  the faintest shadow, no glow, glass or grid. One accent (indigo) for actions
+  and the current page; green only for money in; red only for over budget or
+  below zero; spending is plain text with a minus, as a bank shows it.
+  Categories are line icons (`catLine()`, `catMark()`) in the colour-blind-safe
+  chart colours (`CAT_PAL`), a light and a dark step each (`catColor()`), so a
+  category keeps its colour on every chart. The emoji stay in `.emo`, hidden,
+  for anything that reads the text. The Ledger layer is scoped
+  `html:not([data-skin="command"])`.
+- **Pro** (`pro`, `pro-light`; `data-skin="pro"`) is Ledger made denser for
+  analysis: a graphite palette (or a crisp light one), small-caps panel labels,
+  tighter rows, and on the dashboard five more panels (`renderProOverview()`):
+  net worth at each month end with 3M/6M/1Y/2Y ranges and a currency picker;
+  budget pace (what the budgeted categories have cost day by day, against
+  spending the budget evenly — `budgetPace()`); six months of cash flow
+  (income above the line, spending below, the difference marked); movers
+  against the usual (the running-high rule both ways — `proMovers()`); and the
+  next 14 days (unpaid bills including late ones, dated notes, the next run of
+  each repeating transaction — `upcomingItems()`, with what they take out per
+  currency). Charts are drawn at the size they show, so their text stays
+  11px. A status bar along the foot shows saving, the last backup and the
+  month's count.
+- **Command Center** is the dark theme with its own skin
+  (`data-skin="command"`), unchanged: an operations wall of square instrument
+  panels with corner brackets, a cyan grid, Chakra Petch figures, and from
+  1280px a live status strip (`#cc-status`).
+
+**Search and shortcuts, in every look.** Ctrl/⌘ K opens a command palette: it
+finds transactions by the Transactions page's own search rules (Enter opens one,
+Shift Enter shows every match on the Transactions page), and runs actions — add
+an expense, income or transfer, go to any page, hide balances, back up, switch
+theme. Keys, whenever you are not typing and no window is open: E, I, T add;
+`/` searches; `[` and `]` change month; H hides balances; G then D, T, N, B, L,
+G, A, C or S goes to a page; `?` lists them. Text tokens keep 4.5:1 or more in
+every look; the accessibility audit checks all five.
 
 **Accessible by default.** A few page-wide rules (`a11yPass`, re-run whenever
 the page changes) keep every new form and button accessible: a `<label>` labels

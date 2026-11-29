@@ -1955,6 +1955,105 @@ html:not([data-skin="command"]) .ai-btn:hover{transform:none;}
 
 @media(max-width:900px){ html:not([data-skin="command"]) .txn-ico{width:34px;height:34px;} }
 
+/* ── Pro: panels, status bar; the palette and shortcuts window (every theme) ── */
+.sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;}
+.pro-only{display:none;}
+html[data-skin="pro"] .pro-only{display:block;}
+.pro-grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:12px;margin-bottom:12px;}
+.pro-grid>*{min-width:0;}
+.pro-next{grid-column:1/-1;}
+@media(max-width:1100px){ .pro-grid{grid-template-columns:minmax(0,1fr);} }
+.pro-panel{display:flex;flex-direction:column;gap:10px;}
+.pro-ph{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding-bottom:10px;border-bottom:1px solid var(--border);}
+.pro-pt{margin:0;font-size:13px;font-weight:600;color:var(--ink);}
+.pro-ctl{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.pro-sel{width:auto;padding:4px 28px 4px 10px;font-size:12px;font-weight:600;min-height:30px;}
+.pro-cur{font-size:12px;font-weight:600;color:var(--ink2);}
+.pro-seg{display:flex;gap:2px;background:var(--bg);border:1px solid var(--border);border-radius:7px;padding:2px;}
+.pro-seg button{font:inherit;font-size:12px;font-weight:500;color:var(--muted);background:transparent;border:0;border-radius:5px;padding:4px 9px;min-height:26px;cursor:pointer;}
+.pro-seg button.on{background:var(--hover);color:var(--ink);font-weight:600;}
+.pro-kpi{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;}
+.pro-big{font-size:24px;font-weight:600;letter-spacing:-.02em;}
+.pro-chg{font-size:12px;font-weight:600;} .pro-chg.up{color:var(--jade-t);} .pro-chg.down{color:var(--coral-t);}
+.pro-sub{font-size:12px;color:var(--muted);}
+.pro-chip{font-size:12px;font-weight:600;border-radius:999px;padding:2px 9px;white-space:nowrap;}
+.pro-chip.ok{color:var(--jade-t);background:var(--jade-s);} .pro-chip.warn{color:var(--amber-t);background:var(--amber-s);}
+.pro-empty{font-size:13px;color:var(--muted);margin:6px 0;}
+.pro-legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);}
+.pro-legend span{display:inline-flex;align-items:center;gap:6px;}
+.pro-legend i{display:inline-block;}
+.lg-line{width:14px;height:2px;background:var(--line,var(--indigo));} .lg-dash{width:14px;border-top:2px dashed var(--muted);}
+.lg-in{width:10px;height:10px;border-radius:2px;background:var(--jade);} .lg-out{width:10px;height:10px;border-radius:2px;background:var(--spend,#98A2B3);}
+.lg-net{width:8px;height:8px;border-radius:50%;background:var(--ink);}
+.pro-chart{display:block;overflow:visible;}
+.pro-chart .pc-grid{stroke:var(--track);stroke-width:1;} .pro-chart .pc-zero{stroke:var(--border2);stroke-width:1;}
+.pro-chart .pc-tick,.pro-chart .pc-x{font-size:11px;fill:var(--muted);font-family:var(--ff);}
+.pro-chart .pc-x.now{fill:var(--ink);font-weight:600;}
+.pro-chart .pc-area{fill:var(--area,rgba(79,70,229,.1));}
+.pro-chart .pc-line{fill:none;stroke:var(--line,var(--indigo));stroke-width:2;stroke-linejoin:round;stroke-linecap:round;}
+.pro-chart .pc-dot{fill:var(--line,var(--indigo));stroke:var(--card);stroke-width:2;}
+.pro-chart .pc-hit{fill:transparent;cursor:default;}
+.pro-chart .pc-pace{stroke:var(--muted);stroke-width:1.5;stroke-dasharray:5 4;}
+.pro-chart .pc-pace-dot{fill:var(--card);stroke:var(--muted);stroke-width:1.5;}
+.pro-chart .pc-today{stroke:var(--muted);stroke-width:1;stroke-dasharray:2 3;}
+.pro-chart .pc-in{fill:var(--jade);} .pro-chart .pc-out{fill:var(--spend,#98A2B3);}
+.pro-chart .pc-net{fill:none;stroke:var(--ink);stroke-width:1.5;stroke-linejoin:round;}
+.pro-chart .pc-net-dot{fill:var(--ink);stroke:var(--card);stroke-width:2;}
+.pro-chart .pc-val{font-size:12px;font-weight:600;fill:var(--ink);font-family:var(--ff);paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round;}
+.pro-rows{display:flex;flex-direction:column;}
+.pro-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--border);font-size:13px;}
+.pro-rows .pro-row:first-child{border-top:0;}
+.pr-name{min-width:0;font-weight:500;overflow-wrap:anywhere;}
+.pr-name small,.pr-num small{display:block;font-size:11.5px;font-weight:400;color:var(--muted);}
+.pr-name .late{color:var(--coral-t);font-weight:600;}
+.pr-num{text-align:right;font-weight:600;white-space:nowrap;} .pr-num.in{color:var(--jade-t);}
+.pr-date{font-size:12px;color:var(--muted);white-space:nowrap;}
+.pro-next-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));column-gap:24px;}
+.pro-next-list .pro-row{grid-template-columns:auto minmax(0,1fr) auto;}
+.pro-status{position:sticky;bottom:0;z-index:40;margin-top:auto;}
+html[data-skin="pro"] .pro-status{display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding:6px 20px;background:var(--card);border-top:1px solid var(--border);font-size:12px;color:var(--muted);}
+@media(max-width:900px){ html[data-skin="pro"] .pro-status{display:none;} }
+.ps-i{display:inline-flex;align-items:center;gap:6px;}
+.ps-dot{width:7px;height:7px;border-radius:50%;background:var(--jade);} .ps-dot.wait{background:var(--amber);} .ps-dot.off{background:var(--coral);}
+.ps-keys{margin-left:auto;display:flex;gap:6px;}
+.ps-k{font:inherit;font-size:12px;color:var(--muted);background:transparent;border:0;border-radius:6px;padding:3px 6px;cursor:pointer;min-height:26px;}
+.ps-k:hover{color:var(--ink);background:var(--hover);}
+/* Top-bar search: an icon in Ledger, a field in Pro */
+.cmdk-trigger .cmdk-trigger-text,.cmdk-trigger .cmdk-trigger-kbd{display:none;}
+html[data-skin="pro"] .cmdk-trigger{min-width:240px;justify-content:flex-start;gap:8px;color:var(--muted);font-weight:500;background:var(--bg);}
+html[data-skin="pro"] .cmdk-trigger .cmdk-trigger-text{display:inline;flex:1;text-align:left;}
+html[data-skin="pro"] .cmdk-trigger .cmdk-trigger-kbd{display:inline;}
+@media(max-width:1100px){ html[data-skin="pro"] .cmdk-trigger{min-width:0;} html[data-skin="pro"] .cmdk-trigger :is(.cmdk-trigger-text,.cmdk-trigger-kbd){display:none;} }
+@media(max-width:600px){ .cmdk-trigger{display:none!important;} }
+/* The palette */
+.cmdk-backdrop{align-items:flex-start;padding-top:12vh;}
+.modal.cmdk{width:620px;padding:0;overflow:hidden;display:flex;flex-direction:column;max-height:72vh;}
+.cmdk-search{display:flex;align-items:center;gap:10px;padding:0 14px;border-bottom:1px solid var(--border);color:var(--muted);}
+.cmdk-input{flex:1;min-width:0;border:0;outline:0;background:transparent;font:inherit;font-size:16px;color:var(--ink);padding:16px 0;}
+.cmdk-esc{font-family:var(--fk);font-size:11px;color:var(--ink2);background:var(--hover);border:1px solid var(--border);border-radius:5px;padding:3px 7px;cursor:pointer;min-height:28px;}
+.cmdk-list{overflow-y:auto;padding:6px;}
+.cmdk-h{font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);padding:10px 10px 6px;}
+.cmdk-item{display:flex;align-items:center;gap:10px;padding:8px 10px;min-height:40px;border-radius:8px;cursor:pointer;font-size:14px;}
+.cmdk-item.sel{background:var(--hover);}
+.cmdk-ico{display:inline-flex;color:var(--ink2);flex-shrink:0;}
+.cmdk-l{flex:1;min-width:0;overflow-wrap:anywhere;}
+.cmdk-l small{display:block;font-size:12px;color:var(--muted);}
+.cmdk-amt{font-weight:600;white-space:nowrap;} .cmdk-amt.in{color:var(--jade-t);}
+.cmdk-keys{display:flex;gap:4px;flex-shrink:0;}
+.cmdk-empty{padding:22px 12px;text-align:center;color:var(--muted);font-size:14px;}
+.cmdk-foot{display:flex;gap:16px;flex-wrap:wrap;padding:9px 14px;border-top:1px solid var(--border);font-size:12px;color:var(--muted);}
+@media(max-width:640px){ .cmdk-backdrop{padding-top:0;align-items:stretch;} .modal.cmdk{max-height:none;height:100%;border-radius:0;} .cmdk-foot{display:none;} }
+.keys-modal{width:520px;}
+.keys-list{display:flex;flex-direction:column;}
+.keys-row{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:9px 0;border-top:1px solid var(--border);font-size:14px;}
+.keys-row:first-child{border-top:0;}
+.keys-row span:last-child{white-space:nowrap;color:var(--muted);font-size:12px;}
+.keys-note{font-size:12px;color:var(--muted);margin-top:12px;}
+
+/* Ledger: the add form — a neutral segmented control, sentence-case labels */
+html:not([data-skin="command"]) .type-tab.active{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(16,24,40,.14);border-color:transparent;}
+html:not([data-skin="command"]) .form-label{text-transform:none;letter-spacing:0;font-size:13px;font-weight:500;color:var(--ink2);}
+
 </style>
 <!-- Pinned to one version, with its hash: a floating "@2" let every new 2.x release
      reach users untested, and the integrity check refuses a file that was altered. -->
@@ -2057,6 +2156,7 @@ html:not([data-skin="command"]) .ai-btn:hover{transform:none;}
     </div>
     <div class="topbar-actions">
       <button class="btn btn-sm sync-badge" id="sync-badge" onclick="onSyncBadge()" hidden></button>
+      <button class="btn btn-ghost btn-sm cmdk-trigger" id="cmdk-trigger" onclick="openCmdK()" title="Search or jump to" aria-label="Search or jump to"><svg class="line-ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="cmdk-trigger-text">Search or jump to…</span><kbd class="cmdk-trigger-kbd">⌘K</kbd></button>
       <button class="btn btn-ghost btn-sm" id="theme-toggle-btn" onclick="toggleTheme()" title="Switch theme" style="min-width:34px;">🌙</button>
       <button class="btn btn-ghost btn-sm topbar-csv" onclick="exportCSV()" title="Export transactions as CSV" aria-label="Export transactions as CSV"><span class="desktop-only">Export CSV</span><span class="mobile-only">⬇</span></button>
       <button class="btn btn-ghost desktop-only" onclick="openAI()">AI Insights</button>
@@ -2104,6 +2204,7 @@ html:not([data-skin="command"]) .ai-btn:hover{transform:none;}
       </div>
       <div id="plan-due"></div>
       <div id="owed-panel"></div>
+      <div id="pro-overview" class="pro-only"></div>
       <div class="row-3">
         <div class="panel">
           <div class="panel-header"><div class="panel-title" id="dash-recent-title">Recent Transactions</div><span id="dash-view-all" role="link" tabindex="0" style="font-size:12px;font-weight:600;color:var(--sky-t);cursor:pointer;padding:8px 0 8px 12px;" onclick="showView('transactions',document.querySelectorAll('.nav-item')[1])">View all →</span></div>
@@ -2735,6 +2836,7 @@ html:not([data-skin="command"]) .ai-btn:hover{transform:none;}
     <div class="view" id="view-profile"></div>
 
   </div><!-- .content -->
+  <div class="pro-status pro-only" id="pro-status"></div>
 </main>
 </div>
 
@@ -2975,6 +3077,42 @@ html:not([data-skin="command"]) .ai-btn:hover{transform:none;}
       </span>
     </div>
     <div class="wall-grid" id="wall-grid"></div>
+  </div>
+</div>
+
+<div class="modal-backdrop cmdk-backdrop" id="cmdk-modal">
+  <div class="modal cmdk" aria-label="Search or jump to">
+    <div class="cmdk-search">
+      <svg class="line-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="cmdk-input" class="cmdk-input" type="text" role="combobox" aria-expanded="true" aria-controls="cmdk-list" aria-autocomplete="list"
+             aria-label="Search transactions, pages and actions" placeholder="Search transactions, pages and actions…" autocomplete="off" spellcheck="false"
+             oninput="_cmdkSel = 0; renderCmdK()" onkeydown="cmdkKey(event)">
+      <button type="button" class="cmdk-esc" onclick="closeCmdK()" aria-label="Close">esc</button>
+    </div>
+    <div id="cmdk-list" class="cmdk-list" role="listbox" aria-label="Results"></div>
+    <div class="cmdk-foot"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>↵</kbd> open</span><span><kbd>⇧</kbd> <kbd>↵</kbd> every matching transaction</span></div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="keys-modal">
+  <div class="modal keys-modal">
+    <div class="modal-header">
+      <div class="modal-title">Keyboard shortcuts</div>
+      <button class="modal-close" onclick="closeShortcuts()" aria-label="Close">✕</button>
+    </div>
+    <div class="keys-list">
+      <div class="keys-row"><span>Search or jump anywhere</span><span><kbd class="mod-key">⌘</kbd> <kbd>K</kbd></span></div>
+      <div class="keys-row"><span>Add an expense · income · transfer</span><span><kbd>E</kbd> <kbd>I</kbd> <kbd>T</kbd></span></div>
+      <div class="keys-row"><span>Search transactions</span><span><kbd>/</kbd></span></div>
+      <div class="keys-row"><span>Previous · next month</span><span><kbd>[</kbd> <kbd>]</kbd></span></div>
+      <div class="keys-row"><span>Hide or show balances</span><span><kbd>H</kbd></span></div>
+      <div class="keys-row"><span>Go to Dashboard · Transactions · Notes</span><span><kbd>G</kbd> then <kbd>D</kbd> <kbd>T</kbd> <kbd>N</kbd></span></div>
+      <div class="keys-row"><span>Go to Budgets · Bills · Goals</span><span><kbd>G</kbd> then <kbd>B</kbd> <kbd>L</kbd> <kbd>G</kbd></span></div>
+      <div class="keys-row"><span>Go to Analytics · Accounts · Settings</span><span><kbd>G</kbd> then <kbd>A</kbd> <kbd>C</kbd> <kbd>S</kbd></span></div>
+      <div class="keys-row"><span>Close a window</span><span><kbd>Esc</kbd></span></div>
+      <div class="keys-row"><span>This list</span><span><kbd>?</kbd></span></div>
+    </div>
+    <p class="keys-note">Shortcuts work whenever you are not typing in a field.</p>
   </div>
 </div>
 
@@ -3747,7 +3885,8 @@ function saveState() {
       backupSnoozeUntil: state.backupSnoozeUntil,
       fx: state.fx,
       accountOrder: state.accountOrder,
-      accountOrderSynced: state.accountOrderSynced
+      accountOrderSynced: state.accountOrderSynced,
+      proCur: state.proCur, proRange: state.proRange
     };
     localStorage.setItem(LS_KEY, JSON.stringify(toSave));
   } catch(e) { /* storage full or private mode */ }
@@ -7448,7 +7587,7 @@ function applyLanguage() {
 // just opened). Only the pieces shown on every page — the nav
 // badges, the backup reminder, the sync badge — update every time.
 const VIEW_RENDERERS = {
-  dashboard: () => { renderDashboard(); renderPlanDue(); renderOwed(); },
+  dashboard: () => { renderDashboard(); renderPlanDue(); renderOwed(); renderProOverview(); },
   transactions: () => renderTransactions(),
   budgets: () => renderBudgets(),
   bills: () => renderBills(),
@@ -7478,8 +7617,397 @@ function renderAll() {
   updateBillsBadge();
   renderBackupReminder();
   renderSyncBadge();
+  renderProStatus();
   saveState();
 }
+
+
+// ═══════════════════════════════════════════════
+// PRO — the overview panels, the status bar, the command palette and the
+// keyboard shortcuts. The panels show only in the Pro theme; the palette and
+// shortcuts work in every theme.
+// ═══════════════════════════════════════════════
+const isPro = () => document.documentElement.getAttribute('data-skin') === 'pro';
+const IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || '');
+const PRO_RANGES = [['3M', 3], ['6M', 6], ['1Y', 12], ['2Y', 24]];
+function monthsEndingAt(endMonth, n) {
+  const out = [];
+  let m = endMonth;
+  for (let i = 0; i < n; i++) { out.unshift(m); m = pfmtPrevMonth(m); }
+  return out;
+}
+const shortMonth = mk => new Date(+mk.slice(0, 4), +mk.slice(5, 7) - 1, 1).toLocaleDateString('en-SG', { month: 'short' });
+function shortMoney(v, cur) {
+  const sym = CUR_SYM[cur] || (cur + ' '), a = Math.abs(v), sign = v < 0 ? '−' : '';
+  const body = a >= 1e6 ? +(a / 1e6).toFixed(1) + 'M' : a >= 1000 ? +(a / 1000).toFixed(1) + 'k' : String(Math.round(a));
+  return sign + sym + body;
+}
+
+// Budget pace: what the budgeted categories have cost so far, day by day,
+// against spending the month's budget evenly. Each day's figure is the same
+// "spent" the Budgets page shows (pfmtCategorySpentTo), counted to that day.
+function budgetPace(txns, budgets, cur, month, today, fallbackCur) {
+  const mine = budgets.filter(b => (b.currency || fallbackCur) === cur);
+  const cats = [...new Set(mine.map(b => b.category))];
+  const total = Math.round(mine.reduce((sum, b) => sum + pfmtBudgetLimit(b, txns, month, fallbackCur), 0) * 100) / 100;
+  const dim = pfmtDaysInMonth(month), thisMonth = today.slice(0, 7);
+  const lastDay = thisMonth === month ? Number(today.slice(8, 10)) : thisMonth > month ? dim : 0;
+  const spentTo = d => Math.round(cats.reduce((sum, c) => sum + pfmtCategorySpentTo(txns, c, cur, month, d, fallbackCur), 0) * 100) / 100;
+  const days = [];
+  for (let d = 1; d <= lastDay; d++) days.push({ d, spent: spentTo(d) });
+  const spent = days.length ? days[days.length - 1].spent : 0;
+  const pace = Math.round(total * lastDay / dim * 100) / 100;
+  return { cur, total, dim, lastDay, days, spent, pace, diff: Math.round((pace - spent) * 100) / 100, budgets: mine.length };
+}
+
+// Movers: each category against the average of the 3 months before, counted to
+// the same day (the "running high" rule, both directions), biggest change first.
+function proMovers(txns, cur, month, today, fallbackCur) {
+  const day = today.slice(0, 7) === month ? Number(today.slice(8, 10)) : pfmtDaysInMonth(month);
+  return pfmtSpendTrends(txns, month, day, fallbackCur)
+    .filter(x => x.currency === cur && x.pct !== 0 && Math.abs(x.now - x.usual) >= 1)
+    .sort((a, b) => Math.abs(b.pct) - Math.abs(a.pct) || (a.category < b.category ? -1 : 1))
+    .slice(0, 6);
+}
+
+// What is coming up in the next `horizon` days: unpaid bills (and any already
+// late), notes with a date not yet done, and the next run of each repeating
+// transaction. Soonest first.
+function upcomingItems(bills, txns, notes, today, fallbackCur, horizon = 14) {
+  const m0 = today.slice(0, 7), out = [];
+  [m0, nextMonthKey(m0)].forEach(m => pfmtBillsToRemind(bills, txns, m, today, horizon, fallbackCur).forEach(r => {
+    out.push({ kind: 'bill', name: r.bill.name, amount: Number(r.bill.amount) || 0, currency: r.bill.currency || fallbackCur,
+               date: r.due, days: r.days, out: true, varies: !!r.bill.amountVaries });
+  }));
+  (notes || []).forEach(n => {
+    if (n.doneAt || !n.dueDate) return;
+    const days = pfmtDaysUntil(n.dueDate, today);
+    if (days > horizon) return;
+    out.push({ kind: 'note', name: n.body || 'Note', amount: Number(n.amount) || 0, currency: n.currency || fallbackCur,
+               date: n.dueDate, days, out: n.kind === 'expense', in: n.kind === 'income' });
+  });
+  const seen = new Set();
+  txns.forEach(t => {
+    if (!t.isRecurring || !t.nextRunDate || t.transferGroup) return;
+    const days = pfmtDaysUntil(t.nextRunDate, today);
+    if (days < 0 || days > horizon) return;
+    const key = [t.description, t.amount, t.account, t.nextRunDate].join('|');
+    if (seen.has(key)) return;
+    seen.add(key);
+    out.push({ kind: 'repeat', name: t.description || t.category, amount: Number(t.amount) || 0, currency: t.currency || fallbackCur,
+               date: t.nextRunDate, days, out: t.type === 'expense', in: t.type === 'income' });
+  });
+  return out.sort((a, b) => a.days - b.days || String(a.name).localeCompare(String(b.name)));
+}
+// What the upcoming items will take out, per currency.
+function upcomingDue(items) {
+  const due = {};
+  items.forEach(i => { if (i.out && i.amount > 0) due[i.currency] = Math.round(((due[i.currency] || 0) + i.amount) * 100) / 100; });
+  return due;
+}
+
+function proCurrencies() {
+  const set = new Set([state.currency]);
+  state.accounts.forEach(a => set.add(a.currency || state.currency));
+  state.transactions.forEach(t => set.add(t.currency || state.currency));
+  return [...set].sort((a, b) => (b === state.currency) - (a === state.currency) || a.localeCompare(b));
+}
+function proCur() { const list = proCurrencies(); return list.includes(state.proCur) ? state.proCur : list[0]; }
+function setProCur(c) { state.proCur = c; saveState(); renderProOverview(); }
+function setProRange(r) { state.proRange = r; saveState(); renderProOverview(); }
+
+// ── Charts: thin marks, a recessive grid, one direct label, a title per point.
+function proLineChart(points, o) {
+  const W = o.w || 640, H = 220, padL = 58, padR = 18, padT = 14, padB = 28;
+  const vals = points.map(p => p.value);
+  const ticks = niceTicks(Math.min(...vals), Math.max(...vals), 4);
+  const lo = ticks[0], hi = ticks[ticks.length - 1], span = hi - lo || 1;
+  const x = i => padL + (points.length < 2 ? (W - padL - padR) / 2 : i * (W - padL - padR) / (points.length - 1));
+  const y = v => padT + (hi - v) / span * (H - padT - padB);
+  const f = n => n.toFixed(1);
+  const grid = ticks.map(t => `<line x1="${padL}" x2="${W - padR}" y1="${f(y(t))}" y2="${f(y(t))}" class="pc-grid"/>`
+    + (o.masked ? '' : `<text x="${padL - 8}" y="${f(y(t) + 4)}" text-anchor="end" class="pc-tick">${esc(shortMoney(t, o.cur))}</text>`)).join('');
+  const pts = points.map((p, i) => `${f(x(i))},${f(y(p.value))}`);
+  const area = `<path d="M${f(x(0))},${f(y(lo))} L${pts.join(' L')} L${f(x(points.length - 1))},${f(y(lo))} Z" class="pc-area"/>`;
+  const step = Math.ceil(points.length / 8);
+  const labels = points.map((p, i) => ((i % step === 0 && points.length - 1 - i >= step) || i === points.length - 1)
+    ? `<text x="${f(x(i))}" y="${H - 8}" text-anchor="middle" class="pc-x${i === points.length - 1 ? ' now' : ''}">${esc(p.label)}</text>` : '').join('');
+  const hits = points.map((p, i) => `<circle cx="${f(x(i))}" cy="${f(y(p.value))}" r="9" class="pc-hit"><title>${esc(p.tip)}</title></circle>`).join('');
+  const n = points.length - 1;
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${esc(o.label)}" class="pro-chart">${grid}${area}`
+    + `<polyline points="${pts.join(' ')}" class="pc-line"/><circle cx="${f(x(n))}" cy="${f(y(points[n].value))}" r="4.5" class="pc-dot"/>${labels}${hits}</svg>`;
+}
+function proPaceChart(p, w) {
+  const W = w || 360, H = 200, padL = 48, padR = 14, padT = 14, padB = 26;
+  const ticks = niceTicks(0, Math.max(p.total, p.spent, 1), 3), hi = ticks[ticks.length - 1];
+  const x = d => padL + d / p.dim * (W - padL - padR), y = v => padT + (hi - v) / hi * (H - padT - padB);
+  const f = n => n.toFixed(1);
+  const grid = ticks.map(t => `<line x1="${padL}" x2="${W - padR}" y1="${f(y(t))}" y2="${f(y(t))}" class="pc-grid"/><text x="${padL - 8}" y="${f(y(t) + 4)}" text-anchor="end" class="pc-tick">${esc(shortMoney(t, p.cur))}</text>`).join('');
+  const line = [{ d: 0, spent: 0 }, ...p.days].map(r => `${f(x(r.d))},${f(y(r.spent))}`).join(' ');
+  const today = p.lastDay ? `<line x1="${f(x(p.lastDay))}" x2="${f(x(p.lastDay))}" y1="${padT}" y2="${f(y(0))}" class="pc-today"/>`
+    + `<circle cx="${f(x(p.lastDay))}" cy="${f(y(p.pace))}" r="3.5" class="pc-pace-dot"><title>Even pace by day ${p.lastDay}: ${esc(fmtWithCur(p.pace, p.cur))}</title></circle>`
+    + `<circle cx="${f(x(p.lastDay))}" cy="${f(y(p.spent))}" r="4.5" class="pc-dot"><title>Spent by day ${p.lastDay}: ${esc(fmtWithCur(p.spent, p.cur))}</title></circle>` : '';
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${esc(`Spent in budgeted categories so far, ${fmtWithCur(p.spent, p.cur)}, against an even pace of ${fmtWithCur(p.pace, p.cur)} toward ${fmtWithCur(p.total, p.cur)}`)}" class="pro-chart">${grid}`
+    + `<line x1="${f(x(0))}" y1="${f(y(0))}" x2="${f(x(p.dim))}" y2="${f(y(p.total))}" class="pc-pace"/>`
+    + `<polyline points="${line}" class="pc-line"/>${today}`
+    + `<text x="${padL}" y="${H - 6}" class="pc-x">1</text><text x="${f(x(p.dim))}" y="${H - 6}" text-anchor="end" class="pc-x">${p.dim}</text></svg>`;
+}
+function proFlowChart(rows, cur, w) {
+  const W = w || 640, H = 230, padL = 58, padR = 12, padT = 16, padB = 28;
+  const up = Math.max(1, ...rows.map(r => r.inc)), down = Math.max(1, ...rows.map(r => r.exp));
+  const ticks = niceTicks(-down, up, 5), lo = ticks[0], hi = ticks[ticks.length - 1];
+  const y = v => padT + (hi - v) / (hi - lo) * (H - padT - padB), f = n => n.toFixed(1);
+  const slot = (W - padL - padR) / rows.length, bw = Math.min(36, slot * 0.46), cx = i => padL + slot * (i + 0.5);
+  const grid = ticks.map(t => `<line x1="${padL}" x2="${W - padR}" y1="${f(y(t))}" y2="${f(y(t))}" class="${t === 0 ? 'pc-zero' : 'pc-grid'}"/><text x="${padL - 8}" y="${f(y(t) + 4)}" text-anchor="end" class="pc-tick">${t === 0 ? '0' : esc(shortMoney(t, cur))}</text>`).join('');
+  const bars = rows.map((r, i) => {
+    const tip = `${getMonthLabel(r.mk)}: income ${fmtWithCur(r.inc, cur)}, spending ${fmtWithCur(r.exp, cur)}, income − spending ${fmtSigned(r.net, cur)}`;
+    return `<g><title>${esc(tip)}</title>`
+      + (r.inc ? `<rect x="${f(cx(i) - bw / 2)}" y="${f(y(r.inc))}" width="${f(bw)}" height="${f(Math.max(1, y(0) - y(r.inc) - 1))}" rx="3" class="pc-in"/>` : '')
+      + (r.exp ? `<rect x="${f(cx(i) - bw / 2)}" y="${f(y(0) + 1)}" width="${f(bw)}" height="${f(Math.max(1, y(-r.exp) - y(0) - 1))}" rx="3" class="pc-out"/>` : '') + '</g>';
+  }).join('');
+  const net = rows.map((r, i) => `${f(cx(i))},${f(y(r.net))}`).join(' ');
+  const dots = rows.map((r, i) => `<circle cx="${f(cx(i))}" cy="${f(y(r.net))}" r="3.5" class="pc-net-dot"/>`).join('');
+  const last = rows[rows.length - 1];
+  const labels = rows.map((r, i) => `<text x="${f(cx(i))}" y="${H - 8}" text-anchor="middle" class="pc-x${i === rows.length - 1 ? ' now' : ''}">${esc(shortMonth(r.mk))}</text>`).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${esc(`${cur} income above the line and spending below it, the last ${rows.length} months; ${getMonthLabel(last.mk)}: income ${fmtWithCur(last.inc, cur)}, spending ${fmtWithCur(last.exp, cur)}`)}" class="pro-chart">${grid}${bars}`
+    + `<polyline points="${net}" class="pc-net"/>${dots}<text x="${f(cx(rows.length - 1))}" y="${f(y(last.net) - 10)}" text-anchor="middle" class="pc-val">${esc(fmtSigned(last.net, cur))}</text>${labels}</svg>`;
+}
+
+function renderProOverview() {
+  const el = document.getElementById('pro-overview');
+  if (!el) return;
+  if (!isPro()) { el.innerHTML = ''; return; }
+  const cur = proCur(), curs = proCurrencies(), month = state.filterMonth, today = localDateStr();
+  // Charts are drawn at the size they show, so their 11px text stays 11px.
+  const wide = el.clientWidth || 1000, twoCol = window.innerWidth > 1100;
+  const mainW = Math.max(280, Math.round((twoCol ? (wide - 12) * 2 / 3 : wide) - 34));
+  const sideW = Math.max(280, Math.round((twoCol ? (wide - 12) / 3 : wide) - 34));
+  _proWidth = wide;
+  const range = PRO_RANGES.find(r => r[0] === state.proRange) || PRO_RANGES[2];
+  const masked = state.balancesMasked;
+  // Net worth at each month end, over the range, ending at the month in view.
+  const endMonth = month < today.slice(0, 7) ? month : today.slice(0, 7);
+  const months = monthsEndingAt(endMonth, range[1]);
+  const series = netWorthSeries(months)[cur] || months.map(mk => ({ mk, total: 0 }));
+  const first = series[0].total, last = series[series.length - 1].total;
+  const chg = Math.round((last - first) * 100) / 100;
+  const pct = first > 0 ? chg / first * 100 : null;
+  const nwPoints = series.map(r => ({ label: shortMonth(r.mk), value: r.total, tip: `${getMonthLabel(r.mk)}: ${masked ? '••••' : fmtSigned(r.total, cur)}` }));
+  const curSel = curs.length > 1
+    ? `<select class="form-input pro-sel" aria-label="Currency for these panels" onchange="setProCur(this.value)">${curs.map(c => `<option value="${c}"${c === cur ? ' selected' : ''}>${c}</option>`).join('')}</select>`
+    : `<span class="pro-cur">${cur}</span>`;
+  const seg = `<div class="pro-seg" role="group" aria-label="Range">${PRO_RANGES.map(r => `<button type="button" class="${r[0] === range[0] ? 'on' : ''}" aria-pressed="${r[0] === range[0]}" onclick="setProRange('${r[0]}')">${r[0]}</button>`).join('')}</div>`;
+  const nw = `<section class="panel pro-panel pro-nw" aria-labelledby="pro-nw-h">
+      <div class="pro-ph"><h2 class="pro-pt" id="pro-nw-h">Net worth</h2><div class="pro-ctl">${curSel}${seg}</div></div>
+      <div class="pro-kpi"><span class="pro-big" id="pro-nw-now">${masked ? '••••' : esc(fmtSigned(last, cur))}</span>
+        <span class="pro-chg ${chg >= 0 ? 'up' : 'down'}">${chg >= 0 ? '▲' : '▼'} ${masked ? '••••' : esc(fmtWithCur(Math.abs(chg), cur))}${pct !== null && !masked ? ` · ${Math.abs(pct).toFixed(1)}%` : ''}</span>
+        <span class="pro-sub">since ${esc(getMonthLabel(months[0]))} · month ends</span></div>
+      ${proLineChart(nwPoints, { cur, masked, w: mainW, label: `${cur} net worth at each month end, ${getMonthLabel(months[0])} to ${getMonthLabel(months[months.length - 1])}${masked ? '' : `, from ${fmtSigned(first, cur)} to ${fmtSigned(last, cur)}`}` })}
+    </section>`;
+  const p = budgetPace(state.transactions, state.budgets, cur, month, today, state.currency);
+  const pace = `<section class="panel pro-panel pro-pace" aria-labelledby="pro-pace-h">
+      <div class="pro-ph"><h2 class="pro-pt" id="pro-pace-h">Budget pace · ${cur}</h2>${p.budgets && p.lastDay
+        ? `<span class="pro-chip ${p.diff >= 0 ? 'ok' : 'warn'}" id="pro-pace-chip">${esc(fmtWithCur(Math.abs(p.diff), cur))} ${p.diff >= 0 ? 'under' : 'over'} pace</span>` : ''}</div>
+      ${p.budgets ? (p.lastDay ? `${proPaceChart(p, sideW)}
+      <div class="pro-legend"><span><i class="lg-line"></i>Spent ${esc(fmtWithCur(p.spent, cur))}</span><span><i class="lg-dash"></i>Even pace to ${esc(fmtWithCur(p.total, cur))}</span></div>`
+        : `<p class="pro-empty">${esc(getMonthLabel(month))} hasn't started yet.</p>`)
+        : `<p class="pro-empty">No ${cur} budgets yet. Add one on Budgets to see the month's pace.</p>`}
+    </section>`;
+  const flowRows = monthsEndingAt(month, 6).map(mk => { const st = curStats(cur, getMonthTxns(mk), mk); return { mk, inc: st.inc, exp: st.exp, net: Math.round((st.inc - st.exp) * 100) / 100 }; });
+  const flow = `<section class="panel pro-panel pro-flow" aria-labelledby="pro-flow-h">
+      <div class="pro-ph"><h2 class="pro-pt" id="pro-flow-h">Cash flow · ${cur} · 6 months</h2>
+        <div class="pro-legend"><span><i class="lg-in"></i>Income</span><span><i class="lg-out"></i>Spending</span><span><i class="lg-net"></i>Income − spending</span></div></div>
+      ${flowRows.some(r => r.inc || r.exp) ? proFlowChart(flowRows, cur, mainW) : `<p class="pro-empty">No ${cur} income or spending in these months.</p>`}
+    </section>`;
+  const mv = proMovers(state.transactions, cur, month, today, state.currency);
+  const movers = `<section class="panel pro-panel pro-movers" aria-labelledby="pro-mv-h">
+      <div class="pro-ph"><h2 class="pro-pt" id="pro-mv-h">Movers vs usual</h2><span class="pro-sub">to the same day</span></div>
+      ${mv.length ? `<div class="pro-rows">${mv.map(x => `<div class="pro-row"><span class="pr-name">${catMark(x.category)} ${esc(x.category)}</span>`
+        + `<span class="pr-num">${esc(fmtWithCur(x.now, cur))}<small>usually ${esc(fmtWithCur(x.usual, cur))}</small></span>`
+        + `<span class="pro-chip ${x.pct > 0 ? 'warn' : 'ok'}">${x.pct > 0 ? '▲' : '▼'} ${Math.abs(x.pct)}%</span></div>`).join('')}</div>`
+        : `<p class="pro-empty">Needs at least two of the three months before with spending in a category.</p>`}
+    </section>`;
+  const up = upcomingItems(state.bills || [], state.transactions, state.notes || [], today, state.currency, 14);
+  const due = upcomingDue(up);
+  const dayLabel = d => new Date(d + 'T12:00:00').toLocaleDateString('en-SG', { weekday: 'short', day: 'numeric', month: 'short' });
+  const kindLabel = { bill: 'Bill', note: 'Note', repeat: 'Repeats' };
+  const next = `<section class="panel pro-panel pro-next" aria-labelledby="pro-next-h">
+      <div class="pro-ph"><h2 class="pro-pt" id="pro-next-h">Next 14 days</h2><span class="pro-sub" id="pro-next-due">${Object.keys(due).length
+        ? Object.entries(due).map(([c, v]) => esc(fmtWithCur(v, c))).join(' · ') + ' due' : 'Nothing due'}</span></div>
+      ${up.length ? `<div class="pro-next-list">${up.slice(0, 12).map(i => `<div class="pro-row">
+          <span class="pr-date">${esc(dayLabel(i.date))}</span>
+          <span class="pr-name">${esc(i.name)}<small>${kindLabel[i.kind]}${i.days < 0 ? ` · <b class="late">late ${-i.days} day${i.days === -1 ? '' : 's'}</b>` : i.days === 0 ? ' · today' : ''}${i.varies ? ' · amount varies' : ''}</small></span>
+          <span class="pr-num${i.in ? ' in' : ''}">${i.amount ? (i.in ? '+' : '') + esc(fmtWithCur(i.amount, i.currency)) : '–'}</span></div>`).join('')}</div>`
+        : `<p class="pro-empty">No bills, dated notes or repeating transactions in the next 14 days.</p>`}
+    </section>`;
+  el.innerHTML = `<div class="pro-grid">${nw}${pace}${flow}${movers}${next}</div>`;
+}
+
+// Redrawn when the panels' width changes, so the charts keep their size.
+let _proWidth = 0, _proResizeT = 0;
+if (window.ResizeObserver) {
+  const ro = new ResizeObserver(entries => {
+    const w = entries[0] && entries[0].contentRect.width;
+    if (!w || !isPro() || Math.abs(w - _proWidth) < 24) return;
+    clearTimeout(_proResizeT);
+    _proResizeT = setTimeout(renderProOverview, 120);
+  });
+  const target = document.getElementById('pro-overview');
+  if (target) ro.observe(target);
+}
+
+function renderProStatus() {
+  const el = document.getElementById('pro-status');
+  if (!el) return;
+  if (!isPro()) { el.innerHTML = ''; return; }
+  const pending = (state.outbox || []).length, online = navigator.onLine !== false;
+  const days = daysSinceLastBackup(), n = countEvents(getMonthTxns(state.filterMonth));
+  el.innerHTML = `<span class="ps-i"><span class="ps-dot ${!online ? 'off' : pending ? 'wait' : 'ok'}" aria-hidden="true"></span>${
+      !online ? 'Offline · saved on this device' : pending ? `${pending} change${pending === 1 ? '' : 's'} waiting to sync` : state.userId ? 'All changes saved' : 'Not signed in'}</span>`
+    + `<span class="ps-i">${days === null ? 'No backup yet' : days === 0 ? 'Backed up today' : `Last backup ${days} day${days === 1 ? '' : 's'} ago`}</span>`
+    + `<span class="ps-i">${n} transaction${n === 1 ? '' : 's'} in ${esc(getMonthLabel(state.filterMonth))}</span>`
+    + `<span class="ps-keys"><button type="button" class="ps-k" onclick="openCmdK()"><kbd>${IS_MAC ? '⌘K' : 'Ctrl K'}</kbd> Search</button>`
+    + `<button type="button" class="ps-k" onclick="openShortcuts()"><kbd>?</kbd> Shortcuts</button></span>`;
+}
+window.addEventListener('online', () => renderProStatus());
+window.addEventListener('offline', () => renderProStatus());
+
+// ── Command palette ──
+let _cmdkSel = 0, _cmdkItems = [];
+function quickAdd(type) { openTxnModal(); setType(type, document.getElementById('tab-' + type)); }
+const CMDK_PAGES = [['dashboard', 'Dashboard', 'G D'], ['transactions', 'Transactions', 'G T'], ['notes', 'Notes', 'G N'], ['budgets', 'Budgets', 'G B'],
+  ['bills', 'Bills', 'G L'], ['goals', 'Goals', 'G G'], ['analytics', 'Analytics', 'G A'], ['accounts', 'Accounts', 'G C'], ['settings', 'Settings', 'G S']];
+function cmdkCommands() {
+  const themes = [['light', 'Ledger light'], ['dark', 'Ledger dark'], ['pro', 'Pro dark'], ['pro-light', 'Pro light'], ['command', 'Command Center']];
+  return [
+    { label: 'Add expense', keys: 'E', icon: 'plus', run: () => quickAdd('expense') },
+    { label: 'Add income', keys: 'I', icon: 'plus', run: () => quickAdd('income') },
+    { label: 'Add transfer', keys: 'T', icon: 'transactions', run: () => quickAdd('transfer') },
+    ...CMDK_PAGES.map(([v, name, keys]) => ({ label: 'Go to ' + name, keys, icon: v, run: () => showView(v) })),
+    { label: state.balancesMasked ? 'Show balances' : 'Hide balances', keys: 'H', icon: 'accounts', run: toggleBalanceMask },
+    { label: 'Year in review', icon: 'analytics', run: openYearReview },
+    { label: 'Wall display', icon: 'wall', run: openWall },
+    { label: 'Back up now', icon: 'settings', run: exportFullBackup },
+    ...themes.filter(([th]) => th !== state.theme).map(([th, name]) => ({ label: 'Theme: ' + name, icon: th === 'command' ? 'command' : th.startsWith('pro') ? 'pro' : th, run: () => setTheme(th) })),
+    { label: 'Keyboard shortcuts', keys: '?', icon: 'notes', run: openShortcuts },
+  ];
+}
+function openCmdK() {
+  const bd = document.getElementById('cmdk-modal');
+  if (!bd) return;
+  const inp = document.getElementById('cmdk-input');
+  inp.value = '';
+  _cmdkSel = 0;
+  renderCmdK();
+  bd.classList.add('open');
+  setTimeout(() => inp.focus(), 0);
+}
+function closeCmdK() { const bd = document.getElementById('cmdk-modal'); if (bd) bd.classList.remove('open'); }
+function toggleCmdK() { const bd = document.getElementById('cmdk-modal'); if (bd && bd.classList.contains('open')) closeCmdK(); else openCmdK(); }
+// Matching transactions: the Transactions page's own search rules; a
+// transfer is listed once, by the leg that left.
+function cmdkTxnMatches(q) {
+  const terms = parseTxnSearch(q), seen = new Set();
+  return sortTxnsDesc(state.transactions.filter(t => txnMatchesSearch(t, terms))).filter(t => {
+    if (!t.transferGroup) return true;
+    if (seen.has(t.transferGroup)) return false;
+    seen.add(t.transferGroup);
+    return true;
+  });
+}
+function renderCmdK() {
+  const list = document.getElementById('cmdk-list'), inp = document.getElementById('cmdk-input');
+  if (!list || !inp) return;
+  const q = inp.value.trim(), ql = q.toLowerCase();
+  const cmds = cmdkCommands().filter(c => !ql || c.label.toLowerCase().includes(ql));
+  const txns = q ? cmdkTxnMatches(q) : [];
+  const shown = txns.slice(0, 6);
+  _cmdkItems = [...shown.map(t => ({ txn: t, run: () => openTxnModal(t.id) })), ...cmds.slice(0, q ? 6 : 20)];
+  if (_cmdkSel >= _cmdkItems.length) _cmdkSel = Math.max(0, _cmdkItems.length - 1);
+  const opt = (i, inner) => `<div class="cmdk-item${i === _cmdkSel ? ' sel' : ''}" role="option" id="cmdk-o${i}" aria-selected="${i === _cmdkSel}" onclick="runCmdK(${i})" onmousemove="hoverCmdK(${i})">${inner}</div>`;
+  let html = '', i = 0;
+  if (q) html += `<div class="cmdk-h" role="presentation">Transactions · ${txns.length ? `${txns.length} match${txns.length === 1 ? '' : 'es'}${txns.length > shown.length ? ' · ⇧↵ shows all' : ''}` : 'none match'}</div>`;
+  shown.forEach(t => {
+    const amt = t.transferGroup ? fmtWithCur(t.amount, t.currency) : (t.type === 'expense' ? '−' : '+') + fmtWithCur(t.amount, t.currency);
+    html += opt(i++, `<span class="cmdk-ico" style="color:${t.transferGroup ? 'var(--sky-t)' : catColor(t.category)}">${catLine(t.transferGroup ? 'Transfer' : t.category, 16)}</span>`
+      + `<span class="cmdk-l">${esc(t.description || t.category)}<small>${esc([t.transferGroup ? 'Transfer' : t.category, t.account, fmtDate(t.date)].filter(Boolean).join(' · '))}</small></span>`
+      + `<span class="cmdk-amt${t.type === 'income' && !t.transferGroup ? ' in' : ''}">${esc(amt)}</span>`);
+  });
+  const rest = _cmdkItems.slice(shown.length);
+  if (rest.length) html += `<div class="cmdk-h" role="presentation">${q ? 'Actions' : 'Actions and pages'}</div>`;
+  rest.forEach(c => {
+    html += opt(i++, `<span class="cmdk-ico">${lineIcon(c.icon, 16)}</span><span class="cmdk-l">${esc(c.label)}</span>${c.keys ? `<span class="cmdk-keys">${c.keys.split(' ').map(k => `<kbd>${esc(k)}</kbd>`).join(' ')}</span>` : ''}`);
+  });
+  if (!_cmdkItems.length) html = `<div class="cmdk-empty">Nothing matches “${esc(q)}”.</div>`;
+  list.innerHTML = html;
+  inp.setAttribute('aria-activedescendant', _cmdkItems.length ? 'cmdk-o' + _cmdkSel : '');
+}
+function hoverCmdK(i) {
+  if (i === _cmdkSel) return;
+  _cmdkSel = i;
+  document.querySelectorAll('#cmdk-list .cmdk-item').forEach((el, k) => { el.classList.toggle('sel', k === i); el.setAttribute('aria-selected', String(k === i)); });
+  document.getElementById('cmdk-input').setAttribute('aria-activedescendant', 'cmdk-o' + i);
+}
+function runCmdK(i) {
+  const it = _cmdkItems[i];
+  closeCmdK();
+  if (it) it.run();
+}
+// Every matching transaction, on the Transactions page, across all time.
+function cmdkShowAll(q) {
+  closeCmdK();
+  showView('transactions');
+  const box = document.getElementById('search-input'), period = document.getElementById('filter-period');
+  if (box) box.value = q;
+  if (period) period.value = 'all';
+  renderTransactions();
+}
+function cmdkKey(e) {
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault();
+    if (!_cmdkItems.length) return;
+    hoverCmdK((_cmdkSel + (e.key === 'ArrowDown' ? 1 : -1) + _cmdkItems.length) % _cmdkItems.length);
+    const sel = document.getElementById('cmdk-o' + _cmdkSel);
+    if (sel && sel.scrollIntoView) sel.scrollIntoView({ block: 'nearest' });
+  } else if (e.key === 'Enter') {
+    e.preventDefault();
+    const q = e.target.value.trim();
+    if (e.shiftKey && q) cmdkShowAll(q); else runCmdK(_cmdkSel);
+  }
+}
+function openShortcuts() { const bd = document.getElementById('keys-modal'); if (bd) bd.classList.add('open'); }
+function closeShortcuts() { const bd = document.getElementById('keys-modal'); if (bd) bd.classList.remove('open'); }
+
+// ── Keyboard shortcuts: never while typing, never over a window, never on the
+// sign-in screen. Ctrl/⌘ K opens the palette from anywhere.
+let _gAt = 0;
+const SHORT_GO = { d: 'dashboard', o: 'dashboard', t: 'transactions', n: 'notes', b: 'budgets', l: 'bills', g: 'goals', a: 'analytics', c: 'accounts', s: 'settings' };
+const typingIn = el => !!el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
+document.addEventListener('keydown', e => {
+  if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && (e.key === 'k' || e.key === 'K')) { e.preventDefault(); toggleCmdK(); return; }
+  if (e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return;
+  if (typingIn(e.target) || document.querySelector('.modal-backdrop.open')) return;
+  const ol = document.getElementById('login-overlay');
+  if (ol && getComputedStyle(ol).display !== 'none') return;
+  const k = e.key;
+  if (_gAt && Date.now() - _gAt < 1500) {
+    _gAt = 0;
+    const v = SHORT_GO[k.toLowerCase()];
+    if (v) { e.preventDefault(); showView(v); }
+    return;
+  }
+  _gAt = 0;
+  if (k === 'g' || k === 'G') { _gAt = Date.now(); return; }
+  if (k === '/') { e.preventDefault(); showView('transactions'); const box = document.getElementById('search-input'); if (box) box.focus(); return; }
+  if (k === '?') { e.preventDefault(); openShortcuts(); return; }
+  const add = { e: 'expense', i: 'income', t: 'transfer' }[k.toLowerCase()];
+  if (add) { e.preventDefault(); quickAdd(add); return; }
+  if (k === '[' || k === ']') { e.preventDefault(); changeMonth(k === '[' ? -1 : 1); return; }
+  if (k === 'h' || k === 'H') { e.preventDefault(); toggleBalanceMask(); }
+});
+// Keys show as the platform writes them.
+if (!IS_MAC) document.querySelectorAll('.cmdk-trigger-kbd').forEach(k => { k.textContent = 'Ctrl K'; });
+if (!IS_MAC) document.querySelectorAll('.mod-key').forEach(k => { k.textContent = 'Ctrl'; });
 
 /* ── DASHBOARD ── */
 function renderDashboard() {
@@ -12487,6 +13015,7 @@ function closeSidebar() {
 // ═══════════════════════════════════════════════
 document.addEventListener('keydown', e => {
   if (e.key==='Escape') {
+    closeCmdK(); closeShortcuts();
     closeTxnModal(); closeBudgetModal(); closeGoalModal(); closeStatement(); closeDataCheck(); closeSyncProblems(); closeImport(); closeYearReview(); closeWall(); closeOwedModal(); closeReceipt(); closeTxnSheet();
     ['account-modal','confirm-modal'].forEach(id=>document.getElementById(id).classList.remove('open'));
   }
