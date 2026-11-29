@@ -1088,7 +1088,12 @@ html[data-skin="command"] .hero-cur-net{text-shadow:0 0 22px rgba(120,190,255,.3
 .ret-table th{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);text-align:right;padding:0 10px 8px;border-bottom:1px solid var(--border);}
 .ret-table th:first-child,.ret-table td:first-child{text-align:left;padding-left:0;}
 .ret-table td{padding:10px;border-bottom:1px solid var(--border);text-align:right;font-family:var(--fm);font-variant-numeric:tabular-nums;white-space:nowrap;}
-.ret-table tr:last-child td{border-bottom:0;}
+.ret-table tbody:last-child tr:last-child td{border-bottom:0;}
+.ret-table tr.ret-group th,.ret-table tr.ret-group td{padding-top:18px;padding-bottom:7px;border-bottom:1px solid var(--border);vertical-align:bottom;}
+.ret-table tbody:first-of-type tr.ret-group th,.ret-table tbody:first-of-type tr.ret-group td{padding-top:12px;}
+.ret-table tr.ret-group th{font-size:12px;letter-spacing:.08em;color:var(--sky-t);text-align:left;padding-left:0;}
+.ret-table tr.ret-group th small{display:inline;margin-left:8px;font-size:11px;font-weight:500;letter-spacing:0;text-transform:none;color:var(--muted);}
+.ret-table td.ret-group-total{font-size:12px;font-weight:700;color:var(--muted);}
 .ret-table td:first-child{font-family:var(--ff);font-weight:600;}
 .ret-table td small{display:block;font-family:var(--ff);font-weight:400;font-size:11.5px;color:var(--muted);}
 .ret-up{color:var(--jade-t);} .ret-down{color:var(--coral-t);} .ret-none{color:var(--muted);}
@@ -1100,7 +1105,11 @@ html[data-skin="command"] .hero-cur-net{text-shadow:0 0 22px rgba(120,190,255,.3
   .ret-table thead{display:none;}
   .ret-table,.ret-table tbody{display:block;}
   .ret-table tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px;padding:12px 0;border-bottom:1px solid var(--border);}
-  .ret-table tr:last-child{border-bottom:0;}
+  .ret-table tbody:last-child tr:last-child{border-bottom:0;}
+  .ret-table tr.ret-group{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:16px 0 6px;}
+  .ret-table tbody:first-of-type tr.ret-group{padding-top:4px;}
+  .ret-table tr.ret-group th,.ret-table tr.ret-group td{padding:0;border:0;}
+  .ret-table tr.ret-group td:empty{display:none;}
   .ret-table td,.ret-table td:first-child{display:block;padding:0;border:0;text-align:left;white-space:normal;}
   .ret-table td:first-child{grid-column:1/-1;}
   .ret-table td[data-label]::before{content:attr(data-label);display:block;margin-bottom:2px;font-family:var(--ff);font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);}
@@ -6380,13 +6389,17 @@ function periodReturn(acc, months) {
 function investmentReturns(today) {
   const m0 = today.slice(0, 7);
   const back = n => { let m = m0; for (let i = 0; i < n; i++) m = pfmtPrevMonth(m); return m; };
+  // Grouped by currency: the home currency first, then the rest A–Z, as
+  // everywhere else in the app. Within a currency, the order the accounts are
+  // arranged in (sort is stable).
+  const homeFirst = (x, y) => (y.cur === state.currency) - (x.cur === state.currency) || x.cur.localeCompare(y.cur);
   return orderAccounts(state.accounts.filter(isMarketAccount)).map(a => ({
     acc: a, cur: a.currency || state.currency, value: balanceOn(a, today),
     month: monthReturn(a, m0).ret,
     m3: periodReturn(a, [back(2), back(1), m0]),
     m12: periodReturn(a, Array.from({ length: 12 }, (_, i) => back(11 - i))),
     series: [5, 4, 3, 2, 1].map(n => balanceOn(a, monthEndDate(back(n)))).concat(balanceOn(a, today))
-  }));
+  })).sort(homeFirst);
 }
 function renderReturns() {
   const panel = document.getElementById('returns-panel');
@@ -6402,11 +6415,24 @@ function renderReturns() {
     return `<svg class="ret-spark" width="80" height="24" viewBox="0 0 80 24" aria-hidden="true"><polyline fill="none" stroke="${good === null ? 'var(--muted)' : good ? 'var(--jade)' : 'var(--coral)'}" stroke-width="1.8" stroke-linejoin="round" points="${pts}"/></svg>`;
   };
   const anyUpdate = rows.some(r => r.m12 !== null);
-  document.getElementById('returns-body').innerHTML = `<div class="ret-wrap"><table class="ret-table"><thead><tr><th>Account</th><th>Value</th><th>This month</th><th>3 months</th><th>12 months</th><th>6 months</th></tr></thead><tbody>`
-    + rows.map(r => `<tr><td>${esc(r.acc.name)}<small>${esc(r.acc.type)} · ${r.cur}</small></td>`
-      + `<td data-label="Value">${state.balancesMasked ? '••••' : fmtSigned(r.value, r.cur)}</td><td data-label="This month">${pct(r.month)}</td><td data-label="3 months">${pct(r.m3)}</td><td data-label="12 months">${pct(r.m12)}</td>`
-      + `<td data-label="6 months">${spark(r.series, r.m3 === null ? null : r.m3 >= 0)}</td></tr>`).join('')
-    + `</tbody></table></div><p class="ret-note">${anyUpdate ? 'Return is the gain or loss you recorded, against what was in the account. A month you didn\'t update counts as no change until you next do.'
+  const money = (v, cur) => state.balancesMasked ? '••••' : fmtSigned(v, cur);
+  const row = r => `<tr><td>${esc(r.acc.name)}<small>${esc(r.acc.type)} · ${r.cur}</small></td>`
+    + `<td data-label="Value">${money(r.value, r.cur)}</td><td data-label="This month">${pct(r.month)}</td><td data-label="3 months">${pct(r.m3)}</td><td data-label="12 months">${pct(r.m12)}</td>`
+    + `<td data-label="6 months">${spark(r.series, r.m3 === null ? null : r.m3 >= 0)}</td></tr>`;
+  // Rows arrive grouped by currency. With more than one, each group gets a
+  // heading: the currency, and what its accounts hold together (adding within
+  // one currency is fine; across currencies it never is).
+  const curs = [...new Set(rows.map(r => r.cur))];
+  const groups = curs.map(cur => {
+    const mine = rows.filter(r => r.cur === cur);
+    if (curs.length < 2) return `<tbody>${mine.map(row).join('')}</tbody>`;
+    const total = Math.round(mine.reduce((sum, r) => sum + r.value, 0) * 100) / 100;
+    return `<tbody><tr class="ret-group"><th scope="rowgroup">${esc(cur)}<small>${mine.length} account${mine.length === 1 ? '' : 's'}</small></th>`
+      + `<td class="ret-group-total" data-label="Total">${money(total, cur)}</td><td colspan="4"></td></tr>${mine.map(row).join('')}</tbody>`;
+  });
+  document.getElementById('returns-body').innerHTML = `<div class="ret-wrap"><table class="ret-table"><thead><tr><th>Account</th><th>Value</th><th>This month</th><th>3 months</th><th>12 months</th><th>6 months</th></tr></thead>`
+    + groups.join('')
+    + `</table></div><p class="ret-note">${anyUpdate ? 'Return is the gain or loss you recorded, against what was in the account. A month you didn\'t update counts as no change until you next do.'
       : 'Returns appear once you update a balance: use ⚖ Update balance on the account each month.'}</p>`;
 }
 

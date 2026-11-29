@@ -13,6 +13,19 @@
       // &open=wall|year|budget: a window on top of the page, for screenshots
       const open = P.get('open');
       if (open === 'wall') openWall(); else if (open === 'year') openYearReview(); else if (open === 'budget') { openBudgetModal(); setSelectVal('budget-cat', 'Food & Drink'); renderBudgetSuggestions(); }
+      else if (open === 'returns') {
+        // Investment returns with accounts in several currencies, scrolled to.
+        const d = localDateStr();
+        [['USD', 'BingX', 'Investment', 709.35, 289.36], ['SGD', 'MooMoo', 'Investment', 1500, 0], ['USDT', 'OKX Crypto', 'Crypto', 106.25, 59.51],
+         ['MYR', 'KenTrade', 'Investment', 33601.5, 0], ['USD', 'EC Account', 'Investment', 43.83, 5.18], ['USDT', 'BingX Crypto', 'Crypto', 58.53, -13.47]]
+          .forEach(([currency, name, type, balance, gain], i) => {
+            state.accounts.push({ id: 'shot-ret-' + i, name, type, currency, balance, icon: '📈' });
+            if (gain) state.transactions.push({ id: 'shot-gain-' + i, type: gain > 0 ? 'income' : 'expense', amount: Math.abs(gain), description: gain > 0 ? 'Market gain' : 'Market loss',
+              category: GAIN_LOSS_CATEGORY, account: name, date: d, currency, notes: '', created: d + 'T09:00:00Z' });
+          });
+        renderAccounts();
+        setTimeout(() => document.getElementById('returns-panel').scrollIntoView({ block: 'start' }), 50);
+      }
       return;
     }
     if (VIEW === 'import') {
@@ -1368,13 +1381,39 @@
         nav('accounts'); await wait(10);
         const rows = investmentReturns(today), mine = rows.find(r => r.acc === market);
         const tr = [...document.querySelectorAll('#returns-body tbody tr')].find(el => el.textContent.includes(market.name));
-        ok(!$('#returns-panel').hidden && $$('#returns-body tbody tr').length === state.accounts.filter(isMarketAccount).length,
+        ok(!$('#returns-panel').hidden && $$('#returns-body tbody tr:not(.ret-group)').length === state.accounts.filter(isMarketAccount).length,
            'returns: the panel lists every investment and crypto account');
         ok(mine && mine.month !== null && tr && tr.textContent.includes((mine.month > 0 ? '+' : '−') + Math.abs(mine.month * 100).toFixed(1) + '%') && tr.textContent.includes(fmtSigned(mine.value, mine.cur)),
            'returns: this month\'s return and the value show on the account\'s row', tr && tr.textContent);
+        // Grouped by currency: home first, then A–Z; arranged order within each;
+        // a heading per currency with what its accounts hold together.
+        const keepA2 = state.accounts.slice();
+        state.accounts.push({ id: 'ret-u1', name: 'Zeta Broker', type: 'Investment', currency: 'USD', balance: 100, icon: '📈' },
+                            { id: 'ret-m1', name: 'Alpha Trade', type: 'Investment', currency: 'MYR', balance: 2500, icon: '📈' },
+                            { id: 'ret-u2', name: 'Able Coins', type: 'Crypto', currency: 'USD', balance: 50.25, icon: '🪙' });
+        renderAccounts(); await wait(10);
+        const gr = investmentReturns(today), curOrder = [...new Set(gr.map(r => r.cur))];
+        const wantCurs = curOrder.slice().sort((x, y) => (y === state.currency) - (x === state.currency) || x.localeCompare(y));
+        const contiguous = gr.every((r, i) => i === 0 || r.cur === gr[i - 1].cur || !gr.slice(0, i).some(q => q.cur === r.cur));
+        const arranged = orderAccounts(state.accounts.filter(isMarketAccount));
+        const withinKept = curOrder.every(cur => gr.filter(r => r.cur === cur).map(r => r.acc.id).join() === arranged.filter(a => (a.currency || state.currency) === cur).map(a => a.id).join());
+        ok(curOrder.join() === wantCurs.join() && curOrder[0] === state.currency && contiguous && withinKept,
+           'returns: sorted by currency, home currency first, arranged order within each', curOrder.join());
+        const heads = $$('#returns-body tr.ret-group');
+        const headCur = h => h.querySelector('th').childNodes[0].textContent;
+        const domRows = $$('#returns-body tbody tr:not(.ret-group)').map(el => el.querySelector('td').childNodes[0].textContent);
+        ok(heads.length === curOrder.length && heads.every((h, i) => headCur(h) === curOrder[i]) && domRows.join('|') === gr.map(r => r.acc.name).join('|'),
+           'returns: one heading per currency, rows on screen in the same order');
+        const usdTotal = Math.round(gr.filter(r => r.cur === 'USD').reduce((sum, r) => sum + r.value, 0) * 100) / 100;
+        const usdHead = heads.find(h => headCur(h) === 'USD');
+        ok(usdHead && usdHead.querySelector('.ret-group-total').textContent === fmtSigned(usdTotal, 'USD') && usdHead.querySelector('th small').textContent === `${gr.filter(r => r.cur === 'USD').length} accounts`,
+           'returns: each heading shows what that currency\'s accounts hold together', usdHead && usdHead.textContent);
         state.balancesMasked = true; renderAccounts();
-        ok(!document.querySelector('#returns-body').textContent.includes(fmtSigned(mine.value, mine.cur)) && /••••/.test($('#returns-body').textContent), 'returns: hidden balances stay hidden here too');
+        const maskedText = document.querySelector('#returns-body').textContent;
+        ok(!maskedText.includes(fmtSigned(mine.value, mine.cur)) && !maskedText.includes(fmtSigned(usdTotal, 'USD')) && /••••/.test(maskedText),
+           'returns: hidden balances stay hidden here too, totals included');
         state.balancesMasked = false;
+        state.accounts = keepA2;
         // Repeat suggestions: three months of the same gym fee, typed by hand.
         const ago = n => { let m = m0; for (let i = 0; i < n; i++) m = prevMonthKey(m); return m; };
         const rep = (id, mk, desc, amount) => state.transactions.push({ id, type: 'expense', amount, description: desc, category: 'Sport', account: 'DBS Checking',
