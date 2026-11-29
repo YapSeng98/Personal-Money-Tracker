@@ -904,11 +904,22 @@
         const btn = $('#theme-toggle-btn');
         ok(html.getAttribute('data-theme') === 'light' && !html.hasAttribute('data-skin') && btn.getAttribute('aria-label') === 'Switch to dark', 'theme: light has no skin, and the top-bar button says where it goes next');
         toggleTheme(); await wait(10);
-        ok(state.theme === 'dark' && !html.hasAttribute('data-skin') && btn.getAttribute('aria-label') === 'Switch to Command Center', 'theme: the top-bar button goes light → dark');
+        ok(state.theme === 'dark' && !html.hasAttribute('data-skin') && btn.getAttribute('aria-label') === 'Switch to Pro', 'theme: the top-bar button goes light → dark');
         toggleTheme(); await wait(10);
-        ok(state.theme === 'command' && html.getAttribute('data-skin') === 'command' && btn.getAttribute('aria-label') === 'Switch to light', 'theme: dark → Command Center');
+        ok(state.theme === 'pro' && html.getAttribute('data-theme') === 'dark' && html.getAttribute('data-skin') === 'pro' && btn.getAttribute('aria-label') === 'Switch to Command Center',
+           'theme: dark → Pro, the graphite dark skin', `${state.theme} / ${html.getAttribute('data-skin')} / ${btn.getAttribute('aria-label')}`);
+        ok(getComputedStyle(html).getPropertyValue('--bg').trim().toUpperCase() === '#0A0B0D' && meta() === '#0A0B0D', 'theme: Pro has its own colours and browser bar colour');
+        toggleTheme(); await wait(10);
+        ok(state.theme === 'command' && html.getAttribute('data-skin') === 'command' && btn.getAttribute('aria-label') === 'Switch to light', 'theme: Pro → Command Center');
         toggleTheme(); await wait(10);
         ok(state.theme === 'light' && !html.hasAttribute('data-skin'), 'theme: Command Center → light');
+        // Pro light: the light variant of the same skin, chosen in Settings.
+        const proLight = $('.theme-opt[data-theme="pro-light"]');
+        proLight.click(); await wait(10);
+        ok(state.theme === 'pro-light' && html.getAttribute('data-theme') === 'light' && html.getAttribute('data-skin') === 'pro' && proLight.classList.contains('active')
+           && getComputedStyle(html).getPropertyValue('--bg').trim().toUpperCase() === '#F7F8FA', 'theme: Pro light is the light variant of the Pro skin');
+        ok(['auto', 'light', 'dark', 'pro', 'pro-light', 'command'].every(t => $(`.theme-opt[data-theme="${t}"]`)), 'theme: Settings offers Ledger (auto, light, dark), Pro (dark, light) and Command Center');
+        setTheme('light'); await wait(10);
         // Line icons: the menus, logo and theme button swap their emoji for
         // line icons in Command Center only, and a language switch keeps them.
         const shown = el => !!el && getComputedStyle(el).display !== 'none';

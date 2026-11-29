@@ -10,74 +10,67 @@
 <meta name="apple-mobile-web-app-title" content="PFMT">
 <title>PFMT — Daily Money Tracker</title>
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Chakra+Petch:wght@500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&family=Chakra+Petch:wght@500;600;700&display=swap');
 
 :root {
-  /* --brand is the fixed deep navy used for the sidebar and toasts. It stays
-     dark in BOTH themes — those surfaces are dark by design. --ink is body
-     text and flips with the theme; keeping them separate is what lets the
-     palette swap without turning the sidebar white. */
+  /* Ledger — the default look. Calm surfaces, one accent (indigo) for actions
+     and the current page, green only for money in, red only for over budget or
+     below zero. Expenses are plain text with a minus, as a bank shows them.
+     Every text token keeps 4.5:1 or more on the card, the page and its tint. */
   --brand:#0D1117;
-  --ink:#0D1117; --ink2:#1C2333; --ink3:#2D3748;
-  --muted:#6B7280; --border:#E2E8F0;
-  --bg:#F7F9FC;        /* page background */
-  --surface:#F7F9FC;   /* subtle fills inside cards */
+  --ink:#101828; --ink2:#344054; --ink3:#475467;
+  --muted:#5E6878; --border:#E4E7EC; --border2:#D0D5DD;
+  --bg:#F5F6F8;        /* page background */
+  --surface:#F9FAFB;   /* subtle fills inside cards */
   --card:#FFFFFF;      /* panels, modals, inputs */
   --white:#fff;
-  --topbar:rgba(247,249,252,.92);
-  --shadow:rgba(0,0,0,.06);
-  --jade:#00C896; --jade-d:#00A37A; --jade-s:#E6FBF5;
-  --coral:#FF5B5B; --coral-s:#FFF0F0;
-  --amber:#F59E0B; --amber-s:#FFFBEB;
-  --sky:#3B82F6; --sky-s:#EFF6FF;
-  --violet:#8B5CF6; --violet-s:#F5F3FF;
-  /* Text versions of the accents. The bright accents above are for fills,
-     bars and icons; as text on a light card they read at 2–3.6:1 (amber 2.1).
-     These keep each hue at 4.5:1 or more on the card, the page and the
-     accent's own tint (WCAG AA). Dark mode redefines them below. */
-  --coral-t:#D42020; --jade-t:#007E5F; --sky-t:#2563EB; --amber-t:#B45309; --indigo-t:#4F46E5; --violet-t:#7C3AED;
-  /* New signature accent — an electric indigo that anchors the "bold gradient
-     glass" refresh. Layered with jade/violet into --grad-brand below so every
-     hero surface, primary action and active state pulls from one gradient
-     family instead of a flat single hue. */
-  --indigo:#6366F1; --indigo-s:#EEF0FF;
-  --grad-brand:linear-gradient(135deg,#3730A3 0%,#4F46E5 55%,#2563EB 100%);
-  --grad-violet:linear-gradient(135deg,#1E293B 0%,#312E81 60%,#0F172A 100%);
-  /* Glass surfaces: a translucent layer meant to sit on top of the aurora
-     background with backdrop-filter blur, reserved for the few marquee cards
-     (KPIs, panels, stat cards) — repeating list rows stay opaque var(--card)
-     for legibility and to avoid stacking dozens of blurred layers. */
-  --glass:rgba(255,255,255,.66); --glass-border:rgba(255,255,255,.55);
-  /* Aurora tuned to the new indigo/violet/jade family instead of the old
-     blue/teal wash, so the ambient background reads as one system with the
-     gradient accents rather than a mismatched backdrop. */
-  --aurora-1:rgba(79,70,229,.06); --aurora-2:rgba(37,99,235,.05); --aurora-3:rgba(14,165,233,.04);
-  --grid-line:rgba(15,35,70,.030);
-  --ff:'Inter',sans-serif; --fd:'Space Grotesk',sans-serif; --fm:'JetBrains Mono',monospace;
+  --hover:#F2F4F7; --track:#EEF0F3; --sb-bg:#FBFBFC;
+  --topbar:rgba(245,246,248,.9);
+  --shadow:rgba(16,24,40,.06);
+  --elev:0 1px 2px rgba(16,24,40,.05),0 1px 3px rgba(16,24,40,.03);
+  --jade:#12B76A; --jade-d:#067647; --jade-s:#E7F5EE;
+  --coral:#F04438; --coral-s:#FDECEA;
+  --amber:#F79009; --amber-s:#FEF3E2;
+  --sky:#2E90FA; --sky-s:#EFF8FF;
+  --violet:#7A5AF8; --violet-s:#F4F3FF;
+  --coral-t:#B42318; --jade-t:#067647; --sky-t:#175CD3; --amber-t:#B54708; --indigo-t:#4338CA; --violet-t:#6941C6;
+  --indigo:#4F46E5; --indigo-h:#4338CA; --indigo-s:#EEF0FF;
+  --grad-brand:linear-gradient(135deg,#4F46E5 0%,#4F46E5 100%);
+  --grad-violet:linear-gradient(135deg,#101828 0%,#101828 100%);
+  --glass:#FFFFFF; --glass-border:#E4E7EC;
+  --aurora-1:transparent; --aurora-2:transparent; --aurora-3:transparent;
+  --grid-line:transparent;
+  --ff:'Geist',ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --fd:'Geist',ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --fm:'Geist',ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --fk:'Geist Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
 }
 
 /* Dark palette. The soft brand tints (-s) are re-derived as low-alpha washes so
    badges stay legible on dark instead of glowing as near-white pastels. */
 html[data-theme="dark"] {
-  --ink:#E6EAF3; --ink2:#C3CBDA; --ink3:#94A0B5;
-  --muted:#8994A9; --border:#242C40;
-  --bg:#080C16;
-  --surface:#1A2237;
-  --card:#121A2B;
-  --white:#121A2B;
-  --topbar:rgba(8,12,22,.88);
-  --shadow:rgba(0,0,0,.5);
-  --jade-s:rgba(0,200,150,.14);
-  --coral-s:rgba(255,91,91,.14);
-  --amber-s:rgba(245,158,11,.14);
-  --sky-s:rgba(59,130,246,.14);
-  --violet-s:rgba(139,92,246,.16);
-  --indigo-s:rgba(99,102,241,.18);
-  --jade-d:#2FE0AE;
-  --coral-t:#FF6B6B; --jade-t:#2FE0AE; --sky-t:#60A5FA; --amber-t:#F59E0B; --indigo-t:#818CF8; --violet-t:#A78BFA;
-  --glass:rgba(19,25,43,.6); --glass-border:rgba(255,255,255,.07);
-  --aurora-1:rgba(79,70,229,.13); --aurora-2:rgba(37,99,235,.11); --aurora-3:rgba(14,165,233,.08);
-  --grid-line:rgba(140,170,220,.045);
+  --ink:#ECEEF3; --ink2:#C3C9D4; --ink3:#A3ABBA;
+  --muted:#8F98A9; --border:#242936; --border2:#2E3442;
+  --bg:#0B0D12;
+  --surface:#171B24;
+  --card:#12151C;
+  --white:#12151C;
+  --hover:#1A1F29; --track:#1E2330; --sb-bg:#0E1117;
+  --topbar:rgba(11,13,18,.88);
+  --shadow:rgba(0,0,0,.45);
+  --elev:0 1px 2px rgba(0,0,0,.25);
+  --jade:#3FD48B; --jade-d:#3FD48B; --jade-s:rgba(63,212,139,.12);
+  --coral:#FF7B72; --coral-s:rgba(255,123,114,.12);
+  --amber:#F3AA3C; --amber-s:rgba(243,170,60,.12);
+  --sky:#60A5FA; --sky-s:rgba(96,165,250,.12);
+  --violet:#A48AFB; --violet-s:rgba(164,138,251,.14);
+  --indigo:#5B63EE; --indigo-h:#6E76F2; --indigo-s:rgba(91,99,238,.18);
+  --coral-t:#FF8A82; --jade-t:#3FD48B; --sky-t:#7CB4FB; --amber-t:#F3AA3C; --indigo-t:#A5ABFF; --violet-t:#B9A5FC;
+  --grad-brand:linear-gradient(135deg,#5B63EE 0%,#5B63EE 100%);
+  --grad-violet:linear-gradient(135deg,#1A1F29 0%,#1A1F29 100%);
+  --glass:#12151C; --glass-border:#242936;
+  --aurora-1:transparent; --aurora-2:transparent; --aurora-3:transparent;
+  --grid-line:transparent;
 }
 /* Command Center: the dark palette re-cut as an operations room. Deep navy
    panels on near-black, electric-blue edges and a cyan data grid; set as
@@ -98,7 +91,10 @@ html[data-skin="command"] {
   --glass:rgba(6,20,46,.82); --glass-border:rgba(80,160,255,.22);
   --aurora-1:rgba(30,107,255,.20); --aurora-2:rgba(6,182,212,.13); --aurora-3:rgba(30,64,175,.18);
   --grid-line:rgba(80,160,255,.075);
-  --fd:'Chakra Petch','Space Grotesk',sans-serif;
+  --fd:'Chakra Petch','Geist',sans-serif;
+  --fm:'Geist Mono',ui-monospace,monospace;
+  --hover:#0B1E40; --track:#0B1E40; --border2:#1D3E70; --elev:none; --sb-bg:var(--brand); --indigo-h:#2F7BFF;
+  --grad-violet:linear-gradient(135deg,#0B2350 0%,#0B3A7A 55%,#062A3D 100%);
 }
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
 html,body{height:100%;}
@@ -232,7 +228,10 @@ body{font-family:var(--ff);background:transparent;color:var(--ink);display:flex;
   border-radius:16px;padding:14px 16px;}
 .hero-cur-code{font-size:10px;font-weight:800;letter-spacing:1.4px;color:rgba(255,255,255,.6);margin-bottom:4px;}
 .hero-cur-net{font-family:var(--fd);font-size:clamp(22px,3.2vw,34px);font-weight:800;line-height:1.15;
-  overflow-wrap:break-word;}
+  overflow-wrap:break-word;color:#fff;}
+.hero-cur-net.is-neg{color:#FFB4BE;}
+.hero-single-net{font-family:var(--fd);font-size:clamp(28px,5vw,52px);font-weight:800;}
+.hero-single-net.is-neg{color:#FFB4BE;}
 .hero-cur-flow{font-family:var(--fm);font-size:12px;font-weight:700;margin-top:6px;display:flex;flex-wrap:wrap;gap:6px;}
 .hero-flow-in{color:#8BF0CF;}
 .hero-flow-out{color:#FFB4BE;}
@@ -1737,6 +1736,225 @@ button.txn-note:focus-visible{outline:2px solid var(--indigo);outline-offset:1px
   .l-subtitle{font-size:14px;margin-bottom:10px;}
   .l-footer{gap:4px;}
 }
+/* ═══════════════════════════════════════════════════════════════════
+   LEDGER — the default look, and the base Pro builds on. Everything here is
+   scoped away from Command Center, which keeps its own room.
+   Calm surfaces: a card is white (or near-black) with a hairline border and
+   the faintest shadow; no glow, glass or grid. One accent for actions and the
+   current page. Figures in one typeface with tabular digits.
+   ═══════════════════════════════════════════════════════════════════ */
+html:not([data-skin="command"]) body{font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;}
+html:not([data-skin="command"]) body::before,html:not([data-skin="command"]) body::after{display:none;}
+html:not([data-skin="command"]) ::selection{background:var(--indigo-s);}
+/* Sidebar follows the theme */
+html:not([data-skin="command"]) .sidebar{background:var(--sb-bg);border-right:1px solid var(--border);}
+html:not([data-skin="command"]) .sidebar::before,html:not([data-skin="command"]) .sidebar::after{display:none;}
+html:not([data-skin="command"]) .sidebar-logo{font-family:var(--ff);font-weight:600;letter-spacing:-.01em;color:var(--ink);border-bottom-color:var(--border);}
+html:not([data-skin="command"]) .sidebar-logo .pill{background:var(--indigo-s);color:var(--indigo-t);}
+html:not([data-skin="command"]) .logo-mark{background:var(--indigo);border-radius:8px;}
+html:not([data-skin="command"]) .nav-section{color:var(--muted);text-transform:none;letter-spacing:0;font-size:12px;font-weight:500;padding:18px 20px 6px;}
+html:not([data-skin="command"]) .nav-item{color:var(--ink2);border-radius:8px;margin:1px 10px;padding:9px 10px;font-size:14px;font-weight:500;width:calc(100% - 20px);}
+html:not([data-skin="command"]) .nav-item:hover{background:var(--hover);color:var(--ink);}
+html:not([data-skin="command"]) .nav-item.active{background:var(--indigo-s);color:var(--indigo-t);box-shadow:none;font-weight:600;}
+html:not([data-skin="command"]) .nav-item .icon{color:inherit;}
+html:not([data-skin="command"]) .sn-status{background:var(--card);border-color:var(--border);}
+html:not([data-skin="command"]) .sn-status span{color:var(--muted);}
+html:not([data-skin="command"]) .sn-status .dot{box-shadow:none;animation:none;}
+/* Top bar and month bar */
+html:not([data-skin="command"]) .topbar{background:var(--topbar);border-bottom:1px solid var(--border);}
+html:not([data-skin="command"]) .topbar-title{font-family:var(--ff);font-weight:600;letter-spacing:-.02em;font-size:18px;}
+html:not([data-skin="command"]) .month-nav{background:var(--bg);border-bottom:1px solid var(--border);}
+html:not([data-skin="command"]) .month-nav-btn{border-radius:8px;border-color:var(--border2);color:var(--ink2);}
+html:not([data-skin="command"]) .month-nav-btn:hover{background:var(--hover);border-color:var(--border2);color:var(--ink);}
+html:not([data-skin="command"]) .month-nav-label{font-family:var(--ff);font-weight:600;}
+html:not([data-skin="command"]) .month-today-btn{background:var(--card);color:var(--ink2);border:1px solid var(--border2);border-radius:8px;font-weight:600;}
+/* Buttons: one accent for the main action */
+html:not([data-skin="command"]) .btn{border-radius:8px;font-weight:600;}
+html:not([data-skin="command"]) .btn:active{transform:none;}
+html:not([data-skin="command"]) :is(.btn-primary,.btn-jade){background:var(--indigo);color:#fff;box-shadow:none;}
+html:not([data-skin="command"]) :is(.btn-primary,.btn-jade):hover{background:var(--indigo-h);box-shadow:none;transform:none;}
+html:not([data-skin="command"]) .btn-ghost{background:var(--card);color:var(--ink2);border:1px solid var(--border2);}
+html:not([data-skin="command"]) .btn-ghost:hover{background:var(--hover);color:var(--ink);border-color:var(--border2);}
+html:not([data-skin="command"]) .btn-ghost.active{background:var(--indigo-s);color:var(--indigo-t);border-color:var(--indigo);}
+html:not([data-skin="command"]) .btn-coral{background:#B42318;} html:not([data-skin="command"]) .btn-coral:hover{background:#912018;}
+html:not([data-skin="command"]) .btn-sm{border-radius:7px;}
+html:not([data-skin="command"]) .link-btn{color:var(--indigo-t);}
+/* Cards */
+html:not([data-skin="command"]) :is(.kpi,.panel,.stat-card){background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none;border:1px solid var(--border);border-radius:12px;box-shadow:var(--elev);}
+html:not([data-skin="command"]) :is(.kpi,.stat-card)::before{display:none;}
+html:not([data-skin="command"]) :is(.kpi,.stat-card):hover{transform:none;box-shadow:var(--elev);}
+html:not([data-skin="command"]) .kpi-label{text-transform:none;letter-spacing:0;font-size:13px;font-weight:500;color:var(--muted);}
+html:not([data-skin="command"]) .kpi-val{font-family:var(--ff);font-weight:600;letter-spacing:-.02em;font-size:28px;}
+html:not([data-skin="command"]) .kpi-multi{font-family:var(--ff);font-weight:600;font-size:13.5px;}
+html:not([data-skin="command"]) .panel-title{font-family:var(--ff);font-weight:600;font-size:16px;letter-spacing:-.01em;}
+html:not([data-skin="command"]) :is(.budget-item,.goal-card,.bill-row,.dc-item,.profile-section,.profile-stat,.backup-note){border-radius:12px;box-shadow:none;}
+html:not([data-skin="command"]) :is(.budget-item,.goal-card):hover{transform:none;}
+html:not([data-skin="command"]) .budget-clickable:hover{transform:none;box-shadow:var(--elev);border-color:var(--border2);}
+html:not([data-skin="command"]) .chart-bar-track{background:var(--track);height:6px;}
+html:not([data-skin="command"]) .empty .icon{display:none;}
+/* Balance: a plain board, one column per currency */
+html:not([data-skin="command"]) .balance-hero{background:var(--card);color:var(--ink);border:1px solid var(--border);border-radius:12px;box-shadow:var(--elev);padding:22px 24px;}
+html:not([data-skin="command"]) .balance-hero::before,html:not([data-skin="command"]) .balance-hero::after{display:none;}
+html:not([data-skin="command"]) .balance-main-label{color:var(--muted);letter-spacing:0;text-transform:none;font-size:13px;font-weight:500;}
+html:not([data-skin="command"]) .balance-main-val{font-family:var(--ff);font-weight:600;letter-spacing:-.02em;}
+html:not([data-skin="command"]) .balance-sub label{color:var(--muted);letter-spacing:0;text-transform:none;font-size:12px;}
+html:not([data-skin="command"]) .balance-sub span{font-family:var(--ff);font-weight:600;}
+html:not([data-skin="command"]) .inc-val{color:var(--jade-t);} html:not([data-skin="command"]) .exp-val{color:var(--ink);}
+html:not([data-skin="command"]) .hero-single-net{font-family:var(--ff);font-weight:600;letter-spacing:-.02em;color:var(--ink);}
+html:not([data-skin="command"]) .hero-single-net.is-neg{color:var(--coral-t);}
+html:not([data-skin="command"]) .hero-cur-grid{gap:0;}
+html:not([data-skin="command"]) .hero-cur-card{background:transparent;border:0;border-left:1px solid var(--border);border-radius:0;padding:2px 24px;box-shadow:none;}
+html:not([data-skin="command"]) .hero-cur-card:first-child{border-left:0;padding-left:0;}
+html:not([data-skin="command"]) .hero-cur-code{display:inline-block;color:var(--ink2);background:var(--hover);padding:2px 8px;border-radius:6px;letter-spacing:.04em;font-weight:600;font-size:11px;margin-bottom:10px;}
+html:not([data-skin="command"]) .hero-cur-net{font-family:var(--ff);font-weight:600;letter-spacing:-.02em;color:var(--ink);}
+html:not([data-skin="command"]) .hero-cur-net.is-neg{color:var(--coral-t);}
+html:not([data-skin="command"]) .hero-cur-flow{font-family:var(--ff);font-weight:600;font-size:12.5px;}
+html:not([data-skin="command"]) .hero-flow-in{color:var(--jade-t);} html:not([data-skin="command"]) .hero-flow-out{color:var(--ink2);} html:not([data-skin="command"]) .hero-flow-sep{color:var(--muted);}
+html:not([data-skin="command"]) .hero-exch{color:var(--muted);font-weight:500;display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+@media(max-width:900px){
+  html:not([data-skin="command"]) .hero-cur-card{border-left:0;border-top:1px solid var(--border);padding:12px 0;}
+  html:not([data-skin="command"]) .hero-cur-card:first-child{border-top:0;padding-top:0;}
+}
+/* Lists */
+html:not([data-skin="command"]) .txn-date-group{text-transform:none;letter-spacing:0;font-size:12px;font-weight:500;}
+html:not([data-skin="command"]) .txn-row{border-radius:10px;}
+html:not([data-skin="command"]) .txn-ico{width:36px;height:36px;border-radius:10px;box-shadow:none;}
+html:not([data-skin="command"]) .txn-name{font-size:14px;font-weight:500;}
+html:not([data-skin="command"]) .txn-meta{font-size:12px;}
+html:not([data-skin="command"]) .txn-amt{font-family:var(--ff);font-size:14px;font-weight:600;}
+html:not([data-skin="command"]) .txn-amt.neg{color:var(--ink);}
+html:not([data-skin="command"]) .icon-btn{border-radius:7px;}
+html:not([data-skin="command"]) :is(.icon-btn.edit,.icon-btn.del,.icon-btn.again){background:transparent;color:var(--muted);}
+html:not([data-skin="command"]) :is(.icon-btn.edit,.icon-btn.again):hover{background:var(--hover);color:var(--ink);}
+html:not([data-skin="command"]) .icon-btn.del:hover{background:var(--coral-s);color:var(--coral-t);}
+html:not([data-skin="command"]) .account-ico{border-radius:10px;box-shadow:none;}
+.cat-mark{display:inline-flex;vertical-align:-3px;}
+.txn-ico .cat-ico,.account-ico .cat-ico{display:block;}
+/* Windows and forms */
+html:not([data-skin="command"]) .modal-backdrop{background:rgba(16,24,40,.45);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);}
+html:not([data-skin="command"]) .modal{border-radius:16px;border:1px solid var(--border);box-shadow:0 24px 48px -12px rgba(16,24,40,.25);}
+html:not([data-skin="command"]) .form-input{border:1px solid var(--border2);border-radius:8px;background:var(--card);}
+html:not([data-skin="command"]) .form-input:focus{border-color:var(--indigo);box-shadow:0 0 0 3px var(--indigo-s);outline:none;}
+html:not([data-skin="command"]) .type-tabs{background:var(--hover);border-radius:9px;}
+html:not([data-skin="command"]) .type-tab{border-radius:7px;}
+html:not([data-skin="command"]) .theme-opt{border-radius:8px;border:1px solid var(--border2);font-weight:500;}
+html:not([data-skin="command"]) .theme-opt.active{background:var(--indigo);color:#fff;border-color:var(--indigo);}
+html:not([data-skin="command"]) .set-tab{border-radius:8px;border-width:1px;}
+html:not([data-skin="command"]) .set-tab.active{background:var(--indigo-s);border-color:var(--indigo);color:var(--indigo-t);}
+html:not([data-skin="command"]) .toggle.on{background:var(--indigo);}
+html:not([data-skin="command"]) .profile-hero{background:var(--card);color:var(--ink);border:1px solid var(--border);border-radius:12px;}
+html:not([data-skin="command"]) .ai-panel{border-radius:12px;}
+html:not([data-skin="command"]) .toast{border-radius:10px;}
+/* Phone bar: a light card in light, a dark one in dark */
+@media(max-width:900px){
+  html:not([data-skin="command"]) .bottom-nav{background:var(--card);border:1px solid var(--border);box-shadow:0 8px 24px rgba(16,24,40,.12);-webkit-backdrop-filter:none;backdrop-filter:none;}
+  html:not([data-skin="command"]) .bnav-ico{filter:none;opacity:1;color:var(--muted);}
+  html:not([data-skin="command"]) .bnav-lbl{color:var(--muted);}
+  html:not([data-skin="command"]) .bnav-item.active .bnav-ico,html:not([data-skin="command"]) .bnav-item.active .bnav-lbl{color:var(--indigo-t);}
+  html:not([data-skin="command"]) .bnav-fab{background:var(--indigo);border-radius:18px;box-shadow:0 6px 16px rgba(79,70,229,.3),0 0 0 5px var(--card);}
+}
+.theme-groups{display:flex;flex-direction:column;gap:14px;}
+.theme-group-h{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:6px;}
+kbd,.kbd{font-family:var(--fk);font-size:11px;font-weight:500;color:var(--ink2);background:var(--hover);border:1px solid var(--border);border-bottom-width:2px;border-radius:5px;padding:1px 6px;line-height:1.5;}
+
+/* ═══════════════════════════════════════════════════════════════════
+   PRO — the advanced theme: graphite dark (or a crisp light), denser rows,
+   small-caps panel labels, keyboard-first. Built on Ledger above.
+   ═══════════════════════════════════════════════════════════════════ */
+html[data-skin="pro"]{
+  --brand:#0A0B0D;
+  --ink:#E8EAED; --ink2:#B6BCC6; --ink3:#9AA1AC;
+  --muted:#858C98; --border:#23262C; --border2:#2B2F36;
+  --bg:#0A0B0D; --surface:#15171B; --card:#101215; --white:#101215;
+  --hover:#1A1D22; --track:#1C1F24; --sb-bg:#101215;
+  --topbar:rgba(16,18,21,.94); --shadow:rgba(0,0,0,.5); --elev:none;
+  --jade:#3DD68C; --jade-d:#3DD68C; --jade-s:rgba(61,214,140,.12);
+  --coral:#F87171; --coral-s:rgba(248,113,113,.12);
+  --amber:#F59E0B; --amber-s:rgba(251,191,36,.12);
+  --sky:#5B9BFF; --sky-s:rgba(59,130,246,.12);
+  --violet:#A78BFA; --violet-s:rgba(167,139,250,.14);
+  --indigo:#2563EB; --indigo-h:#3B76F0; --indigo-s:rgba(59,130,246,.14);
+  --coral-t:#F87171; --jade-t:#3DD68C; --sky-t:#7FB0FF; --amber-t:#FBBF24; --indigo-t:#7FB0FF; --violet-t:#B9A5FC;
+  --grad-brand:linear-gradient(135deg,#2563EB 0%,#2563EB 100%);
+  --grad-violet:linear-gradient(135deg,#1A1D22 0%,#1A1D22 100%);
+  --glass:#101215; --glass-border:#23262C;
+  --line:#5B9BFF; --area:rgba(59,130,246,.12); --spend:#4A5160;
+}
+html[data-skin="pro"][data-theme="light"]{
+  --brand:#0B0D10;
+  --ink:#0B0D10; --ink2:#3A414C; --ink3:#4B5361;
+  --muted:#5D6573; --border:#E3E6EA; --border2:#D5D9DF;
+  --bg:#F7F8FA; --surface:#FAFBFC; --card:#FFFFFF; --white:#FFFFFF;
+  --hover:#F2F4F7; --track:#EEF0F3; --sb-bg:#FFFFFF;
+  --topbar:rgba(255,255,255,.94); --shadow:rgba(16,24,40,.06); --elev:none;
+  --jade:#12B76A; --jade-d:#04754A; --jade-s:#E6F4EE;
+  --coral:#F04438; --coral-s:#FDECEA;
+  --amber:#F79009; --amber-s:#FEF3E2;
+  --sky:#1D5FD1; --sky-s:#EAF1FD;
+  --violet:#7A5AF8; --violet-s:#F4F3FF;
+  --indigo:#1D5FD1; --indigo-h:#1A56BE; --indigo-s:#EAF1FD;
+  --coral-t:#B42318; --jade-t:#04754A; --sky-t:#1A56BE; --amber-t:#A15C07; --indigo-t:#1A56BE; --violet-t:#6941C6;
+  --grad-brand:linear-gradient(135deg,#1D5FD1 0%,#1D5FD1 100%);
+  --grad-violet:linear-gradient(135deg,#0B0D10 0%,#0B0D10 100%);
+  --glass:#FFFFFF; --glass-border:#E3E6EA;
+  --line:#1D5FD1; --area:rgba(29,95,209,.09); --spend:#B4BBC6;
+}
+/* Denser: smaller type, tighter rows, small-caps labels, squarer corners */
+html[data-skin="pro"] .content{padding:16px 20px;}
+html[data-skin="pro"] .topbar{height:52px;padding:0 20px;}
+html[data-skin="pro"] .topbar-title{font-size:15px;}
+html[data-skin="pro"] .month-nav{padding:6px 20px;}
+html[data-skin="pro"] :is(.kpi,.panel,.stat-card,.balance-hero){border-radius:10px;}
+html[data-skin="pro"] .panel{padding:14px 16px;}
+html[data-skin="pro"] .panel-header{margin-bottom:12px;}
+html[data-skin="pro"] .panel-title{font-size:13px;font-weight:600;letter-spacing:0;}
+html[data-skin="pro"] :is(.kpi-label,.nav-section,.txn-date-group,.balance-main-label){font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;}
+html[data-skin="pro"] .kpi{padding:14px 16px;}
+html[data-skin="pro"] .kpi-val{font-size:22px;}
+html[data-skin="pro"] .kpi-strip{gap:12px;margin-bottom:12px;}
+html[data-skin="pro"] .row-3{gap:12px;margin-bottom:12px;}
+html[data-skin="pro"] .balance-hero{padding:16px 18px;margin-bottom:12px;}
+html[data-skin="pro"] .nav-item{font-size:13px;padding:7px 10px;}
+html[data-skin="pro"] .sidebar{width:212px;}
+html[data-skin="pro"] .txn-row{padding:7px 12px;}
+html[data-skin="pro"] .txn-ico{width:28px;height:28px;border-radius:7px;}
+html[data-skin="pro"] .txn-ico .cat-ico{width:15px;height:15px;}
+html[data-skin="pro"] .txn-name{font-size:13px;}
+html[data-skin="pro"] .txn-meta{font-size:11.5px;}
+html[data-skin="pro"] .txn-amt{font-size:13px;}
+html[data-skin="pro"] .btn{border-radius:7px;}
+html[data-skin="pro"] .modal{border-radius:12px;}
+
+/* Ledger polish */
+html:not([data-skin="command"]) .balance-grid{align-items:start;}
+html:not([data-skin="command"]) .balance-main-label{margin-bottom:14px;}
+html:not([data-skin="command"]) .balance-main-val{font-size:16px;letter-spacing:0;line-height:1.3;}
+html:not([data-skin="command"]) .hero-exch{display:block;font-size:12px;line-height:1.5;margin-top:6px;}
+html:not([data-skin="command"]) .hero-exch .line-ico{vertical-align:-2px;margin-right:4px;}
+html:not([data-skin="command"]) .backup-note{border-left-width:1px;border-left-color:var(--border);border-radius:12px;}
+html:not([data-skin="command"]) .backup-note-title::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--amber);margin-right:8px;vertical-align:1px;}
+html:not([data-skin="command"]) .rs-card{border:0;background:var(--indigo-s);}
+html:not([data-skin="command"]) .trends{border-left-width:1px;border-left-color:var(--border);}
+.dt-x .line-ico{vertical-align:-2px;margin-right:3px;}
+.kpi-multi{display:flex;align-items:baseline;gap:8px;}
+.kpi-multi .km-c{flex:0 0 38px;font-size:11px;font-weight:600;letter-spacing:.04em;color:var(--muted);}
+.kpi-multi .km-v{flex:1;min-width:0;}
+.kpi-multi .km-n{display:block;font-size:11.5px;font-weight:500;color:var(--muted);}
+
+/* Ledger: analytics, AI panels */
+html:not([data-skin="command"]) .stat-card-label{text-transform:none;letter-spacing:0;font-size:13px;font-weight:500;}
+html:not([data-skin="command"]) .stat-card-val{font-family:var(--ff);font-weight:600;letter-spacing:-.02em;}
+html:not([data-skin="command"]) .rv-table td.neg:not(.net){color:var(--ink);}
+html:not([data-skin="command"]) .rv-table thead th{text-transform:none;letter-spacing:0;font-weight:500;font-size:12px;}
+html:not([data-skin="command"]) .ai-panel{background:var(--grad-violet);}
+html:not([data-skin="command"]) .ai-panel::before{display:none;}
+html:not([data-skin="command"]) .ai-badge{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.18);color:#C7CBF7;border-radius:6px;}
+html:not([data-skin="command"]) .ai-title{font-family:var(--ff);font-weight:600;}
+html:not([data-skin="command"]) .ai-btn{border-radius:8px;}
+html:not([data-skin="command"]) .ai-btn:hover{transform:none;}
+
+@media(max-width:900px){ html:not([data-skin="command"]) .txn-ico{width:34px;height:34px;} }
+
 </style>
 <!-- Pinned to one version, with its hash: a floating "@2" let every new 2.x release
      reach users untested, and the integrity check refuses a file that was altered. -->
@@ -1840,8 +2058,8 @@ button.txn-note:focus-visible{outline:2px solid var(--indigo);outline-offset:1px
     <div class="topbar-actions">
       <button class="btn btn-sm sync-badge" id="sync-badge" onclick="onSyncBadge()" hidden></button>
       <button class="btn btn-ghost btn-sm" id="theme-toggle-btn" onclick="toggleTheme()" title="Switch theme" style="min-width:34px;">🌙</button>
-      <button class="btn btn-ghost btn-sm topbar-csv" onclick="exportCSV()" title="Export transactions as CSV" aria-label="Export transactions as CSV"><span class="desktop-only">⬇ CSV</span><span class="mobile-only">⬇</span></button>
-      <button class="btn btn-ghost desktop-only" onclick="openAI()">✨ AI Insights</button>
+      <button class="btn btn-ghost btn-sm topbar-csv" onclick="exportCSV()" title="Export transactions as CSV" aria-label="Export transactions as CSV"><span class="desktop-only">Export CSV</span><span class="mobile-only">⬇</span></button>
+      <button class="btn btn-ghost desktop-only" onclick="openAI()">AI Insights</button>
       <button class="btn btn-jade" onclick="openTxnModal()" aria-label="Add transaction"><span class="desktop-only">+ Add Transaction</span><span class="mobile-only">+</span></button>
     </div>
   </div>
@@ -1899,7 +2117,7 @@ button.txn-note:focus-visible{outline:2px solid var(--indigo);outline-offset:1px
       <div class="ai-panel" id="ai-panel">
         <div class="ai-header"><div class="ai-badge">Now Assist</div><div class="ai-title">AI Financial Insights</div></div>
         <div class="ai-output" id="ai-output">Click "AI Insights" to get a personalised spend analysis.</div>
-        <button class="ai-btn" onclick="openAI()">✨ Generate Insights</button>
+        <button class="ai-btn" onclick="openAI()">Generate insights</button>
       </div>
     </div>
 
@@ -1909,9 +2127,9 @@ button.txn-note:focus-visible{outline:2px solid var(--indigo);outline-offset:1px
         <div class="panel-header">
           <div class="panel-title">All Transactions</div>
           <div class="panel-actions">
-            <button class="btn btn-ghost btn-sm" onclick="openImport()" title="Add the rows of a bank statement exported as CSV">⬆ Import</button>
-            <button class="btn btn-ghost btn-sm" onclick="openStatement(state.filterMonth)" title="View, save as PDF or download this month's statement">📄 Statement</button>
-            <button class="btn btn-ghost btn-sm" id="bulk-toggle-btn" onclick="toggleBulkMode()" data-lkey="bulk_select_btn">☑️ Select</button>
+            <button class="btn btn-ghost btn-sm" onclick="openImport()" title="Add the rows of a bank statement exported as CSV">Import</button>
+            <button class="btn btn-ghost btn-sm" onclick="openStatement(state.filterMonth)" title="View, save as PDF or download this month's statement">Statement</button>
+            <button class="btn btn-ghost btn-sm" id="bulk-toggle-btn" onclick="toggleBulkMode()" data-lkey="bulk_select_btn">Select</button>
             <button class="btn btn-jade btn-sm desktop-only" onclick="openTxnModal()">+ Add</button>
           </div>
         </div>
@@ -1926,7 +2144,7 @@ button.txn-note:focus-visible{outline:2px solid var(--indigo);outline-offset:1px
         </div>
         <div id="repeat-suggest"></div>
         <div class="filter-bar">
-          <input class="form-input search-input" type="text" id="search-input" aria-label="Search transactions" placeholder="🔍 Search anything — grab, dbs, 27.90, >100…" oninput="renderTransactions()">
+          <input class="form-input search-input" type="text" id="search-input" aria-label="Search transactions" placeholder="Search anything — grab, dbs, 27.90, >100…" oninput="renderTransactions()">
           <select class="form-input" id="filter-type" aria-label="Filter by type" onchange="renderTransactions()">
             <option value="" data-lkey="filter_all_types">Any Type</option>
             <option value="expense" data-lkey="filter_expenses">Expenses</option>
@@ -2028,7 +2246,7 @@ button.txn-note:focus-visible{outline:2px solid var(--indigo);outline-offset:1px
     <div class="view" id="view-budgets">
       <div class="panel" style="margin-bottom:16px;" id="salary-planner-panel">
         <div class="panel-header" style="cursor:pointer;" role="button" tabindex="0" aria-controls="salary-planner-body" aria-expanded="false" onclick="toggleSalaryPlanner()">
-          <div class="panel-title">💼 Plan from Salary <span id="salary-planner-summary" style="font-weight:400;color:var(--muted);font-size:12px;"></span></div>
+          <div class="panel-title">Plan from salary <span id="salary-planner-summary" style="font-weight:400;color:var(--muted);font-size:12px;"></span></div>
           <span id="salary-planner-chevron" style="font-size:14px;color:var(--muted);">▾</span>
         </div>
         <div id="salary-planner-body" style="display:none;">
@@ -2083,7 +2301,7 @@ button.txn-note:focus-visible{outline:2px solid var(--indigo);outline-offset:1px
           <div class="ai-panel">
             <div class="ai-header"><div class="ai-badge">Now Assist</div><div class="ai-title">Budget Coach</div></div>
             <div class="ai-output" id="budget-ai-output">Click below for AI budget recommendations.</div>
-            <button class="ai-btn" onclick="getBudgetAI()">🎯 Analyse My Budgets</button>
+            <button class="ai-btn" onclick="getBudgetAI()">Analyse my budgets</button>
           </div>
         </div>
       </div>
@@ -2142,7 +2360,7 @@ button.txn-note:focus-visible{outline:2px solid var(--indigo);outline-offset:1px
           <div class="ai-panel">
             <div class="ai-header"><div class="ai-badge">Now Assist</div><div class="ai-title">Goal Coach</div></div>
             <div class="ai-output" id="goals-ai-output">Get AI guidance on reaching your savings goals faster.</div>
-            <button class="ai-btn" onclick="getGoalsAI()">🎯 Coach My Goals</button>
+            <button class="ai-btn" onclick="getGoalsAI()">Coach my goals</button>
           </div>
         </div>
       </div>
@@ -2168,7 +2386,7 @@ button.txn-note:focus-visible{outline:2px solid var(--indigo);outline-offset:1px
             <span class="month-nav-label" id="review-month-label">—</span>
             <button class="month-nav-btn" onclick="reviewMonthShift(1)" title="Next month">›</button>
             <button class="month-today-btn" id="review-today-btn" onclick="reviewMonthToday()" style="display:none;">Today</button>
-            <button class="btn btn-ghost btn-sm" onclick="openStatement()" title="View, save as PDF or download this month's statement">📄 Statement</button>
+            <button class="btn btn-ghost btn-sm" onclick="openStatement()" title="View, save as PDF or download this month's statement">Statement</button>
           </div>
         </div>
         <div id="review-summary" class="review-summary"></div>
@@ -2279,7 +2497,7 @@ button.txn-note:focus-visible{outline:2px solid var(--indigo);outline-offset:1px
         <!-- Supabase Account -->
         <div class="settings-section">
           <h3 data-lkey="settings_sn_conn">Account</h3>
-          <div id="sn-conn-status-card" style="background:linear-gradient(135deg,#0D1117,#1a2744);border-radius:12px;padding:16px 18px;margin-bottom:14px;">
+          <div id="sn-conn-status-card" style="background:var(--grad-violet);border-radius:12px;padding:16px 18px;margin-bottom:14px;">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
               <div>
                 <div style="font-size:10px;color:rgba(255,255,255,.4);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:4px;">Cloud Sync</div>
@@ -2294,8 +2512,8 @@ button.txn-note:focus-visible{outline:2px solid var(--indigo);outline-offset:1px
               Signed in as <span id="sn-conn-username" style="color:#fff;font-weight:600;"></span>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <button onclick="syncNow()" class="btn btn-jade" style="font-size:12px;padding:7px 14px;">🔄 Sync Data</button>
-              <button onclick="snLogout()" class="btn btn-ghost" style="font-size:12px;padding:7px 14px;color:rgba(255,255,255,.6);border-color:rgba(255,255,255,.15);">Sign Out</button>
+              <button onclick="syncNow()" class="btn btn-jade" style="font-size:12px;padding:7px 14px;">Sync now</button>
+              <button onclick="snLogout()" class="btn btn-ghost" style="font-size:12px;padding:7px 14px;color:rgba(255,255,255,.78);border-color:rgba(255,255,255,.22);background:transparent;">Sign Out</button>
             </div>
           </div>
         </div>
@@ -2304,7 +2522,7 @@ button.txn-note:focus-visible{outline:2px solid var(--indigo);outline-offset:1px
         <div class="settings-section">
           <h3 data-lkey="settings_account_details">Account Details</h3>
           <!-- Mini profile card -->
-          <div class="mini-profile" style="display:flex;align-items:center;gap:16px;padding:16px;background:linear-gradient(135deg,var(--brand) 0%,#1a2744 100%);border-radius:14px;margin-bottom:18px;">
+          <div class="mini-profile" style="display:flex;align-items:center;gap:16px;padding:16px;background:var(--grad-violet);border-radius:14px;margin-bottom:18px;">
             <div class="profile-avatar" id="prof-avatar" style="background:#8B5CF6;width:56px;height:56px;font-size:20px;flex-shrink:0;">YC</div>
             <div style="min-width:0;">
               <div style="font-size:16px;font-weight:700;color:#fff;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" id="prof-display-name">—</div>
@@ -2371,12 +2589,20 @@ button.txn-note:focus-visible{outline:2px solid var(--indigo);outline-offset:1px
         <!-- Appearance -->
         <div class="settings-section">
           <h3 data-lkey="settings_appearance">Appearance</h3>
-          <div style="font-size:12px;color:var(--muted);margin-bottom:12px;">Auto follows your device's light/dark setting and keeps following it. Picking Light or Dark pins it on this device.</div>
-          <div class="theme-opts">
-            <button class="theme-opt" data-theme="auto"  onclick="setTheme('auto')">🌗 Auto</button>
-            <button class="theme-opt" data-theme="light" onclick="setTheme('light')">☀️ Light</button>
-            <button class="theme-opt" data-theme="dark"  onclick="setTheme('dark')">🌙 Dark</button>
-            <button class="theme-opt" data-theme="command" onclick="setTheme('command')">🖥️ Command Center</button>
+          <div style="font-size:12px;color:var(--muted);margin-bottom:12px;">Ledger is the everyday look; Auto follows your device's light or dark setting. Pro is denser, with more figures on the overview and keyboard shortcuts (press ? to see them).</div>
+          <div class="theme-groups">
+            <div class="theme-group"><div class="theme-group-h">Ledger · default</div><div class="theme-opts">
+              <button class="theme-opt" data-theme="auto"  onclick="setTheme('auto')">Auto</button>
+              <button class="theme-opt" data-theme="light" onclick="setTheme('light')">Light</button>
+              <button class="theme-opt" data-theme="dark"  onclick="setTheme('dark')">Dark</button>
+            </div></div>
+            <div class="theme-group"><div class="theme-group-h">Pro · advanced</div><div class="theme-opts">
+              <button class="theme-opt" data-theme="pro" onclick="setTheme('pro')">Pro dark</button>
+              <button class="theme-opt" data-theme="pro-light" onclick="setTheme('pro-light')">Pro light</button>
+            </div></div>
+            <div class="theme-group"><div class="theme-group-h">Operations room</div><div class="theme-opts">
+              <button class="theme-opt" data-theme="command" onclick="setTheme('command')">Command Center</button>
+            </div></div>
           </div>
         </div>
 
@@ -3141,13 +3367,13 @@ const TRANSLATIONS = {
     hint_bill_varies:'Match on category and account only — for bills like utilities that are never the same twice.',
     toast_bill_saved:'Bill saved', toast_bill_deleted:'Bill deleted', toast_bill_name:'Give the bill a name',
     confirm_del_bill:'Delete this bill?',
-    btn_csv:'⬇ CSV', btn_snjson:'⬇ SN JSON', btn_ai:'✨ AI Insights', btn_add_txn:'+ Add Transaction',
+    btn_csv:'⬇ CSV', btn_snjson:'⬇ SN JSON', btn_ai:'AI Insights', btn_add_txn:'+ Add Transaction',
     lbl_net_balance:'Net Balance', lbl_income:'Income', lbl_expenses:'Expenses',
     kpi_transactions:'Transactions', kpi_this_month:'This month', kpi_avg_daily:'Avg Daily Spend',
     kpi_based_expenses:'Based on expenses', kpi_savings_rate:'Savings Rate', kpi_of_income:'of income saved',
     kpi_budgets_over:'Budgets Over', kpi_exceeded:'categories exceeded',
     panel_recent_txns:'Recent Transactions', panel_view_all:'View all →', panel_spend_cat:'Spend by Category',
-    ai_title_insights:'AI Financial Insights', ai_btn_insights:'✨ Generate Insights',
+    ai_title_insights:'AI Financial Insights', ai_btn_insights:'Generate insights',
     ai_placeholder_insights:'Click "AI Insights" to get a personalised spend analysis.',
     empty_no_txns_month:'No transactions in', empty_add_first:'Add your first one!',
     empty_add_expenses_chart:'Add expenses to see chart',
@@ -3157,7 +3383,7 @@ const TRANSLATIONS = {
     filter_all_cats:'Any Category', empty_no_txns_filter:'No transactions match your filters.',
     panel_monthly_budgets:'Monthly Budgets', btn_add_budget:'+ Add Budget',
     panel_monthly_overview:'Monthly Overview', ai_title_budget:'Budget Coach',
-    ai_placeholder_budget:'Click below for AI budget recommendations.', ai_btn_budget:'🎯 Analyse My Budgets',
+    ai_placeholder_budget:'Click below for AI budget recommendations.', ai_btn_budget:'Analyse my budgets',
     empty_no_budgets:'No budgets yet. Add one!', empty_no_budgets_overview:'Add budgets to see overview',
     budget_total:'Total Monthly Budget', budget_remaining:'Remaining', budget_over_lbl:'Over Budget',
     budget_used:'used', budget_spent_of:'spent of', budget_left:'left',
@@ -3171,7 +3397,7 @@ const TRANSLATIONS = {
     panel_savings_goals:'Savings Goals', btn_new_goal:'+ New Goal',
     panel_goals_summary:'Goals Summary', ai_title_goals:'Goal Coach',
     ai_placeholder_goals:'Get AI guidance on reaching your savings goals faster.',
-    ai_btn_goals:'🎯 Coach My Goals', empty_no_goals:'No goals yet. Create one!',
+    ai_btn_goals:'Coach my goals', empty_no_goals:'No goals yet. Create one!',
     empty_no_goals_summary:'Add goals to see summary',
     goals_total_saved:'Total Saved', goals_across:'across', goals_lbl:'goals',
     goals_active:'Active', goals_achieved:'Achieved', goal_achieved_badge:'✓ ACHIEVED',
@@ -3242,7 +3468,7 @@ const TRANSLATIONS = {
     toast_goal_deleted:'Goal deleted',
     toast_undone:'Restored', btn_undo:'Undo',
     toast_bulk_txn_deleted:'{n} transactions deleted', toast_bulk_cat_applied:'Category updated for {n} transactions',
-    bulk_select_btn:'☑️ Select', bulk_cancel:'Cancel', bulk_select_all:'Select all', bulk_clear:'Clear',
+    bulk_select_btn:'Select', bulk_cancel:'Cancel', bulk_select_all:'Select all', bulk_clear:'Clear',
     bulk_apply_category:'Apply category', bulk_delete_selected:'Delete selected', bulk_choose_category:'Choose category…',
     bulk_selected_suffix:'selected',
     rollover_toggle:'↻ Roll over unused from last month', rollover_hint:'Adds what you did not spend last month to this month\'s limit. Local to this device.',
@@ -3287,7 +3513,7 @@ const TRANSLATIONS = {
     hint_bill_varies:'仅按类别和账户匹配 — 适用于水电费等金额不固定的账单。',
     toast_bill_saved:'账单已保存', toast_bill_deleted:'账单已删除', toast_bill_name:'请输入账单名称',
     confirm_del_bill:'删除此账单？',
-    btn_csv:'⬇ CSV', btn_snjson:'⬇ SN JSON', btn_ai:'✨ AI 洞察', btn_add_txn:'+ 添加交易',
+    btn_csv:'⬇ CSV', btn_snjson:'⬇ SN JSON', btn_ai:'AI 洞察', btn_add_txn:'+ 添加交易',
     lbl_net_balance:'净余额', lbl_income:'收入', lbl_expenses:'支出',
     kpi_transactions:'交易次数', kpi_this_month:'本月', kpi_avg_daily:'日均支出',
     kpi_based_expenses:'按支出计算', kpi_savings_rate:'储蓄率', kpi_of_income:'收入已储蓄',
@@ -3387,7 +3613,7 @@ const TRANSLATIONS = {
     toast_goal_saved:'目标已保存', toast_goal_updated:'目标已更新 ✓',
     toast_undone:'已恢复', btn_undo:'撤销',
     toast_bulk_txn_deleted:'已删除 {n} 笔交易', toast_bulk_cat_applied:'已为 {n} 笔交易更新类别',
-    bulk_select_btn:'☑️ 选择', bulk_cancel:'取消', bulk_select_all:'全选', bulk_clear:'清除',
+    bulk_select_btn:'选择', bulk_cancel:'取消', bulk_select_all:'全选', bulk_clear:'清除',
     bulk_apply_category:'应用类别', bulk_delete_selected:'删除所选', bulk_choose_category:'选择类别…',
     bulk_selected_suffix:'已选择',
     rollover_toggle:'↻ 结转上月未用余额', rollover_hint:'将上月未花完的预算加到本月额度中。仅保存在此设备。',
@@ -3830,13 +4056,22 @@ const alertAboveLimit = b => isValidAlertAmount(Number(b.alertAmount)) &&
 // is an outflow, returns from it are income.
 const EXPENSE_CATS = ['Food & Drink','Transport','Groceries','Shopping','Bills','Rental','Health','Entertainment','Sport','Education','Travel','Investment','Claims','Other'];
 
-const CAT_COLORS = {
-  'Food & Drink':'#8B5CF6','Transport':'#00C896','Groceries':'#3B82F6',
-  'Shopping':'#FF5B5B','Bills':'#F59E0B','Rental':'#64748B','Health':'#EC4899',
-  'Entertainment':'#F97316','Sport':'#84CC16','Education':'#6366F1','Travel':'#14B8A6',
-  'Salary':'#00C896','Freelance':'#3B82F6','Investment':'#8B5CF6',
-  'Property':'#0EA5E9','Gold':'#EAB308','Vehicle':'#78716C','Transfer':'#3B82F6','Claims':'#0EA5E9','Other':'#6B7280'
+// Category colours: the validated colour-blind-safe set (blue, orange, aqua,
+// yellow, magenta, green, violet, red) plus grey, a light and a dark step of
+// each. A category keeps its colour on every chart; catColor() picks the step
+// for the theme showing.
+const CAT_PAL = {
+  blue:['#2A78D6','#3987E5'], orange:['#EB6834','#D95926'], aqua:['#1BAF7A','#199E70'], yellow:['#EDA100','#C98500'],
+  magenta:['#E87BA4','#D55181'], green:['#008300','#0CA30C'], violet:['#6250D6','#9085E9'], red:['#E34948','#E66767'], grey:['#98A2B3','#5D6677']
 };
+const CAT_HUE = {
+  'Food & Drink':'orange','Transport':'magenta','Groceries':'aqua','Shopping':'violet','Bills':'yellow','Rental':'blue',
+  'Health':'red','Entertainment':'green','Sport':'green','Education':'yellow','Travel':'aqua',
+  'Salary':'green','Freelance':'blue','Investment':'violet','Property':'blue','Gold':'yellow','Vehicle':'grey',
+  'Transfer':'blue','Claims':'grey','Gain/Loss':'violet','Other':'grey'
+};
+const CAT_COLORS = Object.fromEntries(Object.entries(CAT_HUE).map(([c, h]) => [c, CAT_PAL[h][0]]));
+const catColor = cat => CAT_PAL[CAT_HUE[cat] || 'grey'][document.documentElement.getAttribute('data-theme') === 'dark' ? 1 : 0];
 const CAT_BG = {
   'Food & Drink':'#F5F3FF','Transport':'#E6FBF5','Groceries':'#EFF6FF',
   'Shopping':'#FFF0F0','Bills':'#FFFBEB','Rental':'#F1F5F9','Health':'#FDF2F8',
@@ -4083,7 +4318,7 @@ function setType(type, el) {
   // 'payback' deliberately falls through to the expense list: it gives back part
   // of something you spent, so it belongs to a spending category.
   const prev = catSel.value;
-  catSel.innerHTML = opts.map(o => `<option value="${o}">${catIcon(o)} ${o}</option>`).join('');
+  catSel.innerHTML = opts.map(o => `<option value="${o}">${o}</option>`).join('');
   if (opts.includes(prev)) catSel.value = prev;
 
   // Transfers need a destination; the source is the normal Account field.
@@ -6667,10 +6902,36 @@ const fmtSigned = (n, cur) => (n < 0 ? '-' : '') + fmtWithCur(n, cur);
 const fmtDate = d => { try { return new Date(d + 'T12:00:00').toLocaleDateString('en-SG', { day:'numeric', month:'short', year:'numeric' }); } catch { return d; } };
 // Pastel chips are near-white and glare on a dark card, so dark mode uses a
 // low-alpha wash of the category's own colour instead.
-const catBg = cat => document.documentElement.getAttribute('data-theme') === 'dark'
-  ? (CAT_COLORS[cat] || '#6B7280') + '2E'
-  : (CAT_BG[cat] || 'var(--surface)');
+const catBg = cat => catColor(cat) + (document.documentElement.getAttribute('data-theme') === 'dark' ? '2E' : '1F');
 
+// A category's line icon, in its colour; the emoji stays beside it, hidden, for
+// anything that reads the text. catMark() is what a screen shows.
+const CAT_LINE = {
+  'Food & Drink':'<path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10"/><path d="M17 3c-2 1-3 3.5-3 6.5V13h3v8"/>',
+  'Transport':'<path d="M5 16v-5l2-5h10l2 5v5"/><path d="M3 16h18v3H3z"/><path d="M7.5 13h.01M16.5 13h.01"/>',
+  'Vehicle':'<path d="M5 16v-5l2-5h10l2 5v5"/><path d="M3 16h18v3H3z"/><path d="M7.5 13h.01M16.5 13h.01"/>',
+  'Groceries':'<path d="M3 4h2l2.4 11h10.2L20 7H6.2"/><circle cx="9" cy="19" r="1.4"/><circle cx="17" cy="19" r="1.4"/>',
+  'Shopping':'<path d="M5 8h14l-1 13H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
+  'Bills':'<path d="M13 3 5 14h6l-1 7 8-11h-6z"/>',
+  'Rental':'<path d="M4 11 12 4l8 7"/><path d="M6 10v10h12V10"/><path d="M10 20v-5h4v5"/>',
+  'Health':'<path d="M20.5 8.5c0 5-8.5 11-8.5 11S3.5 13.5 3.5 8.5A4.5 4.5 0 0 1 12 6.4a4.5 4.5 0 0 1 8.5 2.1z"/>',
+  'Entertainment':'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 5v14M17 5v14M3 9.5h4M3 14.5h4M17 9.5h4M17 14.5h4"/>',
+  'Sport':'<path d="M6 7v10M18 7v10M3 9.5v5M21 9.5v5M6 12h12"/>',
+  'Education':'<path d="M4 5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M8 7h8"/>',
+  'Travel':'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.8 2.5 15.2 0 18M12 3c-2.5 2.8-2.5 15.2 0 18"/>',
+  'Salary':'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5h6v2M3 12h18"/>',
+  'Freelance':'<rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 19h20"/>',
+  'Investment':'<path d="m3 17 6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
+  'Property':'<path d="M4 21V6l8-3 8 3v15"/><path d="M9 9h.01M15 9h.01M9 13h.01M15 13h.01M10 21v-4h4v4"/>',
+  'Gold':'<ellipse cx="12" cy="7" rx="7" ry="3"/><path d="M5 7v5c0 1.7 3.1 3 7 3s7-1.3 7-3V7M5 12v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5"/>',
+  'Transfer':'<path d="M4 9h13l-3-3M20 15H7l3 3"/>',
+  'Claims':'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
+  'Gain/Loss':'<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>',
+  'Other':'<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.3"/>',
+  '__payback':'<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>'
+};
+const catLine = (cat, size = 18) => `<svg class="line-ico cat-ico" viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${CAT_LINE[cat] || CAT_LINE.Other}</svg>`;
+const catMark = (cat, size = 16) => `<span class="emo">${catIcon(cat)}</span><span class="cat-mark" style="color:${catColor(cat)}">${catLine(cat, size)}</span>`;
 const catIcon = cat => ({ 'Food & Drink':'🍜','Transport':'🚇','Groceries':'🛒','Shopping':'🛍️','Bills':'🏠','Rental':'🔑','Health':'🏥','Entertainment':'🎬','Sport':'⚽','Education':'📚','Travel':'✈️','Salary':'💼','Freelance':'💻','Investment':'📈','Property':'🏘️','Gold':'🥇','Vehicle':'🚗','Transfer':'🔄','Claims':'🧾','Gain/Loss':'📊','Other':'💰' }[cat] || '💰');
 
 // ── Month helpers ──────────────────────────────
@@ -7244,7 +7505,7 @@ function renderDashboard() {
     if (st.xIn)  bits.push(`+${fmtWithCur(st.xIn, c)} ${t('hero_exch_in')}`);
     if (st.xOut) bits.push(`−${fmtWithCur(st.xOut, c)} ${t('hero_exch_out')}`);
     if (st.back) bits.push(`+${fmtWithCur(st.back, c)} ${t('hero_refunds')}`);
-    return `<div class="hero-exch">🔄 ${bits.join(' · ')}</div>`;
+    return `<div class="hero-exch"><span class="emo">🔄</span>${lineIcon('transactions', 13)} ${bits.join(' · ')}</div>`;
   };
 
   if (!isMulti) {
@@ -7252,7 +7513,7 @@ function renderDashboard() {
     const cur = currencies[0];
     const st  = s.byCur[cur] || curStats(cur, monthTxns, state.filterMonth);
     if (heroSide) heroSide.style.display = '';
-    heroBal.innerHTML = `<span style="font-family:var(--fd);font-size:clamp(28px,5vw,52px);font-weight:800;">${fmtSigned(st.net, cur)}</span>${xNote(cur, st)}`;
+    heroBal.innerHTML = `<span class="hero-single-net${st.net < 0 ? ' is-neg' : ''}">${fmtSigned(st.net, cur)}</span>${xNote(cur, st)}`;
     heroInc.textContent = '+' + fmtWithCur(st.inc, cur);
     heroExp.textContent = '−' + fmtWithCur(st.exp, cur);
     avgEl.textContent   = fmtWithCur(st.avgDaily, cur);
@@ -7270,7 +7531,7 @@ function renderDashboard() {
       const st = s.byCur[c];
       return `<div class="hero-cur-card">
         <div class="hero-cur-code">${c}</div>
-        <div class="hero-cur-net" style="color:${st.net>=0?'#fff':'#FFB4BE'};">${fmtSigned(st.net,c)}</div>
+        <div class="hero-cur-net${st.net < 0 ? ' is-neg' : ''}">${fmtSigned(st.net,c)}</div>
         ${st.inc || st.exp ? `<div class="hero-cur-flow">
           ${st.inc ? `<span class="hero-flow-in">+${fmtWithCur(st.inc,c)}</span>` : ''}${st.inc && st.exp ? '<span class="hero-flow-sep">·</span>' : ''}${st.exp ? `<span class="hero-flow-out">−${fmtWithCur(st.exp,c)}</span>` : ''}
         </div>` : ''}
@@ -7279,11 +7540,11 @@ function renderDashboard() {
     }).join('') + `</div>`;
 
     avgEl.innerHTML = currencies.map(c =>
-      `<div class="kpi-multi">${fmtWithCur(s.byCur[c].avgDaily,c)}</div>`).join('');
+      `<div class="kpi-multi"><span class="km-c">${c}</span><span class="km-v">${fmtWithCur(s.byCur[c].avgDaily,c)}</span></div>`).join('');
     srEl.innerHTML = currencies.map(c => {
       const d = savingsRateDisplay(s.byCur[c]);
-      return `<div class="kpi-multi" style="color:${toneColor(d.tone)};">${c} ${esc(d.text)}${
-        d.note ? `<span style="color:var(--muted);font-weight:500;margin-left:6px;">${esc(d.note)}</span>` : ''}</div>`;
+      return `<div class="kpi-multi"><span class="km-c">${c}</span><span class="km-v" style="color:${toneColor(d.tone)};">${esc(d.text)}${
+        d.note ? `<span class="km-n">${esc(d.note)}</span>` : ''}</span></div>`;
     }).join('');
     srEl.style.color = '';
   }
@@ -7322,8 +7583,8 @@ function renderDashboard() {
       const max = cs[0][1];
       const bars = cs.map(([cat,amt]) =>
         `<div class="chart-bar-row">
-          <div class="chart-bar-label">${catIcon(cat)} ${esc(cat)}</div>
-          <div class="chart-bar-track"><div class="chart-bar-fill" style="width:${(amt/max*100).toFixed(1)}%;background:${CAT_COLORS[cat]||'#6B7280'}"></div></div>
+          <div class="chart-bar-label">${catMark(cat)} ${esc(cat)}</div>
+          <div class="chart-bar-track"><div class="chart-bar-fill" style="width:${(amt/max*100).toFixed(1)}%;background:${catColor(cat)}"></div></div>
           <div class="chart-bar-val">${fmtWithCur(amt,cur)}</div>
         </div>`).join('');
       return `${isMulti ? `<div style="display:flex;align-items:center;gap:10px;margin:${i>0?'16px':0} 0 8px;">
@@ -7366,7 +7627,7 @@ function dayTotalHTML(rows) {
   });
   const parts = Object.entries(byCur).map(([cur, raw]) => {
     const v = Math.round(raw * 100) / 100;
-    const color = v < 0 ? 'var(--coral-t)' : v > 0 ? 'var(--jade-t)' : 'var(--muted)';
+    const color = v < 0 ? 'var(--ink2)' : v > 0 ? 'var(--jade-t)' : 'var(--muted)';
     return `<span style="color:${color};">${fmtSigned(v, cur)}</span>`;
   });
   // Exchange is neither a gain nor a loss, so it never borrows the spend
@@ -7374,7 +7635,7 @@ function dayTotalHTML(rows) {
   // note and the TRANSFER row badge already use elsewhere.
   Object.entries(xByCur).forEach(([cur, raw]) => {
     const v = Math.round(raw * 100) / 100;
-    if (v) parts.push(`<span style="color:var(--sky-t);">🔄 ${fmtSigned(v, cur)}</span>`);
+    if (v) parts.push(`<span class="dt-x" style="color:var(--sky-t);"><span class="emo">🔄</span>${lineIcon('transactions', 12)}${fmtSigned(v, cur)}</span>`);
   });
   return parts.length ? `<span class="txn-date-total">${parts.join('')}</span>` : '';
 }
@@ -7543,7 +7804,7 @@ function txnRowHTML(txn, showActions = true, forceBadge = false, selectMode = fa
     const showsPair = peer && !incoming;
     return `<div class="txn-row" data-tid="${esc(String(txn.id))}">
       ${checkHTML}
-      <div class="txn-ico" style="background:${tint}">${icon}</div>
+      <div class="txn-ico" style="background:${tint};color:${inkC}"><span class="emo">${icon}</span>${catLine(isAssetPair ? 'Investment' : 'Transfer', 18)}</div>
       <div class="txn-body">
         <div class="txn-name">${esc(txn.description)}</div>
         <div class="txn-meta">${route} · ${fmtDate(txn.date)} · <span style="background:${tint};color:${inkC};font-size:10px;font-weight:700;padding:1px 5px;border-radius:4px;">${badge}</span>${problem
@@ -7563,7 +7824,7 @@ function txnRowHTML(txn, showActions = true, forceBadge = false, selectMode = fa
 
   return `<div class="txn-row" data-tid="${esc(String(txn.id))}">
     ${checkHTML}
-    <div class="txn-ico" style="background:${isPayback?'var(--amber-s)':catBg(txn.category)}">${isPayback?'↩️':catIcon(txn.category)}</div>
+    <div class="txn-ico" style="background:${isPayback?'var(--amber-s)':catBg(txn.category)};color:${isPayback?'var(--amber-t)':catColor(txn.category)}"><span class="emo">${isPayback?'↩️':catIcon(txn.category)}</span>${catLine(isPayback ? '__payback' : txn.category, 18)}</div>
     <div class="txn-body">
       <div class="txn-name">${esc(txn.description)}</div>
       <div class="txn-meta">${[esc(txn.category), esc(txn.account), fmtDate(txn.date), isAsset ? `<span style="background:var(--violet-s);color:var(--violet-t);font-size:10px;font-weight:700;padding:1px 5px;border-radius:4px;">ASSET</span>` : '', isPayback ? `<span style="background:var(--amber-s);color:var(--amber-t);font-size:10px;font-weight:700;padding:1px 5px;border-radius:4px;" title="${t('payback_hint')}">${t('badge_payback')}</span>` : '', recurBadgeHTML(txn), showBadge ? `<span style="background:var(--sky-s);color:var(--sky-t);font-size:10px;font-weight:700;padding:1px 5px;border-radius:4px;">${txn.currency||state.currency}</span>` : '', _pendingTxnIds.has(String(txn.id)) ? '<span class="pending-chip" title="Saved on this device, not sent yet">⟳ Not synced</span>' : ''].filter(Boolean).join(' · ')}</div>
@@ -7620,9 +7881,11 @@ function noteSign(t) {
   return t.type === 'expense' ? '−' : '+';
 }
 function noteIcon(t) {
-  if (t.transferGroup) return { bg: isAssetGroup(t) ? 'var(--violet-s)' : 'var(--sky-s)', ico: isAssetGroup(t) ? '📈' : '🔄' };
+  if (t.transferGroup) return isAssetGroup(t)
+    ? { bg: 'var(--violet-s);color:var(--violet-t)', ico: `<span class="emo">📈</span>${catLine('Investment', 18)}` }
+    : { bg: 'var(--sky-s);color:var(--sky-t)', ico: `<span class="emo">🔄</span>${catLine('Transfer', 18)}` };
   if (t.type === 'payback') return { bg: 'var(--amber-s)', ico: '↩️' };
-  return { bg: catBg(t.category), ico: catIcon(t.category) };
+  return { bg: catBg(t.category) + ';color:' + catColor(t.category), ico: `<span class="emo">${catIcon(t.category)}</span>${catLine(t.category, 18)}` };
 }
 // The tags this person uses most, then a few common ones, for one tap.
 function noteTagSuggestions() {
@@ -7845,7 +8108,7 @@ function populateCategoryFilter() {
     ...state.transactions.map(t => t.category),
     ...state.budgets.map(b => b.category)
   ].filter(Boolean))].sort();
-  sel.innerHTML = `<option value="" data-lkey="filter_all_cats">${t('filter_all_cats')}</option>` + cats.map(c => `<option value="${esc(c)}">${catIcon(c)} ${esc(c)}</option>`).join('');
+  sel.innerHTML = `<option value="" data-lkey="filter_all_cats">${t('filter_all_cats')}</option>` + cats.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
 }
 
 // Payment method here means the account a transaction was made from/to
@@ -8726,7 +8989,7 @@ function populateBulkCategorySelect() {
     ...state.budgets.map(b => b.category)
   ].filter(Boolean))].sort();
   sel.innerHTML = `<option value="">${t('bulk_choose_category')}</option>` +
-    cats.map(c => `<option value="${esc(c)}">${catIcon(c)} ${esc(c)}</option>`).join('');
+    cats.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
 }
 
 async function bulkDeleteSelected() {
@@ -8847,8 +9110,8 @@ function buildSalaryPlannerLegend(cur, salaryForPct) {
   document.getElementById('sp-legend').innerHTML = SALARY_PLANNER_CATS.map(cat => {
     const pct = usePrefill && derived[cat] !== undefined ? derived[cat] : '';
     return `<div class="sp-legend-row">
-      <span class="sp-legend-swatch" style="background:${CAT_COLORS[cat] || '#6B7280'}"></span>
-      <span class="sp-legend-label">${catIcon(cat)} ${esc(cat)}</span>
+      <span class="sp-legend-swatch" style="background:${catColor(cat)}"></span>
+      <span class="sp-legend-label">${catMark(cat)} ${esc(cat)}</span>
       <input type="number" min="0" max="100" class="sp-legend-pct-input" data-cat="${esc(cat)}" aria-label="${esc(cat)}, percent of salary" value="${pct}" placeholder="0" oninput="renderSalaryPlanner()">
       <span class="sp-legend-pct-sign">%</span>
       <span class="sp-legend-amt" data-cat-amt="${esc(cat)}">—</span>
@@ -8877,7 +9140,7 @@ function renderSalaryPlanner() {
     totalPct += pct;
     const amtEl = document.querySelector(`[data-cat-amt="${cat}"]`);
     if (amtEl) amtEl.textContent = pct > 0 ? fmtWithCur(salary * pct / 100, cur) : '—';
-    if (pct > 0) slices.push({ pct, color: CAT_COLORS[cat] || '#6B7280' });
+    if (pct > 0) slices.push({ pct, color: catColor(cat) });
   });
   totalPct = Math.round(totalPct * 10) / 10;
 
@@ -9022,15 +9285,15 @@ function renderBudgets() {
          onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showBudgetTransactions(this);}">
       <div class="budget-header">
         <div class="budget-name">
-          ${catIcon(b.category)} ${esc(b.category)}
+          ${catMark(b.category)} ${esc(b.category)}
           ${over ? `<span style="background:var(--coral-s);color:var(--coral-t);font-size:10px;font-weight:700;padding:2px 6px;border-radius:5px;">${t('badge_over')}</span>` : ''}
           ${near ? `<span style="background:var(--amber-s);color:var(--amber-t);font-size:10px;font-weight:700;padding:2px 6px;border-radius:5px;">${t('badge_near')}</span>` : ''}
           ${!isMultiCurBudget ? `<span style="background:var(--sky-s);color:var(--sky-t);font-size:10px;font-weight:700;padding:1px 6px;border-radius:4px;letter-spacing:.5px;">${b.currency || state.currency}</span>` : ''}
           ${'' /* with tabs on, the active tab already states the currency */}
         </div>
         <div class="budget-actions">
-          <button class="icon-btn edit" onclick="event.stopPropagation();openBudgetModal('${b.id}')" title="Edit budget">✏️</button>
-          <button class="icon-btn del"  onclick="event.stopPropagation();deleteBudget('${b.id}')"    title="Delete budget">🗑️</button>
+          <button class="icon-btn edit" onclick="event.stopPropagation();openBudgetModal('${b.id}')" title="Edit budget">${lineIcon('edit', 16)}</button>
+          <button class="icon-btn del"  onclick="event.stopPropagation();deleteBudget('${b.id}')"    title="Delete budget">${lineIcon('trash', 16)}</button>
         </div>
       </div>
       <div class="budget-track"><div class="budget-fill" style="width:${pct.toFixed(1)}%;background:${color};"></div></div>
@@ -9184,7 +9447,7 @@ function renderBills() {
       <div class="bill-tick${paid ? ' on' : late ? ' late' : ''}">${paid ? '✓' : late ? '!' : ''}</div>
       <div class="bill-main">
         <div class="bill-name">
-          ${catIcon(b.category)} ${esc(b.name)}
+          ${catMark(b.category)} ${esc(b.name)}
           <span class="bill-chip" style="background:${chip.bg};color:${chip.fg};">${paused ? t('bills_inactive') : t(chip.key)}</span>
         </div>
         <div class="bill-sub">${sub}</div>
@@ -9192,8 +9455,8 @@ function renderBills() {
       <div class="bill-amt">${fmtWithCur(amt, cur)}</div>
       <div class="bill-actions">
         ${!paid && !paused ? `<button class="icon-btn" onclick="logBillPayment('${b.id}')" title="${esc(t('bills_log'))}">➕</button>` : ''}
-        <button class="icon-btn edit" onclick="openBillModal('${b.id}')" title="Edit bill">✏️</button>
-        <button class="icon-btn del"  onclick="deleteBill('${b.id}')"    title="Delete bill">🗑️</button>
+        <button class="icon-btn edit" onclick="openBillModal('${b.id}')" title="Edit bill">${lineIcon('edit', 16)}</button>
+        <button class="icon-btn del"  onclick="deleteBill('${b.id}')"    title="Delete bill">${lineIcon('trash', 16)}</button>
       </div>
     </div>`;
   }).join('');
@@ -9276,7 +9539,7 @@ function openBillModal(id = null) {
   });
 
   const catSel = document.getElementById('bill-cat');
-  catSel.innerHTML = EXPENSE_CATS.map(c => `<option value="${esc(c)}">${catIcon(c)} ${esc(c)}</option>`).join('');
+  catSel.innerHTML = EXPENSE_CATS.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
   const accSel = document.getElementById('bill-account');
   accSel.innerHTML = `<option value="">${t('lbl_bill_any_account')}</option>` +
     state.accounts.filter(a => a.isActive !== false)
@@ -9439,8 +9702,8 @@ function renderGoals() {
         <div style="display:flex;align-items:center;gap:8px;">
           ${monthsLeftLabel ? `<span style="font-size:11px;color:${overdue?'var(--coral-t)':'var(--sky-t)'};font-weight:${overdue?'700':'400'};">${monthsLeftLabel}</span>` : ''}
           <div class="goal-actions">
-            <button class="icon-btn edit" onclick="openGoalModal('${g.id}')" title="Edit / Add contribution">✏️</button>
-            <button class="icon-btn del"  onclick="deleteGoal('${g.id}')"    title="Delete goal">🗑️</button>
+            <button class="icon-btn edit" onclick="openGoalModal('${g.id}')" title="Edit / Add contribution">${lineIcon('edit', 16)}</button>
+            <button class="icon-btn del"  onclick="deleteGoal('${g.id}')"    title="Delete goal">${lineIcon('trash', 16)}</button>
           </div>
         </div>
       </div>
@@ -9531,7 +9794,7 @@ function renderAnalytics() {
   document.getElementById('an-income').innerHTML  =
     curStatRows((st, cur) => st.inc ? '+' + fmtWithCur(st.inc, cur) : '—', 'var(--jade-t)');
   document.getElementById('an-expense').innerHTML =
-    curStatRows((st, cur) => st.exp ? '−' + fmtWithCur(st.exp, cur) : '—', 'var(--coral-t)');
+    curStatRows((st, cur) => st.exp ? '−' + fmtWithCur(st.exp, cur) : '—', 'var(--ink)');
 
   // Savings rate per currency — now guaranteed to be derived from the two
   // figures shown above it.
@@ -9741,7 +10004,7 @@ function renderYearReview() {
       + ML.map((l, i) => i < x.months.length ? `<i class="${x.months[i] ? '' : 'none'}" style="height:${x.months[i] ? Math.max(3, Math.round(x.months[i] / maxM * 100)) : 2}%" title="${getMonthLabel(r.months[i])}: ${fmtWithCur(x.months[i], c)}"></i>` : '<span></span>').join('')
       + `</div><div class="yr-mlbl" aria-hidden="true">${ML.map(l => `<span>${l}</span>`).join('')}</div>` : '';
     const top = x.cats.slice(0, 6), maxC = top.length ? top[0].amount : 1;
-    const catsHTML = top.length ? `<div class="yr-sub-h">Where it went</div>` + top.map(k => `<div class="yr-cat"><span class="yr-cat-n">${catIcon(k.category)} ${esc(k.category)}</span><span class="yr-cat-t"><i style="width:${Math.max(2, Math.round(k.amount / maxC * 1000) / 10)}%"></i></span><span class="yr-cat-v">${fmtWithCur(k.amount, c)}</span></div>`).join('') : '';
+    const catsHTML = top.length ? `<div class="yr-sub-h">Where it went</div>` + top.map(k => `<div class="yr-cat"><span class="yr-cat-n">${catMark(k.category)} ${esc(k.category)}</span><span class="yr-cat-t"><i style="width:${Math.max(2, Math.round(k.amount / maxC * 1000) / 10)}%"></i></span><span class="yr-cat-v">${fmtWithCur(k.amount, c)}</span></div>`).join('') : '';
     return `<section class="yr-cur"><h3 class="yr-cur-h">${c}</h3><div class="yr-tiles">`
       + tile('Income', fmtWithCur(x.income, c), 'money in', 'pos')
       + tile('Spent', fmtWithCur(x.spent, c), 'after paybacks', 'neg')
@@ -9827,7 +10090,7 @@ function renderMonthlyReview() {
       if (!(amt > 0)) return '';
       const len = amt / total * C;
       const seg = `<circle class="review-seg" data-key="${esc(cur + '|' + cat)}" data-cat="${esc(cat)}" data-cur="${esc(cur)}"
-        onclick="showReviewCategoryTransactions(this)" r="${R}" cx="70" cy="70" fill="none" stroke="${CAT_COLORS[cat] || '#6B7280'}" stroke-width="17"
+        onclick="showReviewCategoryTransactions(this)" r="${R}" cx="70" cy="70" fill="none" stroke="${catColor(cat)}" stroke-width="17"
         stroke-dasharray="${Math.max(len - gap, 0.6).toFixed(2)} ${C.toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}"><title>${esc(cat)} · ${share(i)} · ${fmtWithCur(amt, cur)}</title></circle>`;
       off += len;
       return seg;
@@ -9858,13 +10121,13 @@ function renderMonthlyReview() {
       } else {
         budHTML = `<span class="review-bud"><em>${t('review_no_budget')}</em></span>`;
       }
-      _reviewCentre[key] = `<span class="ci">${catIcon(cat)}</span><b>${fmtWithCur(amt, cur)}</b><small>${esc(cat)} · ${share(i)}</small>${deltaHTML}`;
-      return `<div class="review-row${amt > 0 ? '' : ' zero'}" role="button" tabindex="0" style="--c:${CAT_COLORS[cat] || '#6B7280'}"
+      _reviewCentre[key] = `<span class="ci">${catMark(cat, 18)}</span><b>${fmtWithCur(amt, cur)}</b><small>${esc(cat)} · ${share(i)}</small>${deltaHTML}`;
+      return `<div class="review-row${amt > 0 ? '' : ' zero'}" role="button" tabindex="0" style="--c:${catColor(cat)}"
            data-key="${esc(key)}" data-cat="${esc(cat)}" data-cur="${esc(cur)}"
            title="${t('budget_view_txns')}"
            onclick="showReviewCategoryTransactions(this)"
            onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showReviewCategoryTransactions(this);}">
-        <span class="review-ic">${catIcon(cat)}</span>
+        <span class="review-ic">${catMark(cat, 17)}</span>
         <span class="review-nm">${esc(cat)}${amt > 0 ? '' : `<small>${t('review_paid_back')}</small>`}</span>
         ${budHTML}
         <span class="review-chg">${deltaHTML}</span>
@@ -10115,10 +10378,10 @@ function monthFlowDetail(cur, mk) {
   const byAmt = m => Object.entries(m).sort((a, b) => b[1] - a[1]);
 
   const incHTML = byAmt(incByCat).map(([c, v]) =>
-    line(`${catIcon(c)} ${esc(c)}`, '+' + money(v), 'msum-in')).join('');
+    line(`${catMark(c)} ${esc(c)}`, '+' + money(v), 'msum-in')).join('');
   const spendHTML = byAmt(spentByCat).map(([c, v]) => {
     const b = backByCat[c] || 0;
-    return line(`${catIcon(c)} ${esc(c)}`, '−' + money(v - b), 'msum-out',
+    return line(`${catMark(c)} ${esc(c)}`, '−' + money(v - b), 'msum-out',
                 b ? `${money(v)} spent, ${money(b)} paid back` : '');
   }).join('');
   const exHTML = exchanges.sort((a, b) => a.t.date.localeCompare(b.t.date)).map(({ t, peer, inflow }) => {
@@ -11036,9 +11299,13 @@ const maskAmt = text => state.balancesMasked ? '••••••' : text;
 /* ── THEME ── */
 // 'auto' follows the OS setting and keeps following it — an explicit choice
 // pins the theme regardless of what the OS does.
-// Command Center is the dark theme with its own skin on top.
+// Command Center is the dark theme with its own skin on top; Pro is a skin with
+// a dark ('pro') and a light ('pro-light') variant. Ledger is no skin at all.
+const THEME_SKIN = { command: 'command', pro: 'pro', 'pro-light': 'pro' };
+const themeSkin = () => THEME_SKIN[state.theme] || '';
 function resolvedTheme() {
-  if (state.theme === 'command') return 'dark';
+  if (state.theme === 'command' || state.theme === 'pro') return 'dark';
+  if (state.theme === 'pro-light') return 'light';
   if (state.theme === 'light' || state.theme === 'dark') return state.theme;
   return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 }
@@ -11051,27 +11318,29 @@ function applyTheme() {
   const changed = _lastAppliedTheme !== null && _lastAppliedTheme !== t;
   _lastAppliedTheme = t;
   document.documentElement.setAttribute('data-theme', t);
-  if (state.theme === 'command') document.documentElement.setAttribute('data-skin', 'command');
+  const skin = themeSkin();
+  if (skin) document.documentElement.setAttribute('data-skin', skin);
   else document.documentElement.removeAttribute('data-skin');
   // Colours the browser UI (address bar / status bar) to match, so a dark app
   // doesn't sit under a white bar on mobile.
   let meta = document.querySelector('meta[name="theme-color"]');
   if (!meta) { meta = document.createElement('meta'); meta.name = 'theme-color'; document.head.appendChild(meta); }
-  meta.content = state.theme === 'command' ? '#020916' : t === 'dark' ? '#080C16' : '#F7F9FC';
-  // The top-bar button shows where a tap goes next: light → dark → Command Center → light.
+  meta.content = state.theme === 'command' ? '#020916' : state.theme === 'pro' ? '#0A0B0D' : state.theme === 'pro-light' ? '#F7F8FA'
+    : t === 'dark' ? '#0B0D12' : '#F5F6F8';
+  // The top-bar button shows where a tap goes next: light → dark → Pro → Command Center → light.
   const icon = document.getElementById('theme-toggle-btn');
   if (icon) {
     const next = nextTheme();
-    icon.innerHTML = `<span class="emo">${next === 'light' ? '☀️' : next === 'dark' ? '🌙' : '🖥️'}</span>${lineIcon(next, 17)}`;
-    icon.title = next === 'light' ? 'Switch to light' : next === 'dark' ? 'Switch to dark' : 'Switch to Command Center';
+    icon.innerHTML = `<span class="emo">${next === 'light' ? '☀️' : next === 'dark' ? '🌙' : next === 'pro' ? '📊' : '🖥️'}</span>${lineIcon(next, 17)}`;
+    icon.title = next === 'light' ? 'Switch to light' : next === 'dark' ? 'Switch to dark' : next === 'pro' ? 'Switch to Pro' : 'Switch to Command Center';
     icon.setAttribute('aria-label', icon.title);
   }
   document.querySelectorAll('.theme-opt').forEach(b =>
     b.classList.toggle('active', b.dataset.theme === (state.theme || 'auto')));
   // Category chips are inline styles, so a switch needs a re-render to pick up
   // the theme-appropriate tint.
-  if ((changed || _lastAppliedSkin !== (state.theme === 'command')) && _lastAppliedSkin !== null && typeof renderAll === 'function') renderAll();
-  _lastAppliedSkin = state.theme === 'command';
+  if ((changed || _lastAppliedSkin !== skin) && _lastAppliedSkin !== null && typeof renderAll === 'function') renderAll();
+  _lastAppliedSkin = skin;
   try { renderCommandStatus(); } catch (e) { /* at boot, before the outbox is ready: the tick fills it in */ }
 }
 
@@ -11135,7 +11404,9 @@ function applyPendingPrefs() {
 // converts an 'auto' user into an explicit choice — that's intended: tapping
 // the button means "I want this one now".
 function nextTheme() {
-  return state.theme === 'command' ? 'light' : resolvedTheme() === 'dark' ? 'command' : 'dark';
+  if (state.theme === 'command') return 'light';
+  if (state.theme === 'pro' || state.theme === 'pro-light') return 'command';
+  return resolvedTheme() === 'dark' ? 'pro' : 'dark';
 }
 function toggleTheme() {
   setTheme(nextTheme());
@@ -11233,8 +11504,8 @@ function renderAccounts() {
         <div class="account-bal" style="color:${isNeg?'var(--coral-t)':'var(--ink)'}">${maskAmt((isNeg?'-':'')+fmtWithCur(Math.abs(bal),cur))}</div>
         ${_arrangingAccounts ? arrangeButtonsHTML(a) : `<div style="display:flex;gap:4px;flex-shrink:0;margin-left:6px;">
           <button onclick="openBalanceModal('${a.id}')" style="background:none;border:none;cursor:pointer;padding:4px 6px;border-radius:6px;color:var(--muted);font-size:14px;" title="${t('bal_action')}" aria-label="${t('bal_action')}">⚖️</button>
-          <button onclick="openAccountModal('${a.id}')" style="background:none;border:none;cursor:pointer;padding:4px 6px;border-radius:6px;color:var(--muted);font-size:14px;" title="Edit">✏️</button>
-          <button onclick="deleteAccount('${a.id}')" style="background:none;border:none;cursor:pointer;padding:4px 6px;border-radius:6px;color:var(--muted);font-size:14px;" title="Delete">🗑️</button>
+          <button onclick="openAccountModal('${a.id}')" style="background:none;border:none;cursor:pointer;padding:4px 6px;border-radius:6px;color:var(--muted);font-size:14px;" title="Edit">${lineIcon('edit', 16)}</button>
+          <button onclick="deleteAccount('${a.id}')" style="background:none;border:none;cursor:pointer;padding:4px 6px;border-radius:6px;color:var(--muted);font-size:14px;" title="Delete">${lineIcon('trash', 16)}</button>
         </div>`}
         </div>
       </div>`;
@@ -12279,6 +12550,9 @@ function lineIcon(name, size = 19) {
   light: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
   dark: '<path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/>',
   command: '<rect x="3" y="4" width="18" height="12" rx="1"/><path d="M8 20h8M12 16v4M7 12l2.5-3 2.5 2 3.5-4"/>',
+  pro: '<path d="M4 20V11M9.3 20V5M14.6 20v-7M20 20V8"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
   wall: '<rect x="2" y="3" width="20" height="14" rx="1"/><path d="M8 21h8M12 17v4M6 13h3l1.5-4 2 6 1.5-2H18"/>',
   notes: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h5"/>',
   again: '<path d="M20 12a8 8 0 1 1-2.3-5.7L20 8.6"/><path d="M20 3.5v5.1h-5.1"/>',
@@ -13201,7 +13475,7 @@ function renderWall() {
   const tileHigh = `<div class="wt"><div class="wt-l">Running high</div>${high.length ? `<div class="wt-list">${high.map(x => `<div><span>${esc(x.category)}</span><span class="num neg">▲ ${x.pct}%</span></div>`).join('')}</div>` : '<span class="wt-v sm">Nothing</span><span class="wt-s">Every category near its usual</span>'}</div>`;
   // Latest entries
   const latest = state.transactions.slice().sort((a, b) => b.date.localeCompare(a.date) || String(b.created || '').localeCompare(String(a.created || ''))).filter(t => !t.transferGroup || t.type === 'expense').slice(0, 8);
-  const tileFeed = `<div class="wt"><div class="wt-l">Latest</div><div class="wt-list">${latest.map(t => `<div><span>${catIcon(t.category)} ${esc(t.description || t.category)}</span><span class="num ${t.type === 'expense' && !t.transferGroup ? '' : 'pos'}">${t.transferGroup ? '⇄ ' : t.type === 'expense' ? '−' : '+'}${money(t.amount, t.currency || home)}</span></div>`).join('') || '<span class="wt-s">Nothing yet</span>'}</div></div>`;
+  const tileFeed = `<div class="wt"><div class="wt-l">Latest</div><div class="wt-list">${latest.map(t => `<div><span>${catMark(t.category)} ${esc(t.description || t.category)}</span><span class="num ${t.type === 'expense' && !t.transferGroup ? '' : 'pos'}">${t.transferGroup ? '⇄ ' : t.type === 'expense' ? '−' : '+'}${money(t.amount, t.currency || home)}</span></div>`).join('') || '<span class="wt-s">Nothing yet</span>'}</div></div>`;
   grid.innerHTML = tileWorth + tileToday + tileMonth + tileChart + tileBudgets + tileBills + tileHigh + tileFeed;
 }
 
