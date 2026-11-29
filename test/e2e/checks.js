@@ -1388,6 +1388,19 @@
         history.replaceState(null, '', keepUrl);
       }
 
+      // ── Amount fields: the figure never runs under its prefix, however long ──
+      {
+        openTxnModal(); await wait(30);
+        const wrap = $('#txn-modal .amount-input-wrap'), pre = wrap.querySelector('.amount-prefix'), box = wrap.querySelector('input');
+        const clear = () => { const r = pre.getBoundingClientRect(), b = box.getBoundingClientRect(); return r.right + 2 <= b.left + parseFloat(getComputedStyle(box).paddingLeft); };
+        for (const sym of ['$', 'S$', 'RM', 'USDT']) {
+          pre.textContent = sym; await wait(20);
+          ok(clear(), `amount field: the figure starts after "${sym}"`, `${Math.round(pre.getBoundingClientRect().right)} vs ${Math.round(box.getBoundingClientRect().left + parseFloat(getComputedStyle(box).paddingLeft))}`);
+        }
+        ok(getComputedStyle(box).appearance === 'textfield' || getComputedStyle(box).webkitAppearance === 'textfield', 'amount field: no spinner arrows');
+        updateCurrencyRow(); closeTxnModal(); await wait(20);
+      }
+
       // ── Phone bar: away while scrolling down, back on scrolling up ──
       if (window.innerWidth <= 900) {
         nav('dashboard'); await wait(30);

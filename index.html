@@ -834,7 +834,10 @@ select.form-input{-webkit-appearance:none;appearance:none;min-width:0;max-width:
 .form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
 .amount-input-wrap{position:relative;}
 .amount-prefix{position:absolute;left:14px;top:50%;transform:translateY(-50%);font-family:var(--fm);font-weight:700;color:var(--muted);font-size:14px;}
-.amount-input-wrap .form-input{padding-left:30px;font-family:var(--fm);font-size:16px;font-weight:700;}
+.amount-input-wrap .form-input{padding-left:calc(20px + var(--pre-n, 1) * .68em);font-family:var(--fm);font-size:16px;font-weight:700;}
+/* Amounts are typed, not stepped: no spinner arrows. */
+input[type="number"].form-input{-moz-appearance:textfield;appearance:textfield;}
+input[type="number"].form-input::-webkit-outer-spin-button,input[type="number"].form-input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0;}
 .form-actions{display:flex;gap:10px;margin-top:22px;}
 .form-actions .btn{flex:1;justify-content:center;padding:12px;}
 .form-divider{border:none;border-top:1px solid var(--border);margin:16px 0;}
@@ -8087,6 +8090,19 @@ document.addEventListener('keydown', e => {
   // Reaching the bar with the keyboard always shows it.
   bar.addEventListener('focusin', () => set(false));
 })();
+
+// Amount fields leave room for whatever their prefix says ("$", "S$", "USDT"):
+// the field's left padding follows the prefix's length, so the figure you type
+// never runs under it — whichever code changes the prefix.
+function fitAmountPrefix(wrap) {
+  const pre = wrap.querySelector('.amount-prefix');
+  if (pre) wrap.style.setProperty('--pre-n', Math.max(1, pre.textContent.trim().length));
+}
+document.querySelectorAll('.amount-input-wrap').forEach(wrap => {
+  fitAmountPrefix(wrap);
+  const pre = wrap.querySelector('.amount-prefix');
+  if (pre) new MutationObserver(() => fitAmountPrefix(wrap)).observe(pre, { childList: true, characterData: true, subtree: true });
+});
 // Keys show as the platform writes them.
 if (!IS_MAC) document.querySelectorAll('.cmdk-trigger-kbd').forEach(k => { k.textContent = 'Ctrl K'; });
 if (!IS_MAC) document.querySelectorAll('.mod-key').forEach(k => { k.textContent = 'Ctrl'; });
