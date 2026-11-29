@@ -66,8 +66,9 @@ export function chooseCategory(recent, parsed) {
   return Object.keys(count).sort((a, b) => count[b] - count[a])[0] || 'Other';
 }
 
-// The secret Telegram sends back with every update, derived from the cron
-// secret the project already has, so there is no new secret to set.
+// The secret Telegram sends back with every update, derived from the
+// project's service key (always set, never sent anywhere), so there is no new
+// secret to set.
 export async function webhookSecret(base) {
   const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(base), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode('pfmt-telegram-webhook'));

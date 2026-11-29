@@ -52,7 +52,8 @@ ok(chooseCategory(RECENT, P('lunch 9')) === 'Food & Drink' && chooseCategory(REC
 
 // ── the webhook ──
 let handler = null;
-const ENV = { SUPABASE_URL: 'https://proj.supabase.co', SUPABASE_SERVICE_ROLE_KEY: 'svc', TELEGRAM_BOT_TOKEN: 'bot', PFMT_CRON_SECRET: 'cron-secret' };
+// No PFMT_CRON_SECRET: the live project has none, and quick add must not need it.
+const ENV = { SUPABASE_URL: 'https://proj.supabase.co', SUPABASE_SERVICE_ROLE_KEY: 'svc', TELEGRAM_BOT_TOKEN: 'bot' };
 globalThis.Deno = { env: { get: k => ENV[k] }, serve: h => { handler = h; } };
 const sent = [], inserted = [], deleted = [], hooks = [];
 let PREFS = [{ user_id: 'u1', currency: 'SGD' }];
@@ -73,7 +74,8 @@ globalThis.fetch = async (url, init = {}) => {
   throw new Error('unstubbed fetch: ' + u);
 };
 await import('../supabase/functions/pfmt-telegram/index.ts');
-const secret = await webhookSecret('cron-secret');
+const secret = await webhookSecret('svc');
+ok(secret.length === 48 && secret !== await webhookSecret('other'), 'the webhook secret comes from the service key');
 const tg = (text, chat = 555, s = secret) => handler(new Request('https://fn/pfmt-telegram', {
   method: 'POST', headers: { 'content-type': 'application/json', 'x-telegram-bot-api-secret-token': s },
   body: JSON.stringify({ update_id: 1, message: { chat: { id: chat }, text } }) }));

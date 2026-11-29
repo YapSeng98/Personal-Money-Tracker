@@ -213,8 +213,10 @@ Message your bot `lunch 12.50`, `grab 18.40 maybank` or `+4000 salary` and the
 transaction is added to your book: today, in the account you name after the
 amount (or the one you used before for the same thing), with the category you
 used before. It replies with what it logged; send `undo` to remove the last one,
-`help` for the examples. It uses the same bot, chat id and two secrets as the
-alerts, so there is nothing new to set.
+`help` for the examples. It uses the same bot and chat id as the alerts and
+needs only the `TELEGRAM_BOT_TOKEN` secret, so there is nothing new to set. (The
+check on each message is derived from the project's service key; if that key is
+ever rotated, press **Turn on quick add** again.)
 
 1. Deploy the function (once):
    ```bash

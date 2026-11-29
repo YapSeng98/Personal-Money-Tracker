@@ -16,14 +16,16 @@
 // Deploy:  supabase functions deploy pfmt-telegram --no-verify-jwt
 //   (Telegram sends no Supabase token; the webhook secret and, for setup, the
 //    user's token checked below by hand, are what guard it.)
-// Secrets: the same TELEGRAM_BOT_TOKEN and PFMT_CRON_SECRET as pfmt-notify.
+// Secrets: only TELEGRAM_BOT_TOKEN (the one pfmt-notify uses). The secret
+//   Telegram sends back with each update is derived from the project's own
+//   service key, which never leaves Supabase, so there is nothing new to set.
+//   (If that key is ever rotated, press "Turn on quick add" again.)
 
 import { parseQuickAdd, chooseAccount, chooseCategory, webhookSecret, QUICK_ADD_NOTE } from './parse.js';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
 const SERVICE_KEY  = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? Deno.env.get('SUPABASE_SECRET_KEY') ?? '';
 const BOT_TOKEN    = Deno.env.get('TELEGRAM_BOT_TOKEN') ?? '';
-const CRON_SECRET  = Deno.env.get('PFMT_CRON_SECRET') ?? '';
 const TZ_OFFSET_MIN = 480;   // the book is kept in Singapore time
 
 const CORS = {
@@ -72,7 +74,7 @@ async function handleSetup(req: Request) {
   const auth = req.headers.get('Authorization') ?? '';
   const who = await fetch(`${SUPABASE_URL}/auth/v1/user`, { headers: { apikey: SERVICE_KEY, Authorization: auth } });
   if (!who.ok) return json({ ok: false, error: 'not signed in' }, 401);
-  const secret = await webhookSecret(CRON_SECRET);
+  const secret = await webhookSecret(SERVICE_KEY);
   const res = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/setWebhook`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ url: `${SUPABASE_URL}/functions/v1/pfmt-telegram`, secret_token: secret, allowed_updates: ['message'], drop_pending_updates: true })
@@ -125,11 +127,11 @@ async function handleMessage(msg: { chat?: { id?: number | string }; text?: stri
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   if (req.method !== 'POST') return json({ error: 'POST only' }, 405);
-  if (!SERVICE_KEY || !BOT_TOKEN || !CRON_SECRET) return json({ error: 'the function is missing a secret' }, 500);
+  if (!SERVICE_KEY || !BOT_TOKEN) return json({ error: 'the function is missing a secret' }, 500);
   const body = await req.json().catch(() => ({})) as Record<string, unknown>;
   try {
     if (body.action === 'setup') return await handleSetup(req);
-    if (req.headers.get('x-telegram-bot-api-secret-token') !== await webhookSecret(CRON_SECRET)) return json({ error: 'forbidden' }, 403);
+    if (req.headers.get('x-telegram-bot-api-secret-token') !== await webhookSecret(SERVICE_KEY)) return json({ error: 'forbidden' }, 403);
     return await handleMessage((body.message ?? {}) as { chat?: { id?: number }; text?: string });
   } catch (e) {
     console.error('pfmt-telegram:', e);

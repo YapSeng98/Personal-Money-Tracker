@@ -34,6 +34,8 @@ create table if not exists public.notes (
 );
 create index if not exists notes_user_idx on public.notes (user_id);
 alter table public.notes enable row level security;
+-- As 004 does for every table: a signed-out caller has no rows, so no access.
+revoke all on table public.notes from anon;
 drop policy if exists notes_select_own on public.notes;
 drop policy if exists notes_insert_own on public.notes;
 drop policy if exists notes_update_own on public.notes;
