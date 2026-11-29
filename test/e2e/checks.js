@@ -14,6 +14,12 @@
       const open = P.get('open');
       if (open === 'wall') openWall(); else if (open === 'year') openYearReview(); else if (open === 'budget') { openBudgetModal(); setSelectVal('budget-cat', 'Food & Drink'); renderBudgetSuggestions(); }
       else if (open === 'pin' || open === 'login') { document.getElementById('login-overlay').style.display = 'flex'; showAuthPanel(open === 'pin' ? 'pinlock' : 'login'); }
+      else if (open === 'scrolled' || open === 'scrollup') {
+        // The phone bar mid-page: away after scrolling down, back after scrolling up.
+        const main = document.querySelector('.main');
+        setTimeout(() => { main.scrollTop = 640; }, 60);
+        if (open === 'scrollup') setTimeout(() => { main.scrollTop = 520; }, 500);
+      }
       else if (open === 'txn') openTxnModal();
       else if (open === 'cmdk') { openCmdK(); const box = document.getElementById('cmdk-input'); box.value = 'grab'; renderCmdK(); }
       else if (open === 'keys') openShortcuts();
@@ -1380,6 +1386,25 @@
            'shortcuts: ?add=transfer opens the transfer form, and the address forgets it', location.search);
         closeTxnModal();
         history.replaceState(null, '', keepUrl);
+      }
+
+      // ── Phone bar: away while scrolling down, back on scrolling up ──
+      if (window.innerWidth <= 900) {
+        nav('dashboard'); await wait(30);
+        const main = $('.main'), bar = $('#bottom-nav');
+        const to = async y => { main.scrollTop = y; main.dispatchEvent(new Event('scroll')); await wait(420); };
+        await to(0);
+        ok(!bar.classList.contains('bnav-hidden'), 'phone bar: shown at the top of the page');
+        await to(500);
+        ok(main.scrollTop > 100 && bar.classList.contains('bnav-hidden') && bar.getBoundingClientRect().top >= window.innerHeight, 'phone bar: steps out of the way when scrolling down', `${main.scrollTop} ${bar.className} ${Math.round(bar.getBoundingClientRect().top)}`);
+        await to(504);
+        ok(bar.classList.contains('bnav-hidden'), 'phone bar: a small jiggle leaves it as it is');
+        await to(380);
+        ok(!bar.classList.contains('bnav-hidden') && bar.getBoundingClientRect().bottom <= window.innerHeight, 'phone bar: comes back on scrolling up');
+        await to(700);
+        nav('transactions'); await wait(40);
+        ok(!bar.classList.contains('bnav-hidden'), 'phone bar: back on moving to another page');
+        await to(0); nav('dashboard'); await wait(20);
       }
 
       // ── Sign-in, create-account and PIN screens: centred, no scrollbar, fit the screen ──
