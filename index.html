@@ -1962,8 +1962,7 @@ html:not([data-skin="command"]) .ai-btn:hover{transform:none;}
 
 /* ── Pro: panels, status bar; the palette and shortcuts window (every theme) ── */
 .sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;}
-.pro-only{display:none;}
-html[data-skin="pro"] .pro-only{display:block;}
+.pro-only{display:block;}
 .pro-grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:12px;margin-bottom:12px;}
 .pro-grid>*{min-width:0;}
 .pro-next{grid-column:1/-1;}
@@ -2013,22 +2012,20 @@ html[data-skin="pro"] .pro-only{display:block;}
 .pr-name .late{color:var(--coral-t);font-weight:600;}
 .pr-num{text-align:right;font-weight:600;white-space:nowrap;} .pr-num.in{color:var(--jade-t);}
 .pr-date{font-size:12px;color:var(--muted);white-space:nowrap;}
-.pro-next-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));column-gap:24px;}
+.pro-next-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));column-gap:24px;}
 .pro-next-list .pro-row{grid-template-columns:auto minmax(0,1fr) auto;}
 .pro-status{position:sticky;bottom:0;z-index:40;margin-top:auto;}
-html[data-skin="pro"] .pro-status{display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding:6px 20px;background:var(--card);border-top:1px solid var(--border);font-size:12px;color:var(--muted);}
-@media(max-width:900px){ html[data-skin="pro"] .pro-status{display:none;} }
+.pro-status{display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding:6px 20px;background:var(--card);border-top:1px solid var(--border);font-size:12px;color:var(--muted);}
+@media(max-width:900px){ .pro-status{display:none!important;} }
 .ps-i{display:inline-flex;align-items:center;gap:6px;}
 .ps-dot{width:7px;height:7px;border-radius:50%;background:var(--jade);} .ps-dot.wait{background:var(--amber);} .ps-dot.off{background:var(--coral);}
 .ps-keys{margin-left:auto;display:flex;gap:6px;}
 .ps-k{font:inherit;font-size:12px;color:var(--muted);background:transparent;border:0;border-radius:6px;padding:3px 6px;cursor:pointer;min-height:26px;}
 .ps-k:hover{color:var(--ink);background:var(--hover);}
-/* Top-bar search: an icon in Ledger, a field in Pro */
-.cmdk-trigger .cmdk-trigger-text,.cmdk-trigger .cmdk-trigger-kbd{display:none;}
-html[data-skin="pro"] .cmdk-trigger{min-width:240px;justify-content:flex-start;gap:8px;color:var(--muted);font-weight:500;background:var(--bg);}
-html[data-skin="pro"] .cmdk-trigger .cmdk-trigger-text{display:inline;flex:1;text-align:left;}
-html[data-skin="pro"] .cmdk-trigger .cmdk-trigger-kbd{display:inline;}
-@media(max-width:1100px){ html[data-skin="pro"] .cmdk-trigger{min-width:0;} html[data-skin="pro"] .cmdk-trigger :is(.cmdk-trigger-text,.cmdk-trigger-kbd){display:none;} }
+/* Top-bar search: a field in every theme, an icon where room is short */
+.cmdk-trigger{min-width:240px;justify-content:flex-start;gap:8px;color:var(--muted);font-weight:500;}
+.cmdk-trigger .cmdk-trigger-text{flex:1;text-align:left;}
+@media(max-width:1180px){ .cmdk-trigger{min-width:0;} .cmdk-trigger :is(.cmdk-trigger-text,.cmdk-trigger-kbd){display:none;} }
 @media(max-width:600px){ .cmdk-trigger{display:none!important;} }
 /* The palette */
 .cmdk-backdrop{align-items:flex-start;padding-top:12vh;}
@@ -2112,6 +2109,121 @@ html:not([data-skin="command"]) .l-version{font-family:var(--ff);color:var(--mut
   .bottom-nav.bnav-hidden{transform:translate(-50%,calc(100% + 24px + env(safe-area-inset-bottom)));}
 }
 @media (prefers-reduced-motion:reduce){ .bottom-nav{transition:none;} }
+
+/* ── Insight strip (every theme) ── */
+.insight-strip{position:relative;display:flex;align-items:flex-start;gap:14px;padding:14px 16px;margin-bottom:16px;background:var(--card);border:1px solid var(--border);border-radius:12px;box-shadow:var(--elev);}
+.spark-orb{position:relative;flex:0 0 38px;height:38px;border-radius:11px;display:flex;align-items:center;justify-content:center;background:var(--indigo-s);color:var(--indigo-t);overflow:hidden;}
+.spark-orb .line-ico{position:relative;z-index:1;}
+.is-body{flex:1;min-width:0;}
+.is-h{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:6px;}
+.is-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px;}
+.is-list li{display:flex;align-items:baseline;gap:8px 10px;font-size:14px;line-height:1.5;flex-wrap:wrap;}
+.is-text{flex:1 1 280px;min-width:0;}
+.is-dot{width:7px;height:7px;border-radius:50%;flex:0 0 7px;background:var(--muted);transform:translateY(-1px);}
+.is-good .is-dot{background:var(--jade);} .is-warn .is-dot{background:var(--amber);} .is-bad .is-dot{background:var(--coral);} .is-info .is-dot{background:var(--sky);}
+.is-list b.up{color:var(--jade-t);} .is-list b.down{color:var(--amber-t);}
+.is-ask{flex-shrink:0;display:inline-flex;align-items:center;gap:6px;}
+@media(max-width:600px){ .insight-strip{flex-wrap:wrap;padding:12px;} .is-ask{display:none;} .spark-orb{flex-basis:32px;height:32px;} }
+
+/* ═══════════════════════════════════════════════════════════════════
+   AI — Nebula (dark) and Aurora (light), the default look. Built on Ledger:
+   drifting colour light behind glass panels, gradient edges on the AI parts,
+   gradient headline figures, a gradient primary action. Text keeps 4.5:1.
+   ═══════════════════════════════════════════════════════════════════ */
+html[data-skin="ai"]{
+  --brand:#05060B;
+  --ink:#F4F5FA; --ink2:#C9CDDA; --ink3:#AEB4C6;
+  --muted:#9AA1B5; --border:rgba(255,255,255,.09); --border2:rgba(255,255,255,.15);
+  --bg:#05060B; --surface:rgba(255,255,255,.04); --card:#0D0F18; --white:#0D0F18;
+  --hover:rgba(255,255,255,.06); --track:rgba(255,255,255,.08); --sb-bg:rgba(10,11,19,.6);
+  --topbar:rgba(5,6,11,.62); --shadow:rgba(0,0,0,.6); --elev:0 12px 40px -14px rgba(0,0,0,.75);
+  --glass:rgba(17,19,31,.58); --glass-border:rgba(255,255,255,.09);
+  --jade:#4ADE80; --jade-d:#4ADE80; --jade-s:rgba(74,222,128,.12);
+  --coral:#FB7185; --coral-s:rgba(251,113,133,.12);
+  --amber:#FBBF24; --amber-s:rgba(251,191,36,.12);
+  --sky:#60A5FA; --sky-s:rgba(96,165,250,.13);
+  --violet:#A78BFA; --violet-s:rgba(167,139,250,.15);
+  --indigo:#7C3AED; --indigo-h:#8B5CF6; --indigo-s:rgba(139,92,246,.18);
+  --coral-t:#FDA4AF; --jade-t:#4ADE80; --sky-t:#93C5FD; --amber-t:#FCD34D; --indigo-t:#C4B5FD; --violet-t:#C4B5FD;
+  --grad-brand:linear-gradient(110deg,#7C3AED 0%,#4F46E5 50%,#0E7490 100%);
+  --grad-violet:linear-gradient(135deg,#1E1340 0%,#111A3A 60%,#0B2733 100%);
+  --aurora-1:rgba(124,58,237,.58); --aurora-2:rgba(37,99,235,.48); --aurora-3:rgba(6,182,212,.36);
+  --grid-line:rgba(255,255,255,.035);
+  --line:#A78BFA; --area:rgba(139,92,246,.2); --spend:#5B6178;
+  --gtext:linear-gradient(100deg,#FFFFFF 0%,#E9D5FF 45%,#A5F3FC 100%);
+}
+html[data-skin="ai"][data-theme="light"]{
+  --brand:#0B0B14;
+  --ink:#0B0B14; --ink2:#353849; --ink3:#474B5E;
+  --muted:#585C70; --border:rgba(30,30,80,.10); --border2:rgba(30,30,80,.17);
+  --bg:#F6F7FB; --surface:rgba(255,255,255,.55); --card:#FFFFFF; --white:#FFFFFF;
+  --hover:rgba(30,30,80,.05); --track:rgba(30,30,80,.08); --sb-bg:rgba(255,255,255,.6);
+  --topbar:rgba(246,247,251,.7); --shadow:rgba(49,46,129,.12); --elev:0 12px 36px -18px rgba(49,46,129,.3);
+  --glass:rgba(255,255,255,.7); --glass-border:rgba(30,30,80,.08);
+  --jade:#10B981; --jade-d:#047857; --jade-s:#E7F7EF;
+  --coral:#F43F5E; --coral-s:#FFE4E8;
+  --amber:#F59E0B; --amber-s:#FEF3C7;
+  --sky:#3B82F6; --sky-s:#E8F0FE;
+  --violet:#8B5CF6; --violet-s:#F1EBFE;
+  --indigo:#6D28D9; --indigo-h:#5B21B6; --indigo-s:#EFE9FD;
+  --coral-t:#BE123C; --jade-t:#047857; --sky-t:#1D4ED8; --amber-t:#B45309; --indigo-t:#5B21B6; --violet-t:#6D28D9;
+  --grad-violet:linear-gradient(135deg,#1E1B4B 0%,#312E81 60%,#164E63 100%);
+  --aurora-1:rgba(167,139,250,.45); --aurora-2:rgba(147,197,253,.5); --aurora-3:rgba(165,243,252,.45);
+  --grid-line:rgba(30,30,80,.035);
+  --line:#7C3AED; --area:rgba(124,58,237,.12); --spend:#B8BCD0;
+  --gtext:linear-gradient(100deg,#1E1B4B 0%,#6D28D9 45%,#0E7490 100%);
+}
+/* The light behind everything: drifting glows and a faint grid */
+html[data-skin="ai"] body::before{display:block;filter:blur(60px);}
+html[data-skin="ai"] body::after{display:block;}
+/* Glass panels */
+html[data-skin="ai"] :is(.kpi,.panel,.stat-card,.balance-hero,.insight-strip,.budget-item,.goal-card,.bill-row,.backup-note){background:var(--glass);border:1px solid var(--glass-border);
+  -webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);box-shadow:var(--elev);}
+html[data-skin="ai"] :is(.panel,.balance-hero,.insight-strip){border-radius:18px;}
+html[data-skin="ai"] :is(.kpi,.stat-card){border-radius:16px;}
+html[data-skin="ai"] :is(.budget-item,.goal-card,.bill-row){box-shadow:none;}
+@media(max-width:900px){ html[data-skin="ai"] :is(.kpi,.panel,.stat-card,.balance-hero,.insight-strip,.budget-item,.goal-card,.bill-row,.backup-note){-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);} }
+html[data-skin="ai"] .sidebar{background:var(--sb-bg);-webkit-backdrop-filter:blur(20px) saturate(1.4);backdrop-filter:blur(20px) saturate(1.4);border-right:1px solid var(--glass-border);}
+html[data-skin="ai"] .topbar{-webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4);border-bottom-color:var(--glass-border);}
+html[data-skin="ai"] .month-nav{background:transparent;border-bottom-color:var(--glass-border);}
+html[data-skin="ai"] .pro-status{background:var(--topbar);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-top-color:var(--glass-border);}
+/* The current page: a lit pill with a glowing edge */
+html[data-skin="ai"] .nav-item.active{background:linear-gradient(90deg,rgba(139,92,246,.28),rgba(59,130,246,.08));color:var(--ink);}
+html[data-skin="ai"][data-theme="light"] .nav-item.active{background:linear-gradient(90deg,rgba(124,58,237,.14),rgba(59,130,246,.05));color:var(--indigo-t);}
+html[data-skin="ai"] .nav-item.active::before{content:'';position:absolute;left:0;top:9px;bottom:9px;width:3px;border-radius:3px;background:linear-gradient(#A78BFA,#22D3EE);box-shadow:0 0 12px #A78BFA;}
+/* Gradient primary action and logo */
+html[data-skin="ai"] :is(.btn-primary,.btn-jade,.sn-login-btn){background:var(--grad-brand);box-shadow:0 8px 22px -8px rgba(124,58,237,.65),inset 0 1px 0 rgba(255,255,255,.22);}
+html[data-skin="ai"] :is(.btn-primary,.btn-jade,.sn-login-btn):hover{background:var(--grad-brand);filter:brightness(1.1);}
+html[data-skin="ai"] .theme-opt.active,html[data-skin="ai"] .toggle.on{background:var(--grad-brand);}
+@media(max-width:900px){ html[data-skin="ai"] .bnav-fab{background:var(--grad-brand);box-shadow:0 10px 26px -6px rgba(124,58,237,.7),0 0 0 5px var(--card);}
+  html[data-skin="ai"] .bottom-nav{background:var(--sb-bg);-webkit-backdrop-filter:blur(20px) saturate(1.4);backdrop-filter:blur(20px) saturate(1.4);border-color:var(--glass-border);} }
+@keyframes aiSpin{to{transform:rotate(360deg);}}
+@keyframes aiSheen{0%{background-position:0% 50%;}100%{background-position:200% 50%;}}
+html[data-skin="ai"] :is(.logo-mark,.l-icon,.spark-orb){position:relative;overflow:hidden;background:#0B0B14;color:#fff;}
+html[data-skin="ai"] :is(.logo-mark,.l-icon,.spark-orb)::before{content:'';position:absolute;inset:-40%;background:conic-gradient(from 0deg,#A78BFA,#60A5FA,#22D3EE,#F472B6,#A78BFA);animation:aiSpin 8s linear infinite;}
+html[data-skin="ai"] :is(.logo-mark,.l-icon,.spark-orb) .line-ico{position:relative;z-index:1;color:#fff;}
+/* A moving gradient edge on the AI parts */
+html[data-skin="ai"] .ai-edge::after{content:'';position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;
+  background:linear-gradient(110deg,#A78BFA,#60A5FA,#22D3EE,#F472B6,#A78BFA);background-size:200% 100%;animation:aiSheen 6s linear infinite;
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;}
+html[data-skin="ai"] .cmdk-trigger{position:relative;background:var(--glass);}
+html[data-skin="ai"] .cmdk-trigger::after{content:'';position:absolute;inset:-1px;border-radius:inherit;padding:1px;pointer-events:none;
+  background:linear-gradient(110deg,#A78BFA,#60A5FA,#22D3EE,#F472B6,#A78BFA);background-size:200% 100%;animation:aiSheen 6s linear infinite;
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;}
+/* Headline figures in gradient text (the colour stays set for anything that reads it) */
+html[data-skin="ai"] :is(.hero-cur-net:not(.is-neg),.hero-single-net:not(.is-neg),.pro-big,#kpi-txn-count,.topbar-title){background:var(--gtext);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;}
+/* Glowing marks */
+html[data-skin="ai"] .txn-ico{box-shadow:0 6px 16px -8px currentColor;}
+html[data-skin="ai"] .chart-bar-fill{filter:drop-shadow(0 0 6px rgba(167,139,250,.35));}
+html[data-skin="ai"] .pro-chart .pc-line{filter:drop-shadow(0 0 6px rgba(167,139,250,.55));}
+html[data-skin="ai"] .modal{background:var(--card);border:1px solid var(--glass-border);box-shadow:0 30px 80px -20px rgba(0,0,0,.8),0 0 0 1px rgba(167,139,250,.12);}
+html[data-skin="ai"][data-theme="light"] .modal{box-shadow:0 30px 80px -24px rgba(49,46,129,.35);}
+html[data-skin="ai"] .modal-backdrop{-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);}
+/* Sign-in: the glows behind a glass card */
+html[data-skin="ai"] .l-blob{display:block;}
+html[data-skin="ai"] .l-wrap{background:var(--glass);-webkit-backdrop-filter:blur(20px) saturate(1.4);backdrop-filter:blur(20px) saturate(1.4);border-color:var(--glass-border);}
+html[data-skin="ai"][data-theme="light"] .l-blob{opacity:.5;}
+@media (prefers-reduced-motion:reduce){ html[data-skin="ai"] :is(.logo-mark,.l-icon,.spark-orb)::before,html[data-skin="ai"] .ai-edge::after,html[data-skin="ai"] .cmdk-trigger::after{animation:none;} }
 
 </style>
 <!-- Pinned to one version, with its hash: a floating "@2" let every new 2.x release
@@ -2243,6 +2355,7 @@ html:not([data-skin="command"]) .l-version{font-family:var(--ff);color:var(--mut
     <!-- ════ DASHBOARD ════ -->
     <div class="view active" id="view-dashboard">
       <div id="backup-reminder"></div>
+      <div id="insight-strip"></div>
       <div class="balance-hero">
         <div class="balance-grid">
           <div>
@@ -2749,14 +2862,18 @@ html:not([data-skin="command"]) .l-version{font-family:var(--ff);color:var(--mut
         <!-- Appearance -->
         <div class="settings-section">
           <h3 data-lkey="settings_appearance">Appearance</h3>
-          <div style="font-size:12px;color:var(--muted);margin-bottom:12px;">Ledger is the everyday look; Auto follows your device's light or dark setting. Pro is denser, with more figures on the overview and keyboard shortcuts (press ? to see them).</div>
+          <div style="font-size:12px;color:var(--muted);margin-bottom:12px;">Only the look changes: every theme shows the same figures, charts and panels. Auto follows your device's light or dark setting.</div>
           <div class="theme-groups">
-            <div class="theme-group"><div class="theme-group-h">Ledger · default</div><div class="theme-opts">
+            <div class="theme-group"><div class="theme-group-h">AI · default</div><div class="theme-opts">
               <button class="theme-opt" data-theme="auto"  onclick="setTheme('auto')">Auto</button>
+              <button class="theme-opt" data-theme="nebula" onclick="setTheme('nebula')">Nebula (dark)</button>
+              <button class="theme-opt" data-theme="aurora" onclick="setTheme('aurora')">Aurora (light)</button>
+            </div></div>
+            <div class="theme-group"><div class="theme-group-h">Ledger · calm</div><div class="theme-opts">
               <button class="theme-opt" data-theme="light" onclick="setTheme('light')">Light</button>
               <button class="theme-opt" data-theme="dark"  onclick="setTheme('dark')">Dark</button>
             </div></div>
-            <div class="theme-group"><div class="theme-group-h">Pro · advanced</div><div class="theme-opts">
+            <div class="theme-group"><div class="theme-group-h">Pro · dense</div><div class="theme-opts">
               <button class="theme-opt" data-theme="pro" onclick="setTheme('pro')">Pro dark</button>
               <button class="theme-opt" data-theme="pro-light" onclick="setTheme('pro-light')">Pro light</button>
             </div></div>
@@ -7647,7 +7764,7 @@ function applyLanguage() {
 // just opened). Only the pieces shown on every page — the nav
 // badges, the backup reminder, the sync badge — update every time.
 const VIEW_RENDERERS = {
-  dashboard: () => { renderDashboard(); renderPlanDue(); renderOwed(); renderProOverview(); },
+  dashboard: () => { renderDashboard(); renderInsightStrip(); renderPlanDue(); renderOwed(); renderProOverview(); },
   transactions: () => renderTransactions(),
   budgets: () => renderBudgets(),
   bills: () => renderBills(),
@@ -7836,7 +7953,6 @@ function proFlowChart(rows, cur, w) {
 function renderProOverview() {
   const el = document.getElementById('pro-overview');
   if (!el) return;
-  if (!isPro()) { el.innerHTML = ''; return; }
   const cur = proCur(), curs = proCurrencies(), month = state.filterMonth, today = localDateStr();
   // Charts are drawn at the size they show, so their 11px text stays 11px.
   const wide = el.clientWidth || 1000, twoCol = window.innerWidth > 1100;
@@ -7908,7 +8024,7 @@ let _proWidth = 0, _proResizeT = 0;
 if (window.ResizeObserver) {
   const ro = new ResizeObserver(entries => {
     const w = entries[0] && entries[0].contentRect.width;
-    if (!w || !isPro() || Math.abs(w - _proWidth) < 24) return;
+    if (!w || Math.abs(w - _proWidth) < 24) return;
     clearTimeout(_proResizeT);
     _proResizeT = setTimeout(renderProOverview, 120);
   });
@@ -7919,7 +8035,6 @@ if (window.ResizeObserver) {
 function renderProStatus() {
   const el = document.getElementById('pro-status');
   if (!el) return;
-  if (!isPro()) { el.innerHTML = ''; return; }
   const pending = (state.outbox || []).length, online = navigator.onLine !== false;
   const days = daysSinceLastBackup(), n = countEvents(getMonthTxns(state.filterMonth));
   el.innerHTML = `<span class="ps-i"><span class="ps-dot ${!online ? 'off' : pending ? 'wait' : 'ok'}" aria-hidden="true"></span>${
@@ -8106,6 +8221,86 @@ document.querySelectorAll('.amount-input-wrap').forEach(wrap => {
 // Keys show as the platform writes them.
 if (!IS_MAC) document.querySelectorAll('.cmdk-trigger-kbd').forEach(k => { k.textContent = 'Ctrl K'; });
 if (!IS_MAC) document.querySelectorAll('.mod-key').forEach(k => { k.textContent = 'Ctrl'; });
+
+// ── Insights: plain-language notes on the month, from the same rules as every
+// figure on the page — no guesswork and no model call.
+// Spending against the month before, counted to the same day (a month that
+// has ended: whole against whole). Each figure is the "spent" every page shows
+// (pfmtCategorySpentTo, summed over the categories), so a whole month here is
+// the Monthly Review's Spent to the cent.
+function spendVsLastMonth(txns, cur, month, today, fallbackCur) {
+  const thisMonth = today.slice(0, 7);
+  if (thisMonth < month) return null;
+  const whole = thisMonth > month, dim = pfmtDaysInMonth(month);
+  const day = whole ? dim : Number(today.slice(8, 10));
+  const prevMonth = pfmtPrevMonth(month), prevDim = pfmtDaysInMonth(prevMonth);
+  const prevDay = whole ? prevDim : Math.min(day, prevDim);
+  const cats = new Set();
+  txns.forEach(t => {
+    const m = t.date.slice(0, 7);
+    if (t.type === 'expense' && pfmtIsFlow(t) && (t.currency || fallbackCur) === cur && (m === month || m === prevMonth)) cats.add(t.category);
+  });
+  const sum = (m, d) => Math.round([...cats].reduce((acc, c) => acc + pfmtCategorySpentTo(txns, c, cur, m, d, fallbackCur), 0) * 100) / 100;
+  const now = sum(month, day), prev = sum(prevMonth, prevDay);
+  return { cur, month, prevMonth, day, whole, now, prev, pct: prev > 0 ? Math.round((now / prev - 1) * 1000) / 10 : null };
+}
+let _insights = [];
+function dashboardInsights() {
+  const month = state.filterMonth, today = localDateStr(), fb = state.currency, out = [];
+  const spendCurs = [...new Set(getMonthTxns(month).filter(t => t.type === 'expense' && isFlow(t)).map(t => t.currency || fb))];
+  const cur = spendCurs.includes(fb) || !spendCurs.length ? fb : spendCurs[0];
+  const monthName = getMonthLabel(month).split(' ')[0];
+  const sv = spendVsLastMonth(state.transactions, cur, month, today, fb);
+  if (sv && (sv.now || sv.prev)) {
+    const prevName = getMonthLabel(sv.prevMonth).split(' ')[0];
+    const lead = sv.whole ? `You spent <b>${esc(fmtWithCur(sv.now, cur))}</b> in ${monthName}` : `You've spent <b>${esc(fmtWithCur(sv.now, cur))}</b> so far`;
+    if (sv.pct === null) out.push({ tone: 'info', html: `${lead}; nothing in ${prevName} to compare it with.` });
+    else if (sv.pct === 0) out.push({ tone: 'info', html: `${lead}, the same as ${sv.whole ? prevName : 'by this day in ' + prevName}.` });
+    else out.push({ tone: sv.pct < 0 ? 'good' : sv.pct >= 20 ? 'warn' : 'info',
+      html: `${lead}, <b class="${sv.pct < 0 ? 'up' : 'down'}">${Math.abs(sv.pct).toFixed(1)}% ${sv.pct < 0 ? 'less' : 'more'}</b> than ${sv.whole ? prevName : 'by this day in ' + prevName} (${esc(fmtWithCur(sv.prev, cur))}).` });
+  }
+  if (today.slice(0, 7) >= month) {
+    const day = today.slice(0, 7) === month ? Number(today.slice(8, 10)) : pfmtDaysInMonth(month);
+    const high = pfmtSpendTrends(state.transactions, month, day, fb).filter(x => x.high);
+    if (high.length) {
+      const x = high[0];
+      out.push({ tone: 'warn', html: `<b>${esc(x.category)}</b> is running <b class="down">${x.pct}% above usual</b> (${esc(fmtWithCur(x.now, x.currency))} against ${esc(fmtWithCur(x.usual, x.currency))} by now)${high.length > 1 ? `, and ${high.length - 1} more categor${high.length === 2 ? 'y' : 'ies'}` : ''}.`,
+                 action: { label: 'Show ' + x.category, run: () => insightShowCategory(x.category) } });
+    }
+  }
+  const over = state.budgets.filter(b => isBudgetOver(b, month));
+  if (over.length) out.push({ tone: 'bad', html: `<b>${over.length} budget${over.length === 1 ? ' is' : 's are'} over</b>: ${over.slice(0, 3).map(b => `${esc(b.category)} (${esc(b.currency || fb)})`).join(', ')}${over.length > 3 ? ' and more' : ''}.`,
+                              action: { label: 'Budgets', run: () => showView('budgets') } });
+  if (today.slice(0, 7) === month) {
+    const up = upcomingItems(state.bills || [], state.transactions, state.notes || [], today, fb, 14), due = upcomingDue(up);
+    const first = up.find(i => i.out && i.amount > 0);
+    if (first) out.push({ tone: first.days < 0 ? 'bad' : 'info',
+      html: `<b>${Object.entries(due).map(([c, v]) => esc(fmtWithCur(v, c))).join(' + ')}</b> due in the next 14 days. ${esc(first.name)} ${first.days < 0 ? `is ${-first.days} day${first.days === -1 ? '' : 's'} late` : first.days === 0 ? 'is due today' : `is due in ${first.days} day${first.days === 1 ? '' : 's'}`}.`,
+      action: { label: 'Bills', run: () => showView('bills') } });
+  }
+  return out;
+}
+function insightShowCategory(cat) {
+  showView('transactions');
+  const sel = document.getElementById('filter-cat'), period = document.getElementById('filter-period');
+  if (sel) sel.value = cat;
+  if (period) period.value = '';
+  renderTransactions();
+}
+function runInsight(i) { const it = _insights[i]; if (it && it.action) it.action.run(); }
+function renderInsightStrip() {
+  const el = document.getElementById('insight-strip');
+  if (!el) return;
+  _insights = dashboardInsights();
+  if (!_insights.length) { el.innerHTML = ''; return; }
+  el.innerHTML = `<section class="insight-strip ai-edge" aria-label="Insights for ${esc(getMonthLabel(state.filterMonth))}">
+      <span class="spark-orb" aria-hidden="true">${lineIcon('ai', 18)}</span>
+      <div class="is-body"><div class="is-h">PFMT Intelligence · ${esc(getMonthLabel(state.filterMonth))}</div>
+        <ul class="is-list">${_insights.map((it, i) => `<li class="is-${it.tone}"><span class="is-dot" aria-hidden="true"></span><span class="is-text">${it.html}</span>${it.action
+          ? `<button type="button" class="btn btn-ghost btn-sm" onclick="runInsight(${i})">${esc(it.action.label)}</button>` : ''}</li>`).join('')}</ul></div>
+      <button type="button" class="btn btn-ghost btn-sm is-ask" onclick="openCmdK()">${lineIcon('search', 14)} Search or ask</button>
+    </section>`;
+}
 
 /* ── DASHBOARD ── */
 function renderDashboard() {
@@ -11927,11 +12122,11 @@ const maskAmt = text => state.balancesMasked ? '••••••' : text;
 // pins the theme regardless of what the OS does.
 // Command Center is the dark theme with its own skin on top; Pro is a skin with
 // a dark ('pro') and a light ('pro-light') variant. Ledger is no skin at all.
-const THEME_SKIN = { command: 'command', pro: 'pro', 'pro-light': 'pro' };
+const THEME_SKIN = { auto: 'ai', nebula: 'ai', aurora: 'ai', command: 'command', pro: 'pro', 'pro-light': 'pro' };
 const themeSkin = () => THEME_SKIN[state.theme] || '';
 function resolvedTheme() {
-  if (state.theme === 'command' || state.theme === 'pro') return 'dark';
-  if (state.theme === 'pro-light') return 'light';
+  if (state.theme === 'command' || state.theme === 'pro' || state.theme === 'nebula') return 'dark';
+  if (state.theme === 'pro-light' || state.theme === 'aurora') return 'light';
   if (state.theme === 'light' || state.theme === 'dark') return state.theme;
   return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 }
@@ -11952,13 +12147,13 @@ function applyTheme() {
   let meta = document.querySelector('meta[name="theme-color"]');
   if (!meta) { meta = document.createElement('meta'); meta.name = 'theme-color'; document.head.appendChild(meta); }
   meta.content = state.theme === 'command' ? '#020916' : state.theme === 'pro' ? '#0A0B0D' : state.theme === 'pro-light' ? '#F7F8FA'
-    : t === 'dark' ? '#0B0D12' : '#F5F6F8';
-  // The top-bar button shows where a tap goes next: light → dark → Pro → Command Center → light.
+    : skin === 'ai' ? (t === 'dark' ? '#05060B' : '#F6F7FB') : t === 'dark' ? '#0B0D12' : '#F5F6F8';
+  // The top-bar button shows where a tap goes next: Nebula → Aurora → light → dark → Pro → Command Center → Nebula.
   const icon = document.getElementById('theme-toggle-btn');
   if (icon) {
     const next = nextTheme();
-    icon.innerHTML = `<span class="emo">${next === 'light' ? '☀️' : next === 'dark' ? '🌙' : next === 'pro' ? '📊' : '🖥️'}</span>${lineIcon(next, 17)}`;
-    icon.title = next === 'light' ? 'Switch to light' : next === 'dark' ? 'Switch to dark' : next === 'pro' ? 'Switch to Pro' : 'Switch to Command Center';
+    icon.innerHTML = `<span class="emo">${{ light: '☀️', dark: '🌙', pro: '📊', command: '🖥️', nebula: '✨', aurora: '✨' }[next]}</span>${lineIcon(next === 'nebula' || next === 'aurora' ? 'ai' : next, 17)}`;
+    icon.title = { light: 'Switch to light', dark: 'Switch to dark', pro: 'Switch to Pro', command: 'Switch to Command Center', nebula: 'Switch to Nebula', aurora: 'Switch to Aurora' }[next];
     icon.setAttribute('aria-label', icon.title);
   }
   document.querySelectorAll('.theme-opt').forEach(b =>
@@ -12030,9 +12225,10 @@ function applyPendingPrefs() {
 // converts an 'auto' user into an explicit choice — that's intended: tapping
 // the button means "I want this one now".
 function nextTheme() {
-  if (state.theme === 'command') return 'light';
-  if (state.theme === 'pro' || state.theme === 'pro-light') return 'command';
-  return resolvedTheme() === 'dark' ? 'pro' : 'dark';
+  const order = ['nebula', 'aurora', 'light', 'dark', 'pro', 'command'];
+  const now = state.theme === 'auto' || !state.theme ? (resolvedTheme() === 'dark' ? 'nebula' : 'aurora') : state.theme === 'pro-light' ? 'pro' : state.theme;
+  const i = order.indexOf(now);
+  return order[i < 0 ? 0 : (i + 1) % order.length];
 }
 function toggleTheme() {
   setTheme(nextTheme());
@@ -13178,6 +13374,7 @@ function lineIcon(name, size = 19) {
   dark: '<path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/>',
   command: '<rect x="3" y="4" width="18" height="12" rx="1"/><path d="M8 20h8M12 16v4M7 12l2.5-3 2.5 2 3.5-4"/>',
   pro: '<path d="M4 20V11M9.3 20V5M14.6 20v-7M20 20V8"/>',
+  ai: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   wall: '<rect x="2" y="3" width="20" height="14" rx="1"/><path d="M8 21h8M12 17v4M6 13h3l1.5-4 2 6 1.5-2H18"/>',

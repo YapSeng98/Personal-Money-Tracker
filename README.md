@@ -374,8 +374,23 @@ added to a home screen; `sw.js` caches the page and its pinned libraries
 (network-first for the page, never for Supabase), so it opens with no
 connection and queues changes in the outbox.
 
-**Three looks.** Settings → Appearance groups them; the top-bar button steps
-light → dark → Pro → Command Center.
+**Four looks, one app.** Settings → Appearance groups them; the top-bar button
+steps Nebula → Aurora → light → dark → Pro → Command Center. Only the look
+changes: every theme shows the same dashboard, panels, charts and insights,
+figure for figure (a browser check compares the dashboard's text across all
+eight theme settings).
+
+- **AI** (`auto`, the default, follows the device; `nebula` dark, `aurora`
+  light; `data-skin="ai"`): drifting colour light behind glass panels, a moving
+  gradient edge on the insight strip and the search field, gradient headline
+  figures (the colour stays set, so contrast checks read it), a gradient
+  primary action, a spinning gradient logo. Built on the Ledger layer.
+- **Insights** (every look, `renderInsightStrip()`): up to four plain-language
+  notes on the month, from the same rules as every figure: spending against
+  the month before counted to the same day (`spendVsLastMonth()`, whose whole
+  month is the Monthly Review's Spent to the cent), the category running
+  highest, budgets over, and what is due in the next 14 days, each with a
+  button to the page that explains it. No model call.
 
 - **Ledger** (Auto, Light, Dark) is the default. One typeface (Geist, with
   tabular figures so amounts line up), calm cards with a hairline border and
@@ -387,9 +402,10 @@ light → dark → Pro → Command Center.
   category keeps its colour on every chart. The emoji stay in `.emo`, hidden,
   for anything that reads the text. The Ledger layer is scoped
   `html:not([data-skin="command"])`.
-- **Pro** (`pro`, `pro-light`; `data-skin="pro"`) is Ledger made denser for
-  analysis: a graphite palette (or a crisp light one), small-caps panel labels,
-  tighter rows, and on the dashboard five more panels (`renderProOverview()`):
+- **Pro** (`pro`, `pro-light`; `data-skin="pro"`) is Ledger made denser: a
+  graphite palette (or a crisp light one), small-caps panel labels and tighter
+  rows. The five overview panels it introduced now show in every look
+  (`renderProOverview()`):
   net worth at each month end with 3M/6M/1Y/2Y ranges and a currency picker;
   budget pace (what the budgeted categories have cost day by day, against
   spending the budget evenly — `budgetPace()`); six months of cash flow

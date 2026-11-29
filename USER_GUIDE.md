@@ -73,13 +73,16 @@ For a layer of privacy on top of auto-connect — a PIN prompt on every reopen, 
 
 The PIN is stored only on this device (like the balance mask) — it never reaches Supabase, and doesn't sync to your other devices. Each device you use it on needs its own PIN set separately.
 
-### Looks: Ledger, Pro and Command Center
+### Looks: AI, Ledger, Pro and Command Center
 
-**Settings → Appearance**, or the button in the top bar to step through them.
+**Settings → Appearance**, or the button in the top bar to step through them. Only the look changes; every look shows the same figures, charts and panels.
 
-- **Ledger** is the everyday look. **Auto** (default) follows your phone or computer's light/dark setting, including when it switches at sunset; **Light** and **Dark** pin it on this device.
-- **Pro** (dark or light) is denser and adds five panels to the dashboard: your net worth over time (3 months to 2 years), how this month's budgeted spending compares with spending the budget evenly, six months of income against spending, the categories most above or below their usual, and everything due in the next 14 days. A bar along the bottom shows whether everything is saved, when you last backed up, and the month's count.
+- **AI** is the default. **Auto** follows your device: **Nebula** (dark, with drifting colour light behind glass panels) when it's dark, **Aurora** (light, with soft pastel light) when it's light. You can also pin either one.
+- **Ledger** is the calm, plain look, in light or dark.
+- **Pro** (dark or light) is the densest, with more on screen at once.
 - **Command Center** is the operations-room dark look.
+
+Every look's dashboard has **PFMT Intelligence** (a few plain-language notes on the month: your spending against last month to the same day, the category running highest, budgets that are over, and what's due in the next 14 days) and the five overview panels: net worth over time, budget pace, six months of cash flow, categories above or below usual, and the next 14 days. A bar along the bottom of a computer screen shows whether everything is saved and when you last backed up.
 
 The choice is saved per device, so your phone can run Ledger while your laptop runs Pro.
 

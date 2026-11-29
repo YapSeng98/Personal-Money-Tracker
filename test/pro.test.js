@@ -43,9 +43,9 @@ function extract(name) {
   throw new Error(`could not find ${name} in index.html`);
 }
 const RULES = HTML.slice(HTML.indexOf('/* ═══════════════ PFMT SHARED MONEY RULES — v1 — BEGIN'), HTML.indexOf('/* ═══════════════ PFMT SHARED MONEY RULES — v1 — END'));
-const NAMES = ['CUR_SYM', 'nextMonthKey', 'monthsEndingAt', 'shortMoney', 'budgetPace', 'proMovers', 'upcomingItems', 'upcomingDue'];
+const NAMES = ['CUR_SYM', 'nextMonthKey', 'monthsEndingAt', 'shortMoney', 'budgetPace', 'proMovers', 'upcomingItems', 'upcomingDue', 'spendVsLastMonth'];
 const API = new Function(RULES + NAMES.map(extract).join('\n') + `; return {${NAMES.join(',')}, pfmtDaysInMonth, pfmtPrevMonth};`)();
-const { budgetPace, proMovers, upcomingItems, upcomingDue, monthsEndingAt, shortMoney, pfmtDaysInMonth, pfmtPrevMonth } = API;
+const { budgetPace, proMovers, upcomingItems, upcomingDue, monthsEndingAt, shortMoney, spendVsLastMonth, pfmtDaysInMonth, pfmtPrevMonth } = API;
 
 let seed = Number(process.env.SEED) || 20261129;
 const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
@@ -166,6 +166,30 @@ for (let run = 0; run < 30; run++) {
   ok(due.SGD === r2(88 + 85 + 30 + 12) && due.MYR === 128.4 && Object.keys(due).length === 2, 'next 14 days: what is due, per currency, counts only money going out', JSON.stringify(due));
   ok(upcomingItems([], [], [], today, 'SGD', 14).length === 0, 'next 14 days: nothing to show is an empty list');
 }
+
+// ── Insights: spending against the month before, to the same day ──
+for (let run = 0; run < 40; run++) {
+  const txns = randomBook(320), cur = pick(CURS), month = pick(['2026-09', '2026-10', '2026-11']);
+  const today = pick(['2026-11-05', '2026-11-18', '2026-11-30', '2026-12-03']);
+  const got = spendVsLastMonth(txns, cur, month, today, 'SGD');
+  const whole = today.slice(0, 7) > month, day = whole ? pfmtDaysInMonth(month) : +today.slice(8);
+  const prevM = pfmtPrevMonth(month), prevDay = whole ? pfmtDaysInMonth(prevM) : Math.min(day, pfmtDaysInMonth(prevM));
+  // Spent to a day, category by category, worked out here.
+  const spentTo = (m, d) => {
+    const cats = new Set(txns.filter(t => t.type === 'expense' && !t.transferGroup && (t.currency || 'SGD') === cur && (t.date.slice(0, 7) === month || t.date.slice(0, 7) === prevM)).map(t => t.category));
+    return r2([...cats].reduce((s, c) => {
+      const rows = txns.filter(t => t.date.slice(0, 7) === m && t.category === c && (t.currency || 'SGD') === cur && +t.date.slice(8) <= d);
+      const out = rows.filter(t => t.type === 'expense' && !t.transferGroup).reduce((a, t) => a + t.amount, 0);
+      const back = rows.filter(t => t.type === 'payback' && t.category !== 'Claims').reduce((a, t) => a + t.amount, 0);
+      return s + (back > out ? r2(out) : r2(out - back));
+    }, 0));
+  };
+  const now = spentTo(month, day), prev = spentTo(prevM, prevDay);
+  const pct = prev > 0 ? Math.round((now / prev - 1) * 1000) / 10 : null;
+  ok(got && got.now === now && got.prev === prev && got.pct === pct && got.day === day && got.whole === whole,
+     'insights: spent so far against the month before, counted to the same day', `run ${run}: ${JSON.stringify(got)} vs now ${now} prev ${prev} pct ${pct}`);
+}
+ok(spendVsLastMonth([], 'SGD', '2026-12', '2026-11-29', 'SGD') === null, 'insights: a month not started has nothing to compare');
 
 // ── Helpers ──
 ok(JSON.stringify(monthsEndingAt('2026-02', 4)) === JSON.stringify(['2025-11', '2025-12', '2026-01', '2026-02']), 'months ending at a month, across a year');

@@ -920,15 +920,24 @@
            'theme: dark → Pro, the graphite dark skin', `${state.theme} / ${html.getAttribute('data-skin')} / ${btn.getAttribute('aria-label')}`);
         ok(getComputedStyle(html).getPropertyValue('--bg').trim().toUpperCase() === '#0A0B0D' && meta() === '#0A0B0D', 'theme: Pro has its own colours and browser bar colour');
         toggleTheme(); await wait(10);
-        ok(state.theme === 'command' && html.getAttribute('data-skin') === 'command' && btn.getAttribute('aria-label') === 'Switch to light', 'theme: Pro → Command Center');
+        ok(state.theme === 'command' && html.getAttribute('data-skin') === 'command' && btn.getAttribute('aria-label') === 'Switch to Nebula', 'theme: Pro → Command Center');
         toggleTheme(); await wait(10);
-        ok(state.theme === 'light' && !html.hasAttribute('data-skin'), 'theme: Command Center → light');
+        ok(state.theme === 'nebula' && html.getAttribute('data-theme') === 'dark' && html.getAttribute('data-skin') === 'ai' && btn.getAttribute('aria-label') === 'Switch to Aurora'
+           && getComputedStyle(html).getPropertyValue('--bg').trim().toUpperCase() === '#05060B' && meta() === '#05060B', 'theme: Command Center → Nebula, the AI look in dark');
+        toggleTheme(); await wait(10);
+        ok(state.theme === 'aurora' && html.getAttribute('data-theme') === 'light' && html.getAttribute('data-skin') === 'ai' && btn.getAttribute('aria-label') === 'Switch to light'
+           && getComputedStyle(html).getPropertyValue('--bg').trim().toUpperCase() === '#F6F7FB' && meta() === '#F6F7FB', 'theme: Nebula → Aurora, the AI look in light');
+        toggleTheme(); await wait(10);
+        ok(state.theme === 'light' && !html.hasAttribute('data-skin'), 'theme: Aurora → light');
+        setTheme('auto'); await wait(10);
+        ok(html.getAttribute('data-skin') === 'ai' && $('.theme-opt[data-theme="auto"]').classList.contains('active'), 'theme: Auto, the default, is the AI look in the device\'s light or dark');
+        setTheme('light'); await wait(10);
         // Pro light: the light variant of the same skin, chosen in Settings.
         const proLight = $('.theme-opt[data-theme="pro-light"]');
         proLight.click(); await wait(10);
         ok(state.theme === 'pro-light' && html.getAttribute('data-theme') === 'light' && html.getAttribute('data-skin') === 'pro' && proLight.classList.contains('active')
            && getComputedStyle(html).getPropertyValue('--bg').trim().toUpperCase() === '#F7F8FA', 'theme: Pro light is the light variant of the Pro skin');
-        ok(['auto', 'light', 'dark', 'pro', 'pro-light', 'command'].every(t => $(`.theme-opt[data-theme="${t}"]`)), 'theme: Settings offers Ledger (auto, light, dark), Pro (dark, light) and Command Center');
+        ok(['auto', 'nebula', 'aurora', 'light', 'dark', 'pro', 'pro-light', 'command'].every(t => $(`.theme-opt[data-theme="${t}"]`)), 'theme: Settings offers AI (auto, Nebula, Aurora), Ledger (light, dark), Pro (dark, light) and Command Center');
         setTheme('light'); await wait(10);
         // Line icons: the menus, logo and theme button swap their emoji for
         // line icons in Command Center only, and a language switch keeps them.
@@ -1433,12 +1442,94 @@
         showAuthPanel('login'); ol.style.display = 'none';
       }
 
+      // ── Calculation audit: each currency's month worked out here from the raw
+      // rows — income, spending per category (less paybacks, Claims apart, a
+      // payback bigger than the spending stopping at it), refunds, exchange,
+      // net — and found on every screen that shows it.
+      {
+        const keepMonth = state.filterMonth, keepReview = state.reviewMonth, keepBudCur = state.budgetCur;
+        state.filterMonth = M1; state.reviewMonth = M1; renderAll(); await wait(30);
+        const r2 = v => Math.round(v * 100) / 100, cur = t => t.currency || state.currency;
+        const rows = state.transactions.filter(t => t.date.slice(0, 7) === M1);
+        const groups = {};
+        state.transactions.forEach(t => { if (t.transferGroup) (groups[t.transferGroup] = groups[t.transferGroup] || []).push(t); });
+        const crossLeg = t => t.transferGroup && (groups[t.transferGroup] || []).some(o => o !== t && cur(o) !== cur(t));
+        const want = {};
+        [...new Set(rows.map(cur))].forEach(c => {
+          const mine = rows.filter(t => cur(t) === c), spentBy = {}, backBy = {};
+          let inc = 0, xIn = 0, xOut = 0, back = 0;
+          mine.forEach(t => {
+            if (t.type === 'payback') { if (t.category !== 'Claims') backBy[t.category] = (backBy[t.category] || 0) + t.amount; else back += t.amount; return; }
+            if (t.type === 'income' && !t.transferGroup) inc += t.amount;
+            else if (t.type === 'expense' && !t.transferGroup) spentBy[t.category] = (spentBy[t.category] || 0) + t.amount;
+            else if (crossLeg(t)) { if (t.type === 'expense') xOut += t.amount; else xIn += t.amount; }
+          });
+          const cats = {};
+          Object.keys(spentBy).forEach(k => { const b = backBy[k] || 0; cats[k] = r2(b > spentBy[k] ? spentBy[k] : spentBy[k] - b); });
+          Object.keys(backBy).forEach(k => { if (backBy[k] > (spentBy[k] || 0)) back += backBy[k]; if (!(k in cats) && (spentBy[k] || 0) === 0) {} });
+          const exp = r2(Object.values(cats).reduce((a, v) => a + v, 0));
+          want[c] = { inc: r2(inc), exp, xIn: r2(xIn), xOut: r2(xOut), back: r2(back), cats, net: r2(inc - exp + xIn - xOut + back) };
+        });
+        const curs = Object.keys(want);
+        ok(curs.length >= 2, 'audit: the test book has more than one currency this month', curs.join());
+        // Dashboard: each currency's net on the balance board.
+        nav('dashboard'); await wait(30);
+        const heroNet = c => { const card = $$('.hero-cur-card').find(k => k.querySelector('.hero-cur-code').textContent.trim() === c); return card ? card.querySelector('.hero-cur-net').textContent.trim() : ($('.hero-single-net') || {}).textContent; };
+        curs.forEach(c => ok(heroNet(c) === fmtSigned(want[c].net, c), `audit ${c}: dashboard net = income − spent ± exchange + refunds`, `${heroNet(c)} vs ${fmtSigned(want[c].net, c)}`));
+        // Dashboard: average a day = spent ÷ the days of the month.
+        const days = pfmtDaysInMonth(M1), avgText = $('#kpi-avg-daily').textContent;
+        curs.forEach(c => ok(!want[c].exp || avgText.includes(fmtWithCur(want[c].exp / days, c)), `audit ${c}: average spent a day = spent ÷ ${days} days`, avgText));
+        // Dashboard: savings rate = (income − spent) ÷ income.
+        const srText = $('#kpi-savings-rate').textContent;
+        curs.forEach(c => { const w = want[c]; if (w.inc > 0 && w.exp <= w.inc * 2) ok(srText.includes(((w.inc - w.exp) / w.inc * 100).toFixed(1) + '%'), `audit ${c}: savings rate = (income − spent) ÷ income`, srText); });
+        // Dashboard: the insight's month of spending is the same spent.
+        const home = curs.includes(state.currency) ? state.currency : curs[0];
+        ok(!want[home].exp || $('#insight-strip').textContent.includes(fmtWithCur(want[home].exp, home)), `audit ${home}: the insight's spending is the month's spent`, $('#insight-strip').textContent.slice(0, 160));
+        // Pro cash flow: the month's income and spending.
+        const fl = ($('.pro-flow svg') || { getAttribute: () => '' }).getAttribute('aria-label') || '', pc = proCur();
+        ok(!want[pc] || !(want[pc].inc || want[pc].exp) || (fl.includes(`income ${fmtWithCur(want[pc].inc, pc)}`) && fl.includes(`spending ${fmtWithCur(want[pc].exp, pc)}`)), `audit ${pc}: cash flow shows the month's income and spending`, fl);
+        // Analytics: the Monthly Review row and every category row.
+        nav('analytics'); await wait(40);
+        curs.forEach(c => {
+          const tr = $$('#review-summary .rv-table tbody tr').find(r => r.querySelector('th').textContent.trim() === c);
+          const cell = l => tr && (tr.querySelector(`td[data-l="${l}"]`) || {}).textContent;
+          const w = want[c];
+          ok(tr && cell('Spent') === (w.exp ? fmtWithCur(w.exp, c) : '–') && cell('Net') === fmtSigned(w.net, c) && cell(t('lbl_income')) === (w.inc ? fmtWithCur(w.inc, c) : '–'),
+             `audit ${c}: Monthly Review income, spent and net`, tr && tr.textContent.replace(/\s+/g, ' '));
+          const shown = {};
+          $$(`#analytics-chart .review-row[data-cur="${c}"]`).forEach(r => { shown[r.dataset.cat] = r.querySelector('.review-amt').textContent.trim(); });
+          const bad = Object.keys(w.cats).filter(k => shown[k] !== fmtWithCur(w.cats[k], c));
+          ok(!bad.length && Object.keys(shown).length === Object.keys(w.cats).length, `audit ${c}: every category on Analytics is its spending less its paybacks`, bad.map(k => `${k}: ${shown[k]} vs ${fmtWithCur(w.cats[k], c)}`).join('; '));
+        });
+        // Budgets: each budget's "spent of" is its category's spending.
+        nav('budgets'); await wait(20);
+        for (const c of curs) {
+          state.budgetCur = c; renderBudgets(); await wait(10);
+          state.budgets.filter(b => (b.currency || state.currency) === c).forEach(b => {
+            const card = $$('#budget-list .budget-item').find(el => el.textContent.includes(b.category));
+            const spent = want[c].cats[b.category] || 0;
+            ok(card && card.textContent.includes(`${fmtSigned(spent, c)} ${t('budget_spent_of')}`), `audit ${c}: the ${b.category} budget has spent ${fmtWithCur(spent, c)}`, card && card.textContent.replace(/\s+/g, ' ').slice(0, 120));
+          });
+        }
+        state.filterMonth = keepMonth; state.reviewMonth = keepReview; state.budgetCur = keepBudCur; renderAll(); nav('dashboard'); await wait(20);
+      }
+
       // ── Pro: the overview panels and status bar; the palette and shortcuts ──
       {
         const keepTheme = state.theme, keepMask = state.balancesMasked, keepNotes = (state.notes || []).slice(), keepRange = state.proRange, keepMonth = state.filterMonth;
         const shownEl = el => !!el && getComputedStyle(el).display !== 'none' && el.getClientRects().length > 0;
         setTheme('light'); nav('dashboard'); await wait(20);
-        ok(!shownEl($('#pro-overview')) && !$('#pro-overview .pro-panel') && !shownEl($('#pro-status')), 'pro: Ledger shows no Pro panels and no status bar');
+        ok(shownEl($('#pro-overview')) && $$('#pro-overview .pro-panel').length === 5 && (window.innerWidth <= 900 || shownEl($('#pro-status'))) && $('#insight-strip .insight-strip'),
+           'every theme: Ledger shows the same overview panels, insights and status bar');
+        // Only the look changes: the dashboard says exactly the same in every theme.
+        const dashText = () => $('#view-dashboard').textContent.replace(/\s+/g, ' ').trim();
+        const base = dashText(), differ = [];
+        for (const th of ['dark', 'nebula', 'aurora', 'pro', 'pro-light', 'command', 'auto']) {
+          setTheme(th); await wait(30); nav('dashboard'); await wait(30);
+          if (dashText() !== base) differ.push(th);
+        }
+        ok(!differ.length && base.length > 500, 'every theme: the dashboard\'s figures, charts and insights are identical in all eight themes', differ.join(', '));
+        setTheme('light'); await wait(20); nav('dashboard'); await wait(20);
         state.balancesMasked = false;
         setTheme('pro'); await wait(30); nav('dashboard'); await wait(30);
         ok(shownEl($('#pro-overview')) && $$('#pro-overview .pro-panel').length === 5, 'pro: the overview has its five panels', $$('#pro-overview .pro-panel').length);
