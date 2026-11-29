@@ -13,6 +13,7 @@
       // &open=wall|year|budget: a window on top of the page, for screenshots
       const open = P.get('open');
       if (open === 'wall') openWall(); else if (open === 'year') openYearReview(); else if (open === 'budget') { openBudgetModal(); setSelectVal('budget-cat', 'Food & Drink'); renderBudgetSuggestions(); }
+      else if (open === 'pin' || open === 'login') { document.getElementById('login-overlay').style.display = 'flex'; showAuthPanel(open === 'pin' ? 'pinlock' : 'login'); }
       else if (open === 'txn') openTxnModal();
       else if (open === 'cmdk') { openCmdK(); const box = document.getElementById('cmdk-input'); box.value = 'grab'; renderCmdK(); }
       else if (open === 'keys') openShortcuts();
@@ -1379,6 +1380,19 @@
            'shortcuts: ?add=transfer opens the transfer form, and the address forgets it', location.search);
         closeTxnModal();
         history.replaceState(null, '', keepUrl);
+      }
+
+      // ── Sign-in, create-account and PIN screens: centred, no scrollbar, fit the screen ──
+      {
+        const ol = $('#login-overlay'), wrap = $('#login-overlay .l-wrap');
+        for (const panel of ['login', 'register', 'pinlock']) {
+          ol.style.display = 'flex'; showAuthPanel(panel); await wait(20);
+          const r = wrap.getBoundingClientRect(), mid = (r.left + r.right) / 2;
+          ok(ol.scrollHeight <= ol.clientHeight + 1 && ol.scrollWidth <= ol.clientWidth + 1, `sign-in (${panel}): fits the screen with nothing to scroll`, `${ol.scrollHeight} > ${ol.clientHeight}`);
+          ok(Math.abs(mid - window.innerWidth / 2) < 2 && r.top >= 0 && r.bottom <= window.innerHeight + 1, `sign-in (${panel}): centred on the screen`, `${Math.round(mid)} vs ${window.innerWidth / 2}, ${Math.round(r.top)}–${Math.round(r.bottom)}`);
+        }
+        ok(getComputedStyle(ol).scrollbarWidth === 'none', 'sign-in: never draws a scrollbar');
+        showAuthPanel('login'); ol.style.display = 'none';
       }
 
       // ── Pro: the overview panels and status bar; the palette and shortcuts ──

@@ -1593,11 +1593,13 @@ button.txn-note:focus-visible{outline:2px solid var(--indigo);outline-offset:1px
 #login-overlay{
   position:fixed;inset:0;z-index:1000;overflow-y:auto;overflow-x:hidden;
   background:#05070F;
-  display:flex;align-items:flex-start;justify-content:center;
+  display:flex;align-items:center;justify-content:center;
+  scrollbar-width:none;-ms-overflow-style:none;overscroll-behavior:contain;
 }
+#login-overlay::-webkit-scrollbar{display:none;width:0;height:0;}
 
 /* animated background blobs */
-.l-blob{position:absolute;border-radius:50%;pointer-events:none;filter:blur(90px);opacity:.32;}
+.l-blob{position:fixed;border-radius:50%;pointer-events:none;filter:blur(90px);opacity:.32;}
 .l-blob-1{width:480px;height:480px;background:radial-gradient(circle,#6366F1,transparent);top:-160px;right:-140px;animation:lbf 9s ease-in-out infinite;}
 .l-blob-2{width:360px;height:360px;background:radial-gradient(circle,#00C896,transparent);bottom:-100px;left:-80px;animation:lbf 12s ease-in-out infinite reverse;}
 .l-blob-3{width:250px;height:250px;background:radial-gradient(circle,#8B5CF6,transparent);top:40%;right:-60px;animation:lbf 7s ease-in-out infinite 2s;}
@@ -1605,7 +1607,7 @@ button.txn-note:focus-visible{outline:2px solid var(--indigo);outline-offset:1px
 
 /* grid overlay texture */
 #login-overlay::before{
-  content:'';position:absolute;inset:0;
+  content:'';position:fixed;inset:0;
   background-image:linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);
   background-size:40px 40px;
   pointer-events:none;
@@ -1617,7 +1619,7 @@ button.txn-note:focus-visible{outline:2px solid var(--indigo);outline-offset:1px
   display:flex;flex-direction:column;align-items:center;
   width:100%;max-width:340px;
   padding:max(env(safe-area-inset-top,16px),16px) 20px max(env(safe-area-inset-bottom,16px),16px);
-  margin:auto 0;
+  margin:auto;
 }
 
 /* top badge */
@@ -2054,6 +2056,50 @@ html[data-skin="pro"] .cmdk-trigger .cmdk-trigger-kbd{display:inline;}
 html:not([data-skin="command"]) .type-tab.active{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(16,24,40,.14);border-color:transparent;}
 html:not([data-skin="command"]) .form-label{text-transform:none;letter-spacing:0;font-size:13px;font-weight:500;color:var(--ink2);}
 
+/* Sign-in and PIN screens. Every look: the words take classes. On a short
+   screen the spacing tightens so the form fits without scrolling. */
+.l-pin-msg{text-align:center;color:rgba(255,255,255,.72);font-size:13px;margin-bottom:14px;}
+.l-recovery{margin-top:8px;padding-top:12px;border-top:1px solid rgba(255,255,255,.08);}
+.l-recovery-msg{text-align:center;color:rgba(255,255,255,.6);font-size:12px;margin-bottom:10px;}
+.l-icon .line-ico{display:block;color:#fff;}
+@media (max-height:700px){
+  .l-badge,.l-divider{display:none;}
+  .l-icon{width:56px;height:56px;border-radius:16px;margin-bottom:8px;}
+  .l-appname{font-size:22px;}
+  .l-tagline{margin-bottom:12px;}
+  .sn-login-input{padding:10px 14px;margin-bottom:8px;}
+  .sn-login-btn{padding:11px;}
+}
+@media (max-height:520px){ .l-tagline,.l-version{display:none;} .l-icon{width:44px;height:44px;border-radius:12px;} .l-appname{font-size:19px;margin-bottom:8px;} }
+
+/* Ledger and Pro: a calm card in the theme's own colours; no glow or grid. */
+html:not([data-skin="command"]) #login-overlay{background:var(--bg);padding:16px;}
+html:not([data-skin="command"]) #login-overlay::before,html:not([data-skin="command"]) .l-blob{display:none;}
+html:not([data-skin="command"]) .l-wrap{background:var(--card);border:1px solid var(--border);border-radius:16px;box-shadow:0 1px 2px rgba(16,24,40,.05),0 12px 32px -12px rgba(16,24,40,.18);
+  max-width:380px;padding:32px 28px 24px;}
+html:not([data-skin="command"]) .l-badge,html:not([data-skin="command"]) .l-divider{display:none;}
+html:not([data-skin="command"]) .l-icon{width:52px;height:52px;border-radius:14px;background:var(--indigo);box-shadow:none;animation:none;margin-bottom:14px;}
+html:not([data-skin="command"]) .l-icon .line-ico{width:26px;height:26px;}
+html:not([data-skin="command"]) .l-appname{font-family:var(--ff);font-size:22px;font-weight:600;letter-spacing:-.02em;color:var(--ink);margin-bottom:2px;}
+html:not([data-skin="command"]) .l-tagline{color:var(--muted);font-size:13px;letter-spacing:0;margin-bottom:22px;}
+html:not([data-skin="command"]) .l-pin-msg{color:var(--ink2);font-size:14px;}
+html:not([data-skin="command"]) .l-recovery{border-top-color:var(--border);}
+html:not([data-skin="command"]) .l-recovery-msg{color:var(--muted);}
+html:not([data-skin="command"]) .sn-login-input{background:var(--card);border:1px solid var(--border2);border-radius:8px;color:var(--ink);padding:12px 14px;}
+html:not([data-skin="command"]) .sn-login-input::placeholder{color:var(--muted);}
+html:not([data-skin="command"]) .sn-login-input:focus{border-color:var(--indigo);background:var(--card);box-shadow:0 0 0 3px var(--indigo-s);}
+html:not([data-skin="command"]) .sn-login-btn{background:var(--indigo);border-radius:8px;font-weight:600;padding:12px;}
+html:not([data-skin="command"]) .sn-login-btn:hover{background:var(--indigo-h);filter:none;transform:none;}
+html:not([data-skin="command"]) .sn-login-btn.secondary{background:var(--card);color:var(--ink2);border:1px solid var(--border2);}
+html:not([data-skin="command"]) .sn-login-err{color:var(--coral-t);}
+html:not([data-skin="command"]) .sn-login-toggle{color:var(--muted);}
+html:not([data-skin="command"]) .sn-login-toggle span{color:var(--indigo-t);}
+html:not([data-skin="command"]) .l-connecting{color:var(--indigo-t);background:var(--indigo-s);border-color:transparent;}
+html:not([data-skin="command"]) .l-spinner{border-color:var(--indigo-s);border-top-color:var(--indigo-t);}
+html:not([data-skin="command"]) .l-version{font-family:var(--ff);color:var(--muted);letter-spacing:0;font-size:11px;}
+@media (max-height:700px){ html:not([data-skin="command"]) .l-wrap{padding:22px 22px 16px;} html:not([data-skin="command"]) .l-icon{width:44px;height:44px;margin-bottom:10px;} html:not([data-skin="command"]) .l-tagline{margin-bottom:14px;} }
+@media (max-width:420px){ html:not([data-skin="command"]) #login-overlay{padding:12px;} html:not([data-skin="command"]) .l-wrap{padding:24px 18px 18px;} }
+
 </style>
 <!-- Pinned to one version, with its hash: a floating "@2" let every new 2.x release
      reach users untested, and the integrity check refuses a file that was altered. -->
@@ -2073,7 +2119,7 @@ html:not([data-skin="command"]) .form-label{text-transform:none;letter-spacing:0
   <div class="l-wrap">
     <!-- branding -->
     <div class="l-badge" id="login-badge">PERSONAL FINANCE</div>
-    <div class="l-icon">💰</div>
+    <div class="l-icon"><span class="emo">💰</span><svg class="line-ico" viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></div>
     <div class="l-appname">PFMT</div>
     <div class="l-tagline">Money Tracker · Cloud Sync</div>
     <div class="l-divider"></div>
@@ -2100,14 +2146,14 @@ html:not([data-skin="command"]) .form-label{text-transform:none;letter-spacing:0
 
     <!-- ── Panel C: App Lock (PIN) ── -->
     <div class="sn-login-panel" id="panel-pinlock">
-      <div style="text-align:center;color:rgba(255,255,255,.7);font-size:13px;margin-bottom:14px;">🔒 Enter your PIN to continue</div>
+      <div class="l-pin-msg">Enter your PIN to continue</div>
       <input class="sn-login-input" id="pin-lock-input" aria-label="PIN" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="PIN" autocomplete="off" onkeydown="if(event.key==='Enter')submitPinUnlock()"/>
       <div class="sn-login-err" id="pin-lock-err"></div>
       <button class="sn-login-btn" onclick="submitPinUnlock()">Unlock</button>
       <button class="sn-login-toggle" onclick="showPinRecovery()">Forgot PIN?</button>
 
-      <div id="pin-recovery-block" style="display:none;margin-top:8px;padding-top:12px;border-top:1px solid rgba(255,255,255,.08);">
-        <div style="text-align:center;color:rgba(255,255,255,.5);font-size:11px;margin-bottom:10px;">Sign in with your account password to reset the PIN</div>
+      <div id="pin-recovery-block" class="l-recovery" style="display:none;">
+        <div class="l-recovery-msg">Sign in with your account password to reset the PIN</div>
         <input class="sn-login-input" id="pin-recovery-username" aria-label="Email" type="email" placeholder="Email" autocomplete="email" autocapitalize="off"/>
         <input class="sn-login-input" id="pin-recovery-password" aria-label="Password" type="password" placeholder="Password" autocomplete="current-password" onkeydown="if(event.key==='Enter')submitPinRecovery()"/>
         <div class="sn-login-err" id="pin-recovery-err"></div>
