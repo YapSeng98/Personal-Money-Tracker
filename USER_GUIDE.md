@@ -420,13 +420,14 @@ an alert can never tell you something the app itself disagrees with.
 
 ### Creating a goal
 
-1. Go to **Goals** → **+ Add Goal**
+1. Go to **Goals** → **+ New Goal**
 2. Give it a **name** and **icon**, set the **target amount** and **currency**
 3. Optionally set the **amount saved so far**, a **monthly contribution**, a **target date**, and **remarks**
 
 ### Tracking progress
 
 - Each card shows a progress bar, percent complete, amount to go, and (if you set a monthly contribution or date) an estimated **months left**
+- **Pace**, under the bar: with a target date, what the goal needs each month to get there on time (for example *S$583.20/mo needed by December 2027*). If you also set a monthly contribution, a chip says **On track** or **Behind**, with how much short each month. With a monthly contribution but no date, it says when you'll reach the target at that rate
 - **Quick contribution buttons** in the edit modal add money in one tap
 - When savings reach the target, the goal shows a green **Achieved** badge 🎉
 
@@ -528,13 +529,13 @@ Saving while signed out keeps the key on that device only, and the app tells you
 
 | Where | Button | What you get |
 |---|---|---|
-| Top bar / Dashboard | ✨ AI Insights | Overall monthly summary and tips |
-| Budgets | 🎯 Analyse My Budgets | Which budgets are at risk and why |
-| Goals | 🎯 Coach My Goals | Feasibility and pacing advice |
-| Analytics | 📊 Generate Full Report | Full written monthly report |
-| Accounts | 💰 Analyse My Accounts | Emergency fund, debt, and allocation tips |
+| Top bar / Dashboard | AI Insights · Generate insights | Overall monthly summary and tips |
+| Budgets | Analyse my budgets | Which budgets are at risk and why |
+| Goals | Coach my goals | Feasibility and pacing advice |
+| Analytics | Generate full report | Full written monthly report |
+| Accounts | Analyse my accounts | Emergency fund, debt, and allocation tips |
 
-The **Now Assist** toggle in Settings turns AI features on/off. Your financial summary is sent to Groq only when you tap an AI button.
+The **AI assistant** toggle in Settings turns AI features on/off. Your financial summary is sent to Groq only when you tap an AI button.
 
 ---
 
@@ -549,7 +550,7 @@ The **Now Assist** toggle in Settings turns AI features on/off. Your financial s
   - **Currency** — default currency for new entries
   - **Language** — English or 中文 (the whole interface switches instantly)
   - **Budget Alerts** — toggle threshold notifications
-  - **Now Assist** — toggle AI features
+  - **AI assistant** — toggle AI features
 - **Account** — the Supabase project, who you're signed in as, a manual **Sync Data**, and **Sign Out**
 - **Alerts on Telegram** — chat id, which alerts to send, how far ahead to warn about bills, and a test button ([section 7](#7-alerts-on-telegram))
 - **Data tools**

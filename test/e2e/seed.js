@@ -4,7 +4,8 @@
   // than its category, a work claim, a same-currency transfer, two currency
   // exchanges, spending booked to no account (Cash), and a row this month.
   // Months are relative to today — M1 (last month) is the one under review —
-  // so the suite keeps passing as the calendar moves; days stop at the 28th.
+  // so the suite keeps passing as the calendar moves; days stop at the 28th,
+  // and this month's row is on the 1st, so it is never in the future.
   const P = new URLSearchParams(location.search);
   const M0 = localYM(), M1 = prevMonthKey(M0), M2 = prevMonthKey(M1);
   let id = 1, n = 0;
@@ -37,7 +38,7 @@
   T.push(tx(M1 + '-28', 'expense', 'Groceries', 45.10, 'SGD', 'Cash', 'Wet market'));
   [[M1 + '-04', 'Entertainment', 1511.08], [M1 + '-06', 'Health', 1023], [M1 + '-11', 'Food & Drink', 533.10], [M1 + '-16', 'Shopping', 412.94], [M1 + '-19', 'Transport', 356.91]]
     .forEach(([d, c, a]) => T.push(tx(d, 'expense', c, a, 'MYR', 'Maybank')));
-  T.push(tx(M0 + '-02', 'expense', 'Food & Drink', 12.5, 'SGD', 'DBS Checking', 'Kopi and toast'));
+  T.push(tx(M0 + '-01', 'expense', 'Food & Drink', 12.5, 'SGD', 'DBS Checking', 'Kopi and toast'));
   T.reverse();
   Object.assign(state, {
     transactions: T,

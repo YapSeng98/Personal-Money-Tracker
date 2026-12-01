@@ -9,6 +9,26 @@
     if (VIEW === 'msum-open') { toggleMonthDetail('SGD|' + M1); document.getElementById('monthly-summary').closest('.panel').scrollIntoView({ block: 'start' }); return; }
     if (VIEW === 'accounts') { state.balancesMasked = false; showView('accounts'); return; }
     if (VIEW === 'page') {
+      if (P.get('rich')) {
+        // &rich=1: bills, goals, notes and a repeating row too, so every page
+        // has something to show in a screenshot, not only its empty state.
+        const day = n => { const d = new Date(); d.setDate(d.getDate() + n); return localDateStr(d); };
+        state.bills = [
+          { id: 'rb1', name: 'Phone and internet', amount: 83.74, currency: 'SGD', category: 'Bills', account: 'DBS Checking', dueDay: 15, amountVaries: false, isActive: true, notes: '' },
+          { id: 'rb2', name: 'Room rent', amount: 1000, currency: 'SGD', category: 'Rental', account: 'DBS Checking', dueDay: 2, amountVaries: false, isActive: true, notes: '' },
+          { id: 'rb3', name: 'Electricity', amount: 120, currency: 'SGD', category: 'Bills', account: '', dueDay: +day(5).slice(8), amountVaries: true, isActive: true, notes: '' },
+          { id: 'rb4', name: 'Streaming', amount: 55, currency: 'MYR', category: 'Entertainment', account: 'Maybank', dueDay: 20, amountVaries: false, isActive: true, notes: '' }];
+        state.goals = [
+          { id: 'rg1', name: 'Emergency fund', icon: '🛟', target: 20000, current: 12000, monthly: 500, date: (new Date().getFullYear() + 1) + '-12-31', remarks: 'Six months of costs', currency: 'SGD', linkedAccount: 'OCBC Savings' },
+          { id: 'rg2', name: 'Japan trip', icon: '✈️', target: 4000, current: 1500, monthly: 300, date: (new Date().getFullYear() + 1) + '-06-01', remarks: '', currency: 'SGD', linkedAccount: '' },
+          { id: 'rg3', name: 'New laptop', icon: '💻', target: 6000, current: 6000, monthly: 0, date: '', remarks: '', currency: 'MYR', linkedAccount: '' }];
+        const note = (text, kind, amount, currency, dueDate, extra) => Object.assign({ id: 'rn' + Math.random().toString(36).slice(2, 8), created: new Date().toISOString(), doneAt: '', txnId: '', pinned: false, account: '', text, kind, amount, currency, dueDate }, extra || {});
+        state.notes = [note('Collect dinner money from Alex', 'income', 40, 'SGD', day(3)), note('Pay road tax', 'expense', 450, 'SGD', day(-2)),
+          note('Move savings to OCBC', 'transfer', 500, 'SGD', day(0)), note('Check the insurance renewal letter', '', null, 'SGD', ''),
+          note('Paid the plumber', 'expense', 80, 'SGD', day(-6), { doneAt: new Date().toISOString() })];
+        state.transactions.push({ id: 'rr1', date: day(-20), type: 'expense', category: 'Bills', amount: 15.9, currency: 'SGD', account: 'DBS Checking', description: 'Cloud storage', created: day(-20) + ' 09:00:00', isRecurring: true, recurringFrequency: 'monthly', nextRunDate: day(10) });
+        renderAll();
+      }
       state.balancesMasked = false; showView(P.get('page') || 'dashboard');
       // &open=wall|year|budget: a window on top of the page, for screenshots
       const open = P.get('open');
@@ -368,7 +388,7 @@
       const totalRow = ic.rows[hdr + 2 + sgdMonths.length];
       ok(totalRow && totalRow[0] === 'Total' && near(+totalRow[7], sgdMonths.reduce((t, k2) => { const m = io.byCur.SGD[k2]; return t + m.inc - m.exp + m.xIn - m.xOut + m.back; }, 0)),
         'in & out csv: the total row adds the months up');
-      ok(ic.rows.some(r => r[0] === M0 + '-02' && r[1] === 'Kopi and toast'), 'in & out csv: this month\'s transactions are in it');
+      ok(ic.rows.some(r => r[0] === M0 + '-01' && r[1] === 'Kopi and toast'), 'in & out csv: this month\'s transactions are in it');
       ok(ic.rows.some(r => r[0] === M2 + '-14' && r[2] === 'Rental'), 'in & out csv: so are earlier months\'');
       const iX = capture(() => ioBtn(/Excel/).click());
       ok(iX && iX.name === `pfmt_money_in_out_${from}_to_${to}.xlsx` && await isZip(iX.blob), 'in & out excel: an .xlsx named for the range');
@@ -1330,9 +1350,11 @@
         const keepT = state.transactions.slice(), keepUser = state.userId;
         state.userId = 'test-user';
         const u = crypto.randomUUID(), g1 = crypto.randomUUID(), g2 = crypto.randomUUID();
-        state.transactions.push({ id: u, type: 'expense', amount: 42.5, description: 'Note test dinner', category: 'Food & Drink', account: 'DBS Checking', date: M0 + '-03', currency: 'SGD', notes: '', created: M0 + '-03 09:00:00' },
-          { id: g1, type: 'expense', amount: 300, description: 'Note test move', category: 'Transfer', account: 'DBS Checking', date: M0 + '-04', currency: 'SGD', notes: '', transferGroup: 'tg_note', transferPeer: 'OCBC Savings', created: M0 + '-04 09:00:00' },
-          { id: g2, type: 'income', amount: 300, description: 'Note test move', category: 'Transfer', account: 'OCBC Savings', date: M0 + '-04', currency: 'SGD', notes: '', transferGroup: 'tg_note', transferPeer: 'DBS Checking', created: M0 + '-04 09:00:00' });
+        // Dated today: the recent list stops at today, and on the 1st any later day is in the future.
+        const td = localDateStr();
+        state.transactions.push({ id: u, type: 'expense', amount: 42.5, description: 'Note test dinner', category: 'Food & Drink', account: 'DBS Checking', date: td, currency: 'SGD', notes: '', created: td + ' 09:00:00' },
+          { id: g1, type: 'expense', amount: 300, description: 'Note test move', category: 'Transfer', account: 'DBS Checking', date: td, currency: 'SGD', notes: '', transferGroup: 'tg_note', transferPeer: 'OCBC Savings', created: td + ' 09:01:00' },
+          { id: g2, type: 'income', amount: 300, description: 'Note test move', category: 'Transfer', account: 'OCBC Savings', date: td, currency: 'SGD', notes: '', transferGroup: 'tg_note', transferPeer: 'DBS Checking', created: td + ' 09:01:00' });
         renderAll(); nav('notes'); await wait(10);
         ok($('#view-notes').classList.contains('active') && $('#topbar-title').textContent === 'Notes', 'notes: the Notes page opens from the menu');
         const addBtn = [...document.querySelectorAll('#notes-recent .notes-add')].find(b => (b.getAttribute('onclick') || '').includes(u));
@@ -1558,7 +1580,7 @@
         state.balancesMasked = false;
         // Next 14 days: a note due tomorrow, with what it will take out.
         const tomorrow = localDateStr(new Date(Date.now() + 86400000));
-        state.notes = keepNotes.concat([{ id: 'pro-note', body: 'Pay the plumber', amount: 42, currency: cur, dueDate: tomorrow, kind: 'expense' }]);
+        state.notes = keepNotes.concat([{ id: 'pro-note', text: 'Pay the plumber', amount: 42, currency: cur, dueDate: tomorrow, kind: 'expense' }]);
         renderProOverview();
         const nextText = $('.pro-next').textContent, dueNow = upcomingDue(upcomingItems(state.bills || [], state.transactions, state.notes, today, state.currency, 14));
         ok(/Pay the plumber/.test(nextText) && /Note/.test(nextText) && Object.entries(dueNow).every(([cc, v]) => $('#pro-next-due').textContent.includes(fmtWithCur(v, cc))) && dueNow[cur] >= 42,
@@ -1977,6 +1999,57 @@
         ok(/Function not found/.test($('#tg-quick-status').textContent) && /may not be deployed/.test($('#tg-quick-status').textContent), 'telegram: if the function is not there yet, it says so');
         sb.functions.invoke = keepInvoke; state.userId = keepUser; state.telegramChatId = keepChat; $('#tg-quick-status').textContent = '';
         setSettingsGroup('account');
+      }
+
+      // ── Labels, controls and the goal pace (2026-12-01 review) ──────────
+      {
+        const dark = resolvedTheme() === 'dark', phone = innerWidth <= 600;
+        ok(getComputedStyle(document.documentElement).colorScheme === (dark ? 'dark' : 'light'), 'controls: checkboxes, dates and lists are drawn for this look', getComputedStyle(document.documentElement).colorScheme);
+        const shown = el => { const c = el.cloneNode(true); c.querySelectorAll('script, style, .emo').forEach(x => x.remove()); return c.textContent; };
+        const leftover = shown(document.body).match(/Now Assist|Platform Analytics|\bPDI\b/);
+        ok(!leftover, 'labels: no product names left over from the ServiceNow days', leftover && leftover[0]);
+        const emojiBtns = [...document.querySelectorAll('button, input')].filter(el => /[🔍📉📊💰🙈👁]/u.test(shown(el) + (el.placeholder || ''))).map(el => el.id || el.className || el.outerHTML.slice(0, 60));
+        ok(!emojiBtns.length, 'labels: buttons and search boxes use line icons, not emoji', emojiBtns.join(' | '));
+        const ham = $('.hamburger-btn');
+        ok(getComputedStyle(ham).color !== 'rgb(0, 0, 0)' || !dark, 'menu: the phone menu button is drawn in the ink colour, so it shows on every look', getComputedStyle(ham).color);
+        const keepFM = state.filterMonth;
+        state.filterMonth = M1; clearFilters(); nav('transactions'); await wait(10);
+        const more = $('#all-txns .icon-btn.more');
+        ok(more && getComputedStyle(more).backgroundColor === 'rgba(0, 0, 0, 0)', 'rows: the ⋯ button has no box of its own', more && getComputedStyle(more).backgroundColor);
+        ok(!$$('#all-txns .txn-row .txn-meta').some(m => /\b\d{1,2} [A-Z][a-z]{2} \d{4}\b/.test(m.textContent)), 'rows: under a day heading a row does not repeat the date');
+        if (phone) {
+          const row = $$('#all-txns .txn-row').find(r => !r.classList.contains('is-wide') && r.querySelector('.txn-amt'));
+          const nameTop = row.querySelector('.txn-name').getBoundingClientRect().top, amtTop = row.querySelector('.txn-amt').getBoundingClientRect().top;
+          ok(Math.abs(nameTop - amtTop) < 6, 'phone rows: the amount sits beside the name', `${nameTop} vs ${amtTop}`);
+          const wide = $('#all-txns .txn-row.is-wide');
+          ok(wide && /→/.test(wide.querySelector('.txn-amt').textContent) && wide.querySelector('.txn-amt').getBoundingClientRect().top > wide.querySelector('.txn-name').getBoundingClientRect().bottom,
+             'phone rows: an exchange between currencies keeps its own line');
+        }
+        state.filterMonth = keepFM; renderAll();
+        // Settings and the Goals page count goals the same way, whatever a stored status says.
+        const keepG = state.goals;
+        state.goals = [{ id: 'gp1', name: 'Emergency fund', icon: '🛟', target: 20000, current: 13001.61, monthly: 500, date: addDaysStr(localDateStr(), 395).slice(0, 7) + '-28', remarks: '', currency: 'SGD', linkedAccount: '' },
+                       { id: 'gp2', name: 'Laptop', icon: '💻', target: 3000, current: 3000, monthly: 0, date: '', remarks: '', currency: 'SGD', linkedAccount: '', status: 'in_progress' },
+                       { id: 'gp3', name: 'Bike', icon: '🚲', target: 1200, current: 200, monthly: 250, date: '', remarks: '', currency: 'SGD', linkedAccount: '' }];
+        renderAll(); nav('settings'); await wait(10);
+        ok($('#prof-stat-goals').textContent === '2', 'settings: active goals leave out one reached by hand, as the Goals page does', $('#prof-stat-goals').textContent);
+        ok($('#prof-stat-txn').textContent === String(countEvents(state.transactions)), 'settings: a transfer is one transaction, as everywhere else');
+        nav('goals'); await wait(10);
+        const cards = $$('#goals-list .goal-card'), cardOf = n => cards.find(c => c.textContent.includes(n));
+        const p1 = goalPace(state.goals[0], localDateStr()), pace1 = cardOf('Emergency fund').querySelector('.goal-pace');
+        ok(pace1 && pace1.textContent.includes(fmtWithCur(p1.needed, 'SGD') + '/mo needed') && /Behind/i.test(pace1.querySelector('.goal-pace-chip').textContent),
+           'goals: a dated goal says what it needs each month, and that S$500 is behind', pace1 && pace1.textContent);
+        ok(!cardOf('Laptop').querySelector('.goal-pace'), 'goals: a reached goal has no pace line');
+        ok(/At S\$250\.00\/mo, reached by/.test(cardOf('Bike').querySelector('.goal-pace').textContent), 'goals: without a date, the plan says when it is reached', cardOf('Bike').querySelector('.goal-pace').textContent);
+        state.goals = keepG; renderAll();
+        // Bills: one labelled Log payment button, and "bill" for one.
+        const keepB = state.bills, keepMonth = state.filterMonth;
+        state.bills = [{ id: 'bp1', name: 'Streaming', amount: 55, currency: 'MYR', category: 'Entertainment', account: 'Maybank', dueDay: 20, amountVaries: false, isActive: true, notes: '' }];
+        renderAll(); nav('bills'); await wait(10);
+        const log = $('#view-bills .bill-log');
+        ok(log && /Log payment/.test(log.textContent) && /Streaming/.test(log.getAttribute('aria-label')), 'bills: Log payment is a labelled button that names the bill');
+        ok(/0 of 1 bill paid/.test($('#view-bills').textContent), 'bills: one bill is "bill", not "bills"', String($('#view-bills').textContent.match(/\d+ of \d+ bills? paid/)));
+        state.bills = keepB; state.filterMonth = keepMonth; renderAll();
       }
 
       // ── Empty states ────────────────────────────────────────────────────

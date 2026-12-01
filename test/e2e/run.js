@@ -23,7 +23,7 @@
  *       node test/e2e/run.js --shots DIR (also save screenshots of key screens)
  *       node test/e2e/run.js --fit       (only the phone-fit audit, at every size, with a full report)
  *       node test/e2e/run.js --fit-shots DIR [--widths=320,390] [--themes=dark,light]
- *       node test/e2e/run.js --page-shots DIR [--themes=command,dark] [--pages=dashboard,accounts] [--sizes=1100x800,390x844] [--lang=zh]
+ *       node test/e2e/run.js --page-shots DIR [--themes=command,dark] [--pages=dashboard,accounts] [--sizes=1100x800,390x844] [--lang=zh] [--full] [--rich]
  *                                         (screenshots of every screen, scrolled top to bottom)
  *       node test/e2e/run.js --pdf DIR [--backup ~/PFMT_Backups/<date> --user <id prefix>]
  *                                         (the monthly statement saved as PDF, as Print → Save as PDF
@@ -243,9 +243,19 @@ async function checked(url, size, ms) {
   return again;
 }
 
-async function screenshot(dt, url, size, file) {
+async function screenshot(dt, url, size, file, full) {
   const page = await openPage(dt, url, size);
   await sleep(1500);
+  // PROBE='js expression': print what it returns on each page shot, to look into a layout.
+  if (process.env.PROBE) console.log(path.basename(file), JSON.stringify(await page.evaluate(process.env.PROBE)));
+  if (full) {
+    // The page scrolls inside .main, so grow the window to the page's length.
+    const tall = await page.evaluate("(() => { const m = document.querySelector('.main'); return Math.ceil(Math.max(document.documentElement.scrollHeight, m ? m.scrollHeight + m.getBoundingClientRect().top : 0)); })()");
+    if (tall > size.height) {
+      await dt.send('Emulation.setDeviceMetricsOverride', { width: size.width, height: Math.min(tall, 12000), deviceScaleFactor: 1, mobile: size.mobile }, page.sessionId);
+      await sleep(900);
+    }
+  }
   const { data } = await dt.send('Page.captureScreenshot', { format: 'png' }, page.sessionId);
   fs.writeFileSync(file, Buffer.from(data, 'base64'));
   await dt.send('Target.closeTarget', { targetId: page.targetId });
@@ -471,9 +481,10 @@ async function main() {
       const sizes = (process.argv.find(a => a.startsWith('--sizes=')) || '--sizes=1440x900,390x844').slice(8).split(',').map(x => x.split('x').map(Number));
       const lang = (process.argv.find(a => a.startsWith('--lang=')) || '').slice(7);
       const open = (process.argv.find(a => a.startsWith('--open=')) || '').slice(7);
+      const rich = process.argv.includes('--rich') ? '&rich=1' : '';
       for (const theme of themes) for (const page of pages) for (const [width, height] of sizes) {
-        await screenshot(browser.dt, url + `?view=page&page=${page}&theme=${theme}` + (lang ? `&lang=${lang}` : '') + (open ? `&open=${open}` : ''), { width, height, mobile: width < 900 },
-                         path.join(out, `${theme}-${page}${open ? '-' + open : ''}-${width}${lang ? '-' + lang : ''}.png`));
+        await screenshot(browser.dt, url + `?view=page&page=${page}&theme=${theme}` + rich + (lang ? `&lang=${lang}` : '') + (open ? `&open=${open}` : ''), { width, height, mobile: width < 900 },
+                         path.join(out, `${theme}-${page}${open ? '-' + open : ''}-${width}${lang ? '-' + lang : ''}.png`), process.argv.includes('--full'));
       }
       console.log(`screenshots saved to ${out}`);
     } finally { browser.stop(); fs.rmSync(dir, { recursive: true, force: true }); }

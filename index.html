@@ -168,11 +168,17 @@ body{font-family:var(--ff);background:transparent;color:var(--ink);display:flex;
 .bill-amt{font-family:var(--fm);font-size:13px;font-weight:700;text-align:right;white-space:nowrap;}
 .bill-chip{font-size:10px;font-weight:800;padding:2px 7px;border-radius:5px;letter-spacing:.4px;text-transform:uppercase;}
 .bill-actions{display:flex;gap:4px;flex-shrink:0;}
+.bill-actions{align-items:center;}
+.bill-log{padding:5px 10px;font-size:12px;}
 @media(max-width:600px){
-  .bill-row{flex-wrap:wrap;}
-  .bill-main{flex-basis:calc(100% - 100px);}
-  .bill-actions{margin-left:auto;}
+  .bill-row{display:grid;grid-template-columns:22px minmax(0,1fr) auto;column-gap:12px;row-gap:8px;align-items:center;}
+  .bill-tick{align-self:start;margin-top:1px;}
+  .bill-main{grid-column:2/4;}
+  .bill-amt{grid-column:2;text-align:left;font-size:14px;}
+  .bill-actions{grid-column:3;justify-self:end;}
+  .bill-sub{white-space:normal;}
 }
+@media(max-width:360px){ .bill-log span{display:none;} .bill-log{padding:6px 8px;} }
 .sidebar-bottom{position:relative;z-index:1;margin-top:auto;padding:0 20px;}
 .sn-status{background:rgba(99,102,241,.14);border:1px solid rgba(99,102,241,.28);border-radius:12px;padding:10px 12px;margin-bottom:10px;cursor:pointer;}
 .sn-status .dot{width:7px;height:7px;border-radius:50%;background:var(--jade);display:inline-block;margin-right:6px;animation:pulse 2s infinite;box-shadow:0 0 6px var(--jade);}
@@ -186,7 +192,7 @@ body{font-family:var(--ff);background:transparent;color:var(--ink);display:flex;
 .topbar-title{font-family:var(--fd);font-size:17px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
 .topbar-actions{display:flex;gap:10px;align-items:center;flex-shrink:0;}
 .panel-actions{display:flex;gap:8px;}
-.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:12px;font-size:13px;font-weight:600;cursor:pointer;border:none;transition:transform .15s ease,box-shadow .15s ease,background .15s ease,color .15s ease,border-color .15s ease;}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 16px;border-radius:12px;font-size:13px;font-weight:600;cursor:pointer;border:none;transition:transform .15s ease,box-shadow .15s ease,background .15s ease,color .15s ease,border-color .15s ease;}
 .btn:active{transform:scale(.97);}
 /* Button fills keep white text at 4.5:1 or more (the brand gradient's jade end
    read at 2.2:1, so buttons use its indigo-to-violet stretch). */
@@ -236,6 +242,7 @@ body{font-family:var(--ff);background:transparent;color:var(--ink);display:flex;
 .hero-flow-in{color:#8BF0CF;}
 .hero-flow-out{color:#FFB4BE;}
 .hero-flow-sep{color:rgba(255,255,255,.32);}
+.hero-cur-flow small{font-size:.92em;font-weight:500;opacity:.78;}
 .kpi-multi{font-family:var(--fm);font-size:12px;font-weight:700;line-height:1.6;}
 @media(max-width:900px){
   .hero-cur-grid{gap:10px;}
@@ -278,7 +285,9 @@ body{font-family:var(--ff);background:transparent;color:var(--ink);display:flex;
 .txn-date-total{font-family:var(--fm);font-size:11px;letter-spacing:0;text-transform:none;white-space:nowrap;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;min-width:0;}
 .txn-row{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:12px;transition:background .15s;margin:0 -12px;}
 .txn-row:hover{background:var(--surface);}
-.txn-row+.txn-row{border-top:1px solid var(--border);}
+.txn-row{position:relative;}
+.txn-row+.txn-row::before{content:'';position:absolute;left:12px;right:12px;top:0;height:1px;background:var(--border);pointer-events:none;}
+.txn-row:hover::before,.txn-row:hover+.txn-row::before{opacity:0;}
 .txn-ico{width:40px;height:40px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;box-shadow:inset 0 0 0 1px rgba(15,23,42,.05);}
 .txn-body{flex:1;min-width:0;}
 .txn-name{font-size:13px;font-weight:600;overflow-wrap:anywhere;line-height:1.35;}
@@ -290,7 +299,10 @@ body{font-family:var(--ff);background:transparent;color:var(--ink);display:flex;
 .txn-amt.neg{color:var(--coral-t);}
 .txn-actions{display:flex;gap:4px;opacity:.35;transition:opacity .15s;}
 .txn-row:hover .txn-actions{opacity:1;}
-.icon-btn{width:28px;height:28px;border-radius:9px;display:flex;align-items:center;justify-content:center;border:none;cursor:pointer;font-size:13px;transition:all .15s;}
+:root{color-scheme:light;}
+input.search-input{padding-left:36px!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238A94A6' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:12px center!important;background-size:16px!important;}
+html[data-theme="dark"]{color-scheme:dark;}
+.icon-btn{width:28px;height:28px;border-radius:9px;display:flex;align-items:center;justify-content:center;border:none;cursor:pointer;font-size:13px;transition:all .15s;background:transparent;color:var(--muted);}
 .icon-btn.edit{background:var(--sky-s);color:var(--sky-t);}
 .icon-btn.edit:hover{background:#dbeafe;}
 .icon-btn.del{background:var(--coral-s);color:var(--coral-t);}
@@ -304,7 +316,7 @@ body{font-family:var(--ff);background:transparent;color:var(--ink);display:flex;
 .trend-range-btn{font-size:11px;font-weight:700;padding:5px 10px;border-radius:8px;border:none;background:var(--surface);color:var(--muted);cursor:pointer;}
 .trend-range-btn.active{background:var(--grad-brand);color:#fff;}
 .trend-metric-tabs{display:flex;gap:6px;margin:10px 0 4px;}
-.trend-metric-btn{font-size:11px;font-weight:700;padding:5px 12px;border-radius:99px;border:1px solid var(--border);background:var(--card);color:var(--muted);cursor:pointer;transition:all .15s;}
+.trend-metric-btn{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;padding:5px 12px;border-radius:99px;border:1px solid var(--border);background:var(--card);color:var(--muted);cursor:pointer;transition:all .15s;}
 .trend-metric-btn.active[data-metric="expense"]{background:var(--coral-s);border-color:var(--coral);color:var(--coral-t);}
 .trend-metric-btn.active[data-metric="income"]{background:var(--jade-s);border-color:var(--jade);color:var(--jade-t);}
 .trend-detail{font-size:13px;font-weight:600;color:var(--ink);margin-bottom:12px;min-height:18px;}
@@ -690,6 +702,11 @@ html[data-theme="dark"] select.form-input optgroup{color:var(--indigo-t);}
 .goal-track{background:var(--border);border-radius:99px;height:10px;overflow:hidden;margin-bottom:8px;}
 .goal-fill{height:100%;border-radius:99px;transition:width .4s;}
 .goal-footer{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted);}
+.goal-pace{display:flex;align-items:baseline;gap:8px;font-size:12px;line-height:1.45;color:var(--ink2);margin:-2px 0 10px;}
+.goal-pace>span:last-child{flex:1 1 0;min-width:0;}
+.goal-pace-chip{flex:0 0 auto;font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:2px 7px;border-radius:5px;}
+.goal-pace-chip.ontrack{background:var(--jade-s);color:var(--jade-t);}
+.goal-pace-chip.behind{background:var(--amber-s);color:var(--amber-t);}
 .goal-actions{display:flex;gap:6px;}
 
 /* ── MODAL ── */
@@ -860,9 +877,9 @@ input[type="number"].form-input::-webkit-outer-spin-button,input[type="number"].
 .ai-panel{background:var(--grad-violet);border-radius:20px;padding:22px 24px;color:white;position:relative;overflow:hidden;}
 .ai-panel::before{content:'';position:absolute;right:-40px;top:-40px;width:200px;height:200px;border-radius:50%;background:radial-gradient(circle,rgba(139,92,246,.4),transparent 70%);pointer-events:none;}
 .ai-header{position:relative;z-index:1;display:flex;align-items:center;gap:10px;margin-bottom:14px;}
-.ai-badge{background:rgba(139,92,246,.25);border:1px solid rgba(139,92,246,.4);border-radius:9px;padding:3px 10px;font-size:10px;font-weight:700;color:#C4B5FD;letter-spacing:.5px;text-transform:uppercase;}
+.ai-badge{display:inline-flex;align-items:center;gap:5px;background:rgba(139,92,246,.25);border:1px solid rgba(139,92,246,.4);border-radius:9px;padding:3px 9px;font-size:10px;font-weight:700;color:#C4B5FD;letter-spacing:.5px;text-transform:uppercase;}
 .ai-title{position:relative;z-index:1;font-family:var(--fd);font-size:15px;font-weight:700;}
-.ai-output{position:relative;z-index:1;font-size:13px;line-height:1.7;color:rgba(255,255,255,.75);min-height:60px;}
+.ai-output{position:relative;z-index:1;font-size:13px;line-height:1.7;color:rgba(255,255,255,.75);}
 .ai-thinking{display:flex;gap:5px;align-items:center;}
 .ai-dot{width:6px;height:6px;border-radius:50%;background:var(--jade);animation:bounce .9s infinite;}
 .ai-dot:nth-child(2){animation-delay:.15s;}
@@ -1179,7 +1196,7 @@ html[data-skin="command"] .hero-cur-net{text-shadow:0 0 22px rgba(120,190,255,.3
 .icon-btn.more{display:none;}
 @media(max-width:600px){
   .txn-actions .icon-btn:not(.more){display:none;}
-  .txn-actions .icon-btn.more{display:flex;width:40px;height:40px;color:var(--ink2);}
+  .txn-actions .icon-btn.more{display:flex;width:40px;height:40px;color:var(--muted);}
   .txn-row[data-tid]{cursor:pointer;}
 }
 .sheet-sub{font-size:13px;color:var(--muted);margin:-6px 0 14px;overflow-wrap:anywhere;}
@@ -1427,6 +1444,12 @@ button.txn-note:focus-visible{outline:2px solid var(--indigo);outline-offset:1px
 .empty{text-align:center;padding:40px 20px;color:var(--muted);}
 .empty .icon{font-size:40px;margin-bottom:12px;}
 .empty p{font-size:14px;}
+.empty-ico{display:none;width:46px;height:46px;margin:0 auto 12px;border-radius:14px;align-items:center;justify-content:center;background:var(--indigo-s);color:var(--indigo-t);}
+html:not([data-skin="command"]) .empty-ico{display:flex;}
+.empty .empty-hint{font-size:12.5px;line-height:1.55;max-width:340px;margin:6px auto 0;}
+.empty-cta{margin-top:16px;}
+.empty.empty-sm{padding:14px 8px;}
+.empty.empty-sm p{font-size:12.5px;line-height:1.55;}
 .toast{position:fixed;bottom:24px;right:24px;z-index:999;background:var(--grad-violet);color:white;padding:12px 20px;border-radius:14px;font-size:13px;font-weight:500;display:flex;align-items:center;gap:8px;box-shadow:0 16px 40px -12px rgba(0,0,0,.4);transform:translateY(80px);opacity:0;transition:all .3s cubic-bezier(.2,.8,.2,1);}
 .toast.show{transform:translateY(0);opacity:1;}
 .toast.success::before{content:'✅';}
@@ -1545,6 +1568,14 @@ button.txn-note:focus-visible{outline:2px solid var(--indigo);outline-offset:1px
      wide to sit beside the description on a phone. Let the row wrap so the
      amount takes its own line instead of squeezing the text to a sliver. */
   .txn-row{flex-wrap:wrap;row-gap:6px;align-items:flex-start;}
+  /* One amount beside the name: icon | name and line | amount, with ⋯ under
+     the amount. Tapping the row opens the same actions, so ⋯ stays small. */
+  .txn-row:not(.is-wide):not(:has(.bulk-check)){display:grid;grid-template-columns:34px minmax(0,1fr) auto;column-gap:12px;row-gap:2px;align-items:start;}
+  .txn-row:not(.is-wide):not(:has(.bulk-check)) .txn-ico{grid-column:1;grid-row:1/3;}
+  .txn-row:not(.is-wide):not(:has(.bulk-check)) .txn-body{grid-column:2;grid-row:1/3;}
+  .txn-row:not(.is-wide):not(:has(.bulk-check)) .txn-amt{grid-column:3;grid-row:1;text-align:right;align-self:start;padding-top:1px;}
+  .txn-row:not(.is-wide):not(:has(.bulk-check)) .txn-actions{grid-column:3;grid-row:2;justify-self:end;}
+  .txn-row:not(.is-wide):not(:has(.bulk-check)) .txn-actions .icon-btn.more{width:32px;height:28px;margin-right:-6px;}
   /* basis 0 (not auto) so a long description doesn't set the body's width and
      bump the icon onto its own line */
   /* Deterministic two-line row: the body claims exactly the width left beside
@@ -1568,7 +1599,7 @@ button.txn-note:focus-visible{outline:2px solid var(--indigo);outline-offset:1px
 }
 
 /* ── HAMBURGER ── */
-.hamburger-btn{display:none;width:34px;height:34px;border-radius:10px;background:var(--surface);border:1px solid var(--border);cursor:pointer;font-size:16px;align-items:center;justify-content:center;flex-shrink:0;}
+.hamburger-btn{display:none;width:34px;height:34px;border-radius:10px;background:var(--surface);border:1px solid var(--border);color:var(--ink);cursor:pointer;font-size:16px;align-items:center;justify-content:center;flex-shrink:0;}
 .sidebar-overlay{display:none;position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.4);}
 .sidebar-overlay.open{display:block;}
 
@@ -2115,15 +2146,18 @@ html:not([data-skin="command"]) .l-version{font-family:var(--ff);color:var(--mut
 .spark-orb{position:relative;flex:0 0 38px;height:38px;border-radius:11px;display:flex;align-items:center;justify-content:center;background:var(--indigo-s);color:var(--indigo-t);overflow:hidden;}
 .spark-orb .line-ico{position:relative;z-index:1;}
 .is-body{flex:1;min-width:0;}
-.is-h{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:6px;}
-.is-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px;}
-.is-list li{display:flex;align-items:baseline;gap:8px 10px;font-size:14px;line-height:1.5;flex-wrap:wrap;}
-.is-text{flex:1 1 280px;min-width:0;}
-.is-dot{width:7px;height:7px;border-radius:50%;flex:0 0 7px;background:var(--muted);transform:translateY(-1px);}
+.is-top{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:28px;margin-bottom:4px;}
+.is-h{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);}
+.is-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;}
+.is-list li{display:grid;grid-template-columns:7px minmax(0,1fr) auto;align-items:start;gap:4px 10px;font-size:14px;line-height:1.5;}
+.is-text{min-width:0;}
+.is-act{align-self:center;justify-self:end;}
+.is-dot{width:7px;height:7px;border-radius:50%;background:var(--muted);margin-top:7px;}
 .is-good .is-dot{background:var(--jade);} .is-warn .is-dot{background:var(--amber);} .is-bad .is-dot{background:var(--coral);} .is-info .is-dot{background:var(--sky);}
 .is-list b.up{color:var(--jade-t);} .is-list b.down{color:var(--amber-t);}
 .is-ask{flex-shrink:0;display:inline-flex;align-items:center;gap:6px;}
-@media(max-width:600px){ .insight-strip{flex-wrap:wrap;padding:12px;} .is-ask{display:none;} .spark-orb{flex-basis:32px;height:32px;} }
+@media(max-width:600px){ .insight-strip{padding:12px;gap:12px;} .is-ask{display:none;} .spark-orb{flex-basis:32px;height:32px;}
+  .is-list li{grid-template-columns:7px minmax(0,1fr);} .is-act{grid-column:2;justify-self:start;margin-top:2px;} }
 
 /* ═══════════════════════════════════════════════════════════════════
    AI — Nebula (dark) and Aurora (light), the default look. Built on Ledger:
@@ -2301,7 +2335,7 @@ html[data-skin="ai"][data-theme="light"] .l-blob{opacity:.5;}
 
 <!-- ── SIDEBAR ── -->
 <aside class="sidebar">
-  <div class="sidebar-logo"><span class="logo-mark"><span class="emo">💰</span><svg class="line-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></span> PFMT <span class="pill">PDI</span></div>
+  <div class="sidebar-logo"><span class="logo-mark"><span class="emo">💰</span><svg class="line-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></span> PFMT</div>
   <div class="nav-section">Main</div>
   <button class="nav-item active" onclick="showView('dashboard',this)"><span class="icon">🏠</span> Dashboard</button>
   <button class="nav-item" onclick="showView('transactions',this)"><span class="icon">💳</span> Transactions</button>
@@ -2320,7 +2354,7 @@ html[data-skin="ai"][data-theme="light"] .l-blob{opacity:.5;}
 <main class="main">
   <div class="topbar">
     <div class="topbar-left">
-      <button class="hamburger-btn" onclick="toggleSidebar()" aria-label="Menu">☰</button>
+      <button class="hamburger-btn" onclick="toggleSidebar()" aria-label="Menu"><svg class="line-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
       <div class="topbar-title" id="topbar-title">Dashboard</div>
       <!-- Command Center only: a live read-out (the same facts are in the sync badge and the month bar, so it's hidden from screen readers) -->
       <div class="cc-status" id="cc-status" aria-hidden="true"><span class="cc-dot"></span><span class="cc-state">ONLINE</span><span class="cc-sep"></span><span class="cc-clock">--:--:--</span><span class="cc-date"></span><span class="cc-sep"></span><span class="cc-sync">SYNC —</span></div>
@@ -2388,8 +2422,8 @@ html[data-skin="ai"][data-theme="light"] .l-blob{opacity:.5;}
         </div>
       </div>
       <div class="ai-panel" id="ai-panel">
-        <div class="ai-header"><div class="ai-badge">Now Assist</div><div class="ai-title">AI Financial Insights</div></div>
-        <div class="ai-output" id="ai-output">Click "AI Insights" to get a personalised spend analysis.</div>
+        <div class="ai-header"><div class="ai-badge" aria-hidden="true"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>AI</div><div class="ai-title">AI Financial Insights</div></div>
+        <div class="ai-output" id="ai-output">A personal read of this month's spending: what changed, what stands out, and what to watch.</div>
         <button class="ai-btn" onclick="openAI()">Generate insights</button>
       </div>
     </div>
@@ -2502,7 +2536,7 @@ html[data-skin="ai"][data-theme="light"] .l-blob{opacity:.5;}
         </div>
         <p class="notes-sum" id="notes-intro" style="margin:-6px 0 14px;">What you wrote on your transactions: why you spent it, who owes you, a warranty, a claim to make. Tap a note to change it.</p>
         <div class="notes-tools">
-          <input class="form-input" type="search" id="notes-search" aria-label="Search notes" placeholder="🔍 Search notes, descriptions, amounts…" oninput="renderNotes()">
+          <input class="form-input search-input" type="search" id="notes-search" aria-label="Search notes" placeholder="Search notes, descriptions, amounts…" oninput="renderNotes()">
           <span class="notes-sum" id="notes-count" aria-live="polite"></span>
         </div>
         <div class="notes-tagbar" id="notes-tags"></div>
@@ -2572,7 +2606,7 @@ html[data-skin="ai"][data-theme="light"] .l-blob{opacity:.5;}
             <div id="budget-overview"></div>
           </div>
           <div class="ai-panel">
-            <div class="ai-header"><div class="ai-badge">Now Assist</div><div class="ai-title">Budget Coach</div></div>
+            <div class="ai-header"><div class="ai-badge" aria-hidden="true"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>AI</div><div class="ai-title">Budget Coach</div></div>
             <div class="ai-output" id="budget-ai-output">Click below for AI budget recommendations.</div>
             <button class="ai-btn" onclick="getBudgetAI()">Analyse my budgets</button>
           </div>
@@ -2631,7 +2665,7 @@ html[data-skin="ai"][data-theme="light"] .l-blob{opacity:.5;}
             <div id="goals-summary"><div class="empty"><div class="icon">📈</div><p>Add goals to see summary</p></div></div>
           </div>
           <div class="ai-panel">
-            <div class="ai-header"><div class="ai-badge">Now Assist</div><div class="ai-title">Goal Coach</div></div>
+            <div class="ai-header"><div class="ai-badge" aria-hidden="true"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>AI</div><div class="ai-title">Goal Coach</div></div>
             <div class="ai-output" id="goals-ai-output">Get AI guidance on reaching your savings goals faster.</div>
             <button class="ai-btn" onclick="getGoalsAI()">Coach my goals</button>
           </div>
@@ -2677,8 +2711,8 @@ html[data-skin="ai"][data-theme="light"] .l-blob{opacity:.5;}
           </div>
         </div>
         <div class="trend-metric-tabs" id="trend-metric-tabs">
-          <button class="trend-metric-btn" data-metric="expense" onclick="setTrendMetric('expense')">📉 Spending</button>
-          <button class="trend-metric-btn" data-metric="income" onclick="setTrendMetric('income')">📈 Income</button>
+          <button class="trend-metric-btn" data-metric="expense" onclick="setTrendMetric('expense')"><svg class="line-ico" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m3 7 6 6 4-4 8 8"/><path d="M15 17h6v-6"/></svg>Spending</button>
+          <button class="trend-metric-btn" data-metric="income" onclick="setTrendMetric('income')"><svg class="line-ico" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m3 17 6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>Income</button>
         </div>
         <div class="trend-detail" id="trend-detail">&nbsp;</div>
         <div id="trend-chart"></div>
@@ -2715,9 +2749,9 @@ html[data-skin="ai"][data-theme="light"] .l-blob{opacity:.5;}
         <div id="monthly-summary"></div>
       </div>
       <div class="ai-panel">
-        <div class="ai-header"><div class="ai-badge">Platform Analytics</div><div class="ai-title">Spend Analysis Report</div></div>
+        <div class="ai-header"><div class="ai-badge" aria-hidden="true"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>AI</div><div class="ai-title">Spend Analysis Report</div></div>
         <div class="ai-output" id="analytics-ai-output">Generate a full AI-powered analysis of your financial data.</div>
-        <button class="ai-btn" onclick="getAnalyticsAI()">📊 Generate Full Report</button>
+        <button class="ai-btn" onclick="getAnalyticsAI()">Generate full report</button>
       </div>
     </div>
 
@@ -2735,7 +2769,7 @@ html[data-skin="ai"][data-theme="light"] .l-blob{opacity:.5;}
         <div class="panel">
           <div class="panel-header"><div class="panel-title">My Accounts</div>
             <div style="display:flex;gap:6px;">
-              <button class="btn btn-ghost btn-sm" id="mask-toggle-btn" onclick="toggleBalanceMask()" title="Show balances">🙈</button>
+              <button class="btn btn-ghost btn-sm" id="mask-toggle-btn" onclick="toggleBalanceMask()" title="Show balances" aria-label="Show balances"></button>
               <button class="btn btn-ghost btn-sm" id="acc-arrange-btn" onclick="toggleArrangeAccounts()" aria-pressed="false">↕ Arrange</button>
               <button class="btn btn-primary btn-sm" onclick="openAccountModal()">+ Add</button>
             </div>
@@ -2748,9 +2782,9 @@ html[data-skin="ai"][data-theme="light"] .l-blob{opacity:.5;}
             <div id="account-insights-body"><div class="empty"><div class="icon">📊</div><p>Add accounts to see insights</p></div></div>
           </div>
           <div class="ai-panel">
-            <div class="ai-header"><div class="ai-badge">Now Assist</div><div class="ai-title">Wealth Coach</div></div>
+            <div class="ai-header"><div class="ai-badge" aria-hidden="true"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>AI</div><div class="ai-title">Wealth Coach</div></div>
             <div class="ai-output" id="accounts-ai-output">Get AI advice on optimising your account balances and savings strategy.</div>
-            <button class="ai-btn" onclick="getAccountsAI()">💰 Analyse My Accounts</button>
+            <button class="ai-btn" onclick="getAccountsAI()">Analyse my accounts</button>
           </div>
         </div>
       </div>
@@ -2812,8 +2846,8 @@ html[data-skin="ai"][data-theme="light"] .l-blob{opacity:.5;}
           <!-- Editable preferences -->
           <div class="setting-row"><div><div class="setting-label">Currency</div></div><select class="form-input" style="width:104px;padding:6px 30px 6px 12px;font-size:13px;" aria-label="Currency" id="currency-select" onchange="state.currency=this.value;saveState();renderAll();syncPreferencesToSN();"><option>SGD</option><option>USD</option><option>AUD</option><option>MYR</option><option>USDT</option></select></div>
           <div class="setting-row"><div><div class="setting-label">Language / 语言</div></div><select class="form-input" style="width:120px;padding:6px 30px 6px 12px;font-size:13px;" aria-label="Language" id="language-select" onchange="changeLanguage(this.value)"><option value="en">English</option><option value="zh">中文</option></select></div>
-          <div class="setting-row"><div><div class="setting-label">Budget Alerts</div><div class="setting-sub">Notify when budget &gt; threshold</div></div><div class="toggle on" id="toggle-budget-alerts" onclick="toggleSetting('budgetAlerts',this)"></div></div>
-          <div class="setting-row"><div><div class="setting-label">Now Assist</div><div class="setting-sub">AI-powered spend analysis</div></div><div class="toggle on" id="toggle-now-assist" onclick="toggleSetting('nowAssist',this)"></div></div>
+          <div class="setting-row"><div><div class="setting-label">Budget Alerts</div><div class="setting-sub">Warn me when a budget is nearly used up</div></div><div class="toggle on" id="toggle-budget-alerts" onclick="toggleSetting('budgetAlerts',this)"></div></div>
+          <div class="setting-row"><div><div class="setting-label">AI assistant</div><div class="setting-sub">The AI coach cards and spend analysis</div></div><div class="toggle on" id="toggle-now-assist" onclick="toggleSetting('nowAssist',this)"></div></div>
           <!-- Read-only fields -->
           <div class="profile-field" style="margin-top:12px;"><span class="profile-field-lbl">Username</span><span class="profile-field-val" id="prof-detail-username">—</span></div>
           <div class="profile-field"><span class="profile-field-lbl">Member Since</span><span class="profile-field-val" id="prof-detail-since">—</span></div>
@@ -3673,7 +3707,7 @@ const TRANSLATIONS = {
     bills_status_upcoming:'Upcoming', bills_status_missed:'Missed',
     bills_due_on:'Due', bills_matched_by:'Matched to', bills_varies:'varies',
     bills_log:'Log payment', bills_of:'of',
-    bills_inactive:'Paused', bills_count_paid:'bills paid',
+    bills_inactive:'Paused', bills_count_paid:'bills paid', bills_count_paid_one:'bill paid',
     modal_add_bill:'Add Bill', modal_edit_bill:'Editing bill',
     lbl_bill_name:'Bill name', lbl_bill_amount:'Typical amount', lbl_bill_due:'Due day of month',
     lbl_bill_varies:'Amount changes each month', lbl_bill_active:'Active',
@@ -3688,16 +3722,16 @@ const TRANSLATIONS = {
     kpi_budgets_over:'Budgets Over', kpi_exceeded:'categories exceeded',
     panel_recent_txns:'Recent Transactions', panel_view_all:'View all →', panel_spend_cat:'Spend by Category',
     ai_title_insights:'AI Financial Insights', ai_btn_insights:'Generate insights',
-    ai_placeholder_insights:'Click "AI Insights" to get a personalised spend analysis.',
+    ai_placeholder_insights:'A personal read of this month\'s spending: what changed, what stands out, and what to watch.',
     empty_no_txns_month:'No transactions in', empty_add_first:'Add your first one!',
     empty_add_expenses_chart:'Add expenses to see chart',
     panel_all_txns:'All Transactions', btn_add:'+ Add',
-    search_placeholder:'🔍 Search anything — grab, dbs, 27.90, >100…', filter_all_types:'Any Type',
-    filter_expenses:'Expenses', filter_income:'Income', filter_assets:'Assets', filter_paybacks:'Paybacks', badge_payback:'PAYBACK', payback_hint:'Money someone paid you back — reduces what this category cost you, and is never counted as income', filter_all_currencies:'Any Currency', filter_all_accounts:'Any Account', filter_this_month:'This Month', filter_all_time:'All Time', month_bar_inactive:'Showing all months — set the period filter to This Month to use this', budget_view_txns:'View transactions in this category', hero_exch_in:'exchanged in', hero_exch_out:'exchanged out', hero_refunds:'refunds & claims', filter_transfers:'Transfers',
+    search_placeholder:'Search anything — grab, dbs, 27.90, >100…', filter_all_types:'Any Type',
+    filter_expenses:'Expenses', filter_income:'Income', filter_assets:'Assets', filter_paybacks:'Paybacks', badge_payback:'PAYBACK', payback_hint:'Money someone paid you back — reduces what this category cost you, and is never counted as income', filter_all_currencies:'Any Currency', filter_all_accounts:'Any Account', filter_this_month:'This Month', filter_all_time:'All Time', month_bar_inactive:'Showing all months — set the period filter to This Month to use this', budget_view_txns:'View transactions in this category', hero_exch_in:'exchanged in', hero_exch_out:'exchanged out', hero_income:'income', hero_spent:'spent', hero_refunds:'refunds & claims', filter_transfers:'Transfers',
     filter_all_cats:'Any Category', empty_no_txns_filter:'No transactions match your filters.',
     panel_monthly_budgets:'Monthly Budgets', btn_add_budget:'+ Add Budget',
     panel_monthly_overview:'Monthly Overview', ai_title_budget:'Budget Coach',
-    ai_placeholder_budget:'Click below for AI budget recommendations.', ai_btn_budget:'Analyse my budgets',
+    ai_placeholder_budget:'Suggestions for each budget, from how this month is going.', ai_btn_budget:'Analyse my budgets',
     empty_no_budgets:'No budgets yet. Add one!', empty_no_budgets_overview:'Add budgets to see overview',
     budget_total:'Total Monthly Budget', budget_remaining:'Remaining', budget_over_lbl:'Over Budget',
     budget_used:'used', budget_spent_of:'spent of', budget_left:'left',
@@ -3707,24 +3741,28 @@ const TRANSLATIONS = {
     budget_paid_back:'paid back — more than was spent here this month, so it does not reduce this budget',
     budget_alert_off:'Warns only at {amt} — above the limit',
     budget_alert_off_hint:'This budget warns at an amount higher than its own limit, so going over budget will always happen first. Lower it if you want warning beforehand.',
-    badge_over:'OVER', badge_near:'NEAR', budget_cats:'cats',
+    badge_over:'OVER', badge_near:'NEAR', budget_cats:'categories', budget_cat_one:'category',
     panel_savings_goals:'Savings Goals', btn_new_goal:'+ New Goal',
     panel_goals_summary:'Goals Summary', ai_title_goals:'Goal Coach',
     ai_placeholder_goals:'Get AI guidance on reaching your savings goals faster.',
-    ai_btn_goals:'Coach my goals', empty_no_goals:'No goals yet. Create one!',
-    empty_no_goals_summary:'Add goals to see summary',
+    ai_btn_goals:'Coach my goals', empty_no_goals:'No savings goals yet',
+    empty_no_goals_hint:'Set a target — an emergency fund, a trip, a laptop — and the app shows how far along you are and what it takes each month to get there on time.',
+    empty_goal_cta:'New goal',
+    empty_no_goals_summary:'Totals saved, and how many goals are active or reached, show here.', bills_overview_empty:'What is paid and still to pay this month shows here once you add a bill.',
     goals_total_saved:'Total Saved', goals_across:'across', goals_lbl:'goals',
     goals_active:'Active', goals_achieved:'Achieved', goal_achieved_badge:'✓ ACHIEVED',
     goal_to_go:'to go', goal_done:'🎉 Done!', goal_of:'of', goal_mo_left:'mo left',
+    goal_pace_need:'{need}/mo needed by {month}', goal_pace_plan:'{plan}/mo planned', goal_pace_short:'{gap} short',
+    goal_pace_eta:'At {plan}/mo, reached by {month}', goal_on_track:'On track', goal_behind:'Behind',
     stat_total_income:'Total Income', stat_total_expenses:'Total Expenses',
     stat_largest_expense:'Largest Expense', stat_savings_rate:'Savings Rate', stat_all_time:'All time',
     panel_cat_breakdown:'Category Breakdown', ai_title_analytics:'Spend Analysis Report',
     ai_placeholder_analytics:'Generate a full AI-powered analysis of your financial data.',
-    ai_btn_analytics:'📊 Generate Full Report', empty_add_txns_breakdown:'Add transactions to see breakdown',
+    ai_btn_analytics:'Generate full report', empty_add_txns_breakdown:'Add transactions to see breakdown',
     panel_my_accounts:'My Accounts', panel_acc_insights:'Account Insights',
     ai_title_accounts:'Wealth Coach',
     ai_placeholder_accounts:'Get AI advice on optimising your account balances and savings strategy.',
-    ai_btn_accounts:'💰 Analyse My Accounts', empty_add_accounts:'Add accounts to see insights',
+    ai_btn_accounts:'Analyse my accounts', empty_add_accounts:'Add accounts to see insights',
     empty_no_accounts:'No accounts yet. Add one to start tracking balances.',
     acc_total_assets:'Total Assets', acc_total_debt:'Total Debt', acc_net_worth:'Net Worth',
     acc_asset_allocation:'Asset Allocation', acc_debt_ratio:'Debt Ratio', acc_accounts:'Accounts',
@@ -3819,7 +3857,7 @@ const TRANSLATIONS = {
     bills_status_upcoming:'即将到期', bills_status_missed:'未付',
     bills_due_on:'到期', bills_matched_by:'匹配交易', bills_varies:'金额浮动',
     bills_log:'记录付款', bills_of:'共',
-    bills_inactive:'已暂停', bills_count_paid:'笔账单已付',
+    bills_inactive:'已暂停', bills_count_paid:'笔账单已付', bills_count_paid_one:'笔账单已付',
     modal_add_bill:'添加账单', modal_edit_bill:'编辑账单',
     lbl_bill_name:'账单名称', lbl_bill_amount:'常规金额', lbl_bill_due:'每月到期日',
     lbl_bill_varies:'每月金额不同', lbl_bill_active:'启用',
@@ -3833,17 +3871,17 @@ const TRANSLATIONS = {
     kpi_based_expenses:'按支出计算', kpi_savings_rate:'储蓄率', kpi_of_income:'收入已储蓄',
     kpi_budgets_over:'超支预算', kpi_exceeded:'个类别超支',
     panel_recent_txns:'最近交易', panel_view_all:'查看全部 →', panel_spend_cat:'按类别支出',
-    ai_title_insights:'AI 财务洞察', ai_btn_insights:'✨ 生成洞察',
-    ai_placeholder_insights:'点击「AI 洞察」获取个性化支出分析。',
+    ai_title_insights:'AI 财务洞察', ai_btn_insights:'生成洞察',
+    ai_placeholder_insights:'本月支出的个性化解读：有何变化、哪些突出、需要留意什么。',
     empty_no_txns_month:'本月暂无交易', empty_add_first:'添加您的第一笔！',
     empty_add_expenses_chart:'添加支出以查看图表',
     panel_all_txns:'全部交易', btn_add:'+ 添加',
-    search_placeholder:'🔍 搜索任何内容 — 描述、账户、金额、>100…', filter_all_types:'全部类型',
-    filter_expenses:'支出', filter_income:'收入', filter_assets:'资产', filter_paybacks:'还款', badge_payback:'还款', payback_hint:'他人还给你的钱 — 会抵扣该类别的支出，不计为收入', filter_all_currencies:'全部货币', filter_all_accounts:'全部账户', filter_this_month:'本月', filter_all_time:'全部时间', month_bar_inactive:'正在显示所有月份 — 将时间筛选设为“本月”方可使用', budget_view_txns:'查看该类别的交易', hero_exch_in:'换汇转入', hero_exch_out:'换汇转出', hero_refunds:'退款与报销', filter_transfers:'转账',
+    search_placeholder:'搜索任何内容 — 描述、账户、金额、>100…', filter_all_types:'全部类型',
+    filter_expenses:'支出', filter_income:'收入', filter_assets:'资产', filter_paybacks:'还款', badge_payback:'还款', payback_hint:'他人还给你的钱 — 会抵扣该类别的支出，不计为收入', filter_all_currencies:'全部货币', filter_all_accounts:'全部账户', filter_this_month:'本月', filter_all_time:'全部时间', month_bar_inactive:'正在显示所有月份 — 将时间筛选设为“本月”方可使用', budget_view_txns:'查看该类别的交易', hero_exch_in:'换汇转入', hero_exch_out:'换汇转出', hero_income:'收入', hero_spent:'支出', hero_refunds:'退款与报销', filter_transfers:'转账',
     filter_all_cats:'全部类别', empty_no_txns_filter:'没有符合筛选条件的交易。',
     panel_monthly_budgets:'月度预算', btn_add_budget:'+ 添加预算',
     panel_monthly_overview:'月度概览', ai_title_budget:'预算顾问',
-    ai_placeholder_budget:'点击下方获取 AI 预算建议。', ai_btn_budget:'🎯 分析我的预算',
+    ai_placeholder_budget:'点击下方获取 AI 预算建议。', ai_btn_budget:'分析我的预算',
     empty_no_budgets:'暂无预算，请添加！', empty_no_budgets_overview:'添加预算以查看概览',
     budget_total:'月度预算总额', budget_remaining:'剩余', budget_over_lbl:'超支',
     budget_used:'已使用', budget_spent_of:'已花费，共', budget_left:'剩余',
@@ -3853,24 +3891,28 @@ const TRANSLATIONS = {
     budget_paid_back:'已退回 — 超过本月该类别的支出，因此不抵扣本月预算',
     budget_alert_off:'提醒金额 {amt} — 高于预算上限',
     budget_alert_off_hint:'此预算的提醒金额高于预算上限，因此总会先超支再提醒。如需提前收到提醒，请调低该金额。',
-    badge_over:'超支', badge_near:'接近', budget_cats:'个类别',
+    badge_over:'超支', badge_near:'接近', budget_cats:'个类别', budget_cat_one:'个类别',
     panel_savings_goals:'储蓄目标', btn_new_goal:'+ 新建目标',
     panel_goals_summary:'目标摘要', ai_title_goals:'目标顾问',
     ai_placeholder_goals:'获取 AI 指导，更快达成储蓄目标。',
-    ai_btn_goals:'🎯 辅导我的目标', empty_no_goals:'暂无目标，请创建！',
-    empty_no_goals_summary:'添加目标以查看摘要',
+    ai_btn_goals:'辅导我的目标', empty_no_goals:'还没有储蓄目标',
+    empty_no_goals_hint:'设定一个目标——应急金、旅行、笔记本电脑——应用会显示进度，以及每月需要存多少才能按时达成。',
+    empty_goal_cta:'新目标',
+    empty_no_goals_summary:'已存总额，以及进行中和已达成的目标数，会显示在这里。', bills_overview_empty:'添加账单后，这里会显示本月已付和待付的金额。',
     goals_total_saved:'总储蓄', goals_across:'共', goals_lbl:'个目标',
     goals_active:'进行中', goals_achieved:'已达成', goal_achieved_badge:'✓ 已达成',
     goal_to_go:'还需', goal_done:'🎉 完成！', goal_of:'/', goal_mo_left:'个月剩余',
+    goal_pace_need:'{month} 前每月需 {need}', goal_pace_plan:'计划每月 {plan}', goal_pace_short:'每月差 {gap}',
+    goal_pace_eta:'按每月 {plan}，预计 {month} 达成', goal_on_track:'进度正常', goal_behind:'落后',
     stat_total_income:'总收入', stat_total_expenses:'总支出',
     stat_largest_expense:'最大支出', stat_savings_rate:'储蓄率', stat_all_time:'历史总计',
     panel_cat_breakdown:'类别分析', ai_title_analytics:'支出分析报告',
     ai_placeholder_analytics:'生成完整的 AI 财务数据分析。',
-    ai_btn_analytics:'📊 生成完整报告', empty_add_txns_breakdown:'添加交易以查看分析',
+    ai_btn_analytics:'生成完整报告', empty_add_txns_breakdown:'添加交易以查看分析',
     panel_my_accounts:'我的账户', panel_acc_insights:'账户洞察',
     ai_title_accounts:'财富顾问',
     ai_placeholder_accounts:'获取 AI 建议，优化账户余额和储蓄策略。',
-    ai_btn_accounts:'💰 分析我的账户', empty_add_accounts:'添加账户以查看洞察',
+    ai_btn_accounts:'分析我的账户', empty_add_accounts:'添加账户以查看洞察',
     empty_no_accounts:'暂无账户。添加一个以开始追踪余额。',
     acc_total_assets:'总资产', acc_total_debt:'总负债', acc_net_worth:'净资产',
     acc_asset_allocation:'资产配置', acc_debt_ratio:'负债比率', acc_accounts:'账户数',
@@ -7860,7 +7902,8 @@ function upcomingItems(bills, txns, notes, today, fallbackCur, horizon = 14) {
     if (n.doneAt || !n.dueDate) return;
     const days = pfmtDaysUntil(n.dueDate, today);
     if (days > horizon) return;
-    out.push({ kind: 'note', name: n.body || 'Note', amount: Number(n.amount) || 0, currency: n.currency || fallbackCur,
+    // A note's words are in .text on the page (noteFromRow); body is only the server's column.
+    out.push({ kind: 'note', name: n.text || 'Note', amount: Number(n.amount) || 0, currency: n.currency || fallbackCur,
                date: n.dueDate, days, out: n.kind === 'expense', in: n.kind === 'income' });
   });
   const seen = new Set();
@@ -7947,7 +7990,7 @@ function proFlowChart(rows, cur, w) {
   const last = rows[rows.length - 1];
   const labels = rows.map((r, i) => `<text x="${f(cx(i))}" y="${H - 8}" text-anchor="middle" class="pc-x${i === rows.length - 1 ? ' now' : ''}">${esc(shortMonth(r.mk))}</text>`).join('');
   return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${esc(`${cur} income above the line and spending below it, the last ${rows.length} months; ${getMonthLabel(last.mk)}: income ${fmtWithCur(last.inc, cur)}, spending ${fmtWithCur(last.exp, cur)}`)}" class="pro-chart">${grid}${bars}`
-    + `<polyline points="${net}" class="pc-net"/>${dots}<text x="${f(cx(rows.length - 1))}" y="${f(y(last.net) - 10)}" text-anchor="middle" class="pc-val">${esc(fmtSigned(last.net, cur))}</text>${labels}</svg>`;
+    + `<polyline points="${net}" class="pc-net"/>${dots}<text x="${f(Math.min(W - padR, cx(rows.length - 1) + bw / 2))}" y="${f(Math.max(13, Math.min(y(last.inc || 0), y(last.net)) - 9))}" text-anchor="end" class="pc-val">${esc(fmtSigned(last.net, cur))}</text>${labels}</svg>`;
 }
 
 function renderProOverview() {
@@ -8295,10 +8338,9 @@ function renderInsightStrip() {
   if (!_insights.length) { el.innerHTML = ''; return; }
   el.innerHTML = `<section class="insight-strip ai-edge" aria-label="Insights for ${esc(getMonthLabel(state.filterMonth))}">
       <span class="spark-orb" aria-hidden="true">${lineIcon('ai', 18)}</span>
-      <div class="is-body"><div class="is-h">PFMT Intelligence · ${esc(getMonthLabel(state.filterMonth))}</div>
+      <div class="is-body"><div class="is-top"><div class="is-h">PFMT Intelligence · ${esc(getMonthLabel(state.filterMonth))}</div><button type="button" class="btn btn-ghost btn-sm is-ask" onclick="openCmdK()">${lineIcon('search', 14)} Search or ask</button></div>
         <ul class="is-list">${_insights.map((it, i) => `<li class="is-${it.tone}"><span class="is-dot" aria-hidden="true"></span><span class="is-text">${it.html}</span>${it.action
-          ? `<button type="button" class="btn btn-ghost btn-sm" onclick="runInsight(${i})">${esc(it.action.label)}</button>` : ''}</li>`).join('')}</ul></div>
-      <button type="button" class="btn btn-ghost btn-sm is-ask" onclick="openCmdK()">${lineIcon('search', 14)} Search or ask</button>
+          ? `<button type="button" class="btn btn-ghost btn-sm is-act" onclick="runInsight(${i})">${esc(it.action.label)}</button>` : ''}</li>`).join('')}</ul></div>
     </section>`;
 }
 
@@ -8354,7 +8396,7 @@ function renderDashboard() {
         <div class="hero-cur-code">${c}</div>
         <div class="hero-cur-net${st.net < 0 ? ' is-neg' : ''}">${fmtSigned(st.net,c)}</div>
         ${st.inc || st.exp ? `<div class="hero-cur-flow">
-          ${st.inc ? `<span class="hero-flow-in">+${fmtWithCur(st.inc,c)}</span>` : ''}${st.inc && st.exp ? '<span class="hero-flow-sep">·</span>' : ''}${st.exp ? `<span class="hero-flow-out">−${fmtWithCur(st.exp,c)}</span>` : ''}
+          ${st.inc ? `<span class="hero-flow-in">+${fmtWithCur(st.inc,c)} <small>${t('hero_income')}</small></span>` : ''}${st.inc && st.exp ? '<span class="hero-flow-sep">·</span>' : ''}${st.exp ? `<span class="hero-flow-out">−${fmtWithCur(st.exp,c)} <small>${t('hero_spent')}</small></span>` : ''}
         </div>` : ''}
         ${xNote(c, st)}
       </div>`;
@@ -8473,7 +8515,7 @@ function txnListByDate(arr, forceBadge = false, showTotals = false, selectMode =
     .map(d => {
       // Build the rows first: collapsing can empty a day out, and a date header
       // with nothing under it just looks like a rendering fault.
-      const rows = collapseTransfers(byDate[d]).map(t => txnRowHTML(t, true, forceBadge, selectMode)).join('');
+      const rows = collapseTransfers(byDate[d]).map(t => txnRowHTML(t, true, forceBadge, selectMode, true)).join('');
       if (!rows) return '';
       return `<div class="txn-date-group"><span>${fmtDate(d)}</span>${showTotals ? dayTotalHTML(byDate[d]) : ''}</div>${rows}`;
     })
@@ -8592,7 +8634,8 @@ function recurBadgeHTML(txn) {
   return '';
 }
 
-function txnRowHTML(txn, showActions = true, forceBadge = false, selectMode = false) {
+// inDay: the row sits under its day's heading, so its own line leaves the date out.
+function txnRowHTML(txn, showActions = true, forceBadge = false, selectMode = false, inDay = false) {
   const isPos = txn.type === 'income';
   const isAsset = txn.type === 'asset';
   const isPayback = txn.type === 'payback';
@@ -8623,12 +8666,12 @@ function txnRowHTML(txn, showActions = true, forceBadge = false, selectMode = fa
     const route    = incoming ? `${other} → ${esc(txn.account)}` : `${esc(txn.account)} → ${other}`;
     // A lone leg shows its own amount; a collapsed pair shows sent → received.
     const showsPair = peer && !incoming;
-    return `<div class="txn-row" data-tid="${esc(String(txn.id))}">
+    return `<div class="txn-row${showsPair && diffCur ? ' is-wide' : ''}" data-tid="${esc(String(txn.id))}">
       ${checkHTML}
       <div class="txn-ico" style="background:${tint};color:${inkC}"><span class="emo">${icon}</span>${catLine(isAssetPair ? 'Investment' : 'Transfer', 18)}</div>
       <div class="txn-body">
         <div class="txn-name">${esc(txn.description)}</div>
-        <div class="txn-meta">${route} · ${fmtDate(txn.date)} · <span style="background:${tint};color:${inkC};font-size:10px;font-weight:700;padding:1px 5px;border-radius:4px;">${badge}</span>${problem
+        <div class="txn-meta">${route}${inDay ? '' : ' · ' + fmtDate(txn.date)} · <span style="background:${tint};color:${inkC};font-size:10px;font-weight:700;padding:1px 5px;border-radius:4px;">${badge}</span>${problem
           ? ` · <button type="button" class="pair-warn" onclick="openDataCheck()" title="${esc(problem)}">⚠ Needs attention</button>` : ''}${_pendingTxnIds.has(String(txn.id))
           ? ' · <span class="pending-chip" title="Saved on this device, not sent yet">⟳ Not synced</span>' : ''}</div>
         ${txnNoteHTML(txn, showActions)}${txnExtrasHTML(txn)}
@@ -8648,7 +8691,7 @@ function txnRowHTML(txn, showActions = true, forceBadge = false, selectMode = fa
     <div class="txn-ico" style="background:${isPayback?'var(--amber-s)':catBg(txn.category)};color:${isPayback?'var(--amber-t)':catColor(txn.category)}"><span class="emo">${isPayback?'↩️':catIcon(txn.category)}</span>${catLine(isPayback ? '__payback' : txn.category, 18)}</div>
     <div class="txn-body">
       <div class="txn-name">${esc(txn.description)}</div>
-      <div class="txn-meta">${[esc(txn.category), esc(txn.account), fmtDate(txn.date), isAsset ? `<span style="background:var(--violet-s);color:var(--violet-t);font-size:10px;font-weight:700;padding:1px 5px;border-radius:4px;">ASSET</span>` : '', isPayback ? `<span style="background:var(--amber-s);color:var(--amber-t);font-size:10px;font-weight:700;padding:1px 5px;border-radius:4px;" title="${t('payback_hint')}">${t('badge_payback')}</span>` : '', recurBadgeHTML(txn), showBadge ? `<span style="background:var(--sky-s);color:var(--sky-t);font-size:10px;font-weight:700;padding:1px 5px;border-radius:4px;">${txn.currency||state.currency}</span>` : '', _pendingTxnIds.has(String(txn.id)) ? '<span class="pending-chip" title="Saved on this device, not sent yet">⟳ Not synced</span>' : ''].filter(Boolean).join(' · ')}</div>
+      <div class="txn-meta">${[esc(txn.category), esc(txn.account), inDay ? '' : fmtDate(txn.date), isAsset ? `<span style="background:var(--violet-s);color:var(--violet-t);font-size:10px;font-weight:700;padding:1px 5px;border-radius:4px;">ASSET</span>` : '', isPayback ? `<span style="background:var(--amber-s);color:var(--amber-t);font-size:10px;font-weight:700;padding:1px 5px;border-radius:4px;" title="${t('payback_hint')}">${t('badge_payback')}</span>` : '', recurBadgeHTML(txn), showBadge ? `<span style="background:var(--sky-s);color:var(--sky-t);font-size:10px;font-weight:700;padding:1px 5px;border-radius:4px;">${txn.currency||state.currency}</span>` : '', _pendingTxnIds.has(String(txn.id)) ? '<span class="pending-chip" title="Saved on this device, not sent yet">⟳ Not synced</span>' : ''].filter(Boolean).join(' · ')}</div>
       ${txnNoteHTML(txn, showActions)}${txnExtrasHTML(txn)}
     </div>
     <div class="txn-amt ${isPos||isAsset||isPayback?'pos':'neg'}" ${isAsset?'style="color:#8B5CF6;"':isPayback?'style="color:var(--amber-t);"':''}>${isPos||isAsset||isPayback?'+':'-'}${fmtWithCur(txn.amount, txn.currency)}</div>
@@ -10190,7 +10233,7 @@ function renderBudgets() {
       </div>
       <div style="background:var(--coral-s);border-radius:10px;padding:12px;">
         <div style="font-size:10px;color:var(--coral-t);font-weight:700;text-transform:uppercase;letter-spacing:.8px;margin-bottom:4px;">${t('budget_over_lbl')}</div>
-        <div style="font-family:var(--fd);font-size:18px;font-weight:700;color:var(--coral-t)">${overBudgetCount} ${t('budget_cats')}</div>
+        <div style="font-family:var(--fd);font-size:18px;font-weight:700;color:var(--coral-t)">${overBudgetCount} ${overBudgetCount === 1 ? t('budget_cat_one') : t('budget_cats')}</div>
       </div>
     </div>`;
 }
@@ -10227,9 +10270,10 @@ function renderBills() {
   updateBillsBadge();
 
   if (!state.bills.length) {
-    listEl.innerHTML = `<div class="empty"><div class="icon">🧾</div><p>${t('bills_empty')}</p>
-      <p style="font-size:11px;max-width:320px;margin:6px auto 0;">${t('bills_empty_hint')}</p></div>`;
-    overEl.innerHTML = `<div class="empty" style="padding:14px 0;"><p style="font-size:12px;">—</p></div>`;
+    listEl.innerHTML = `<div class="empty"><div class="icon">🧾</div><span class="empty-ico" aria-hidden="true">${lineIcon('bills', 22)}</span><p>${t('bills_empty')}</p>
+      <p class="empty-hint">${t('bills_empty_hint')}</p>
+      <button type="button" class="btn btn-primary btn-sm empty-cta" onclick="openBillModal()">${lineIcon('plus', 14)}${esc(t('bills_add').replace(/^\+\s*/, ''))}</button></div>`;
+    overEl.innerHTML = `<div class="empty empty-sm"><p>${t('bills_overview_empty')}</p></div>`;
     return;
   }
 
@@ -10262,7 +10306,7 @@ function renderBills() {
     const amt   = paid ? r.match.amount : b.amount;
     const dueDay= Number(r.due.slice(8, 10));
     const sub   = paid
-      ? `${t('bills_matched_by')} “${esc(r.match.description)}” · ${r.match.date}`
+      ? `${t('bills_matched_by')} “${esc(r.match.description)}” · ${fmtDate(r.match.date)}`
       : `${t('bills_due_on')} ${dueDay} ${getMonthLabel(month)}${b.account ? ' · ' + esc(b.account) : ''}${b.amountVaries ? ' · ' + t('bills_varies') : ''}`;
     return `<div class="bill-row${paid ? ' is-paid' : ''}${paused ? ' is-paused' : ''}">
       <div class="bill-tick${paid ? ' on' : late ? ' late' : ''}">${paid ? '✓' : late ? '!' : ''}</div>
@@ -10275,9 +10319,9 @@ function renderBills() {
       </div>
       <div class="bill-amt">${fmtWithCur(amt, cur)}</div>
       <div class="bill-actions">
-        ${!paid && !paused ? `<button class="icon-btn" onclick="logBillPayment('${b.id}')" title="${esc(t('bills_log'))}">➕</button>` : ''}
-        <button class="icon-btn edit" onclick="openBillModal('${b.id}')" title="Edit bill">${lineIcon('edit', 16)}</button>
-        <button class="icon-btn del"  onclick="deleteBill('${b.id}')"    title="Delete bill">${lineIcon('trash', 16)}</button>
+        ${!paid && !paused ? `<button type="button" class="btn btn-ghost btn-sm bill-log" onclick="logBillPayment('${b.id}')" aria-label="${esc(t('bills_log'))}: ${esc(b.name)}">${lineIcon('plus', 14)}<span>${esc(t('bills_log'))}</span></button>` : ''}
+        <button class="icon-btn edit" onclick="openBillModal('${b.id}')" title="Edit bill" aria-label="Edit ${esc(b.name)}">${lineIcon('edit', 16)}</button>
+        <button class="icon-btn del"  onclick="deleteBill('${b.id}')"    title="Delete bill" aria-label="Delete ${esc(b.name)}">${lineIcon('trash', 16)}</button>
       </div>
     </div>`;
   }).join('');
@@ -10306,7 +10350,7 @@ function renderBills() {
       <div style="background:var(--surface);border-radius:99px;height:8px;overflow:hidden;margin-bottom:3px;">
         <div style="background:var(--jade);width:${Math.min(pct,100).toFixed(1)}%;height:100%;border-radius:99px;transition:width .4s;"></div>
       </div>
-      <div style="font-size:10px;color:var(--muted);font-weight:700;">${d.nPaid} ${t('bills_of')} ${d.n} ${t('bills_count_paid')}</div>
+      <div style="font-size:10px;color:var(--muted);font-weight:700;">${d.nPaid} ${t('bills_of')} ${d.n} ${d.n === 1 ? t('bills_count_paid_one') : t('bills_count_paid')}</div>
     </div>`;
   }).join('') + `
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px;">
@@ -10464,10 +10508,48 @@ function logBillPayment(id) {
 }
 
 /* ── GOALS VIEW ── */
+// What a goal needs each month to land on its date, set against the monthly
+// amount planned for it. Months are whole calendar months to the target month,
+// at least one: the same count as the "~N mo left" label beside it. Without a
+// date, a monthly plan says when the goal will be reached. Nothing for a goal
+// already reached, or one whose date has passed (its label says overdue).
+function goalPace(g, today) {
+  const remaining = Math.round(((+g.target || 0) - (+g.current || 0)) * 100) / 100;
+  if (!(remaining > 0)) return null;
+  const plan = +g.monthly > 0 ? Math.round(+g.monthly * 100) / 100 : 0;
+  const y0 = +today.slice(0, 4), m0 = +today.slice(5, 7);
+  if (g.date) {
+    const diff = (+g.date.slice(0, 4) - y0) * 12 + (+g.date.slice(5, 7) - m0);
+    if (diff < 0) return null;
+    const months = Math.max(1, diff);
+    const needed = Math.ceil(remaining / months * 100) / 100;
+    return { kind: 'date', months, needed, plan, remaining, month: g.date.slice(0, 7),
+             status: plan ? (plan >= needed ? 'ontrack' : 'behind') : '', gap: plan && plan < needed ? Math.round((needed - plan) * 100) / 100 : 0 };
+  }
+  if (!plan) return null;
+  const months = Math.ceil(remaining / plan);
+  const mi = (y0 * 12 + (m0 - 1)) + months;
+  return { kind: 'plan', months, plan, remaining, month: `${Math.floor(mi / 12)}-${String(mi % 12 + 1).padStart(2, '0')}` };
+}
+function goalPaceHTML(g) {
+  const p = goalPace(g, localDateStr());
+  if (!p) return '';
+  const cur = g.currency || state.currency, fill = (k, o) => t(k).replace(/\{(\w+)\}/g, (_, n) => o[n]);
+  const mo = getMonthLabel(p.month);
+  if (p.kind === 'plan') return `<div class="goal-pace">${esc(fill('goal_pace_eta', { plan: fmtWithCur(p.plan, cur), month: mo }))}</div>`;
+  const chip = p.status ? `<span class="goal-pace-chip ${p.status}">${t(p.status === 'ontrack' ? 'goal_on_track' : 'goal_behind')}</span>` : '';
+  const bits = [fill('goal_pace_need', { need: fmtWithCur(p.needed, cur), month: mo })];
+  if (p.plan) bits.push(fill('goal_pace_plan', { plan: fmtWithCur(p.plan, cur) }));
+  if (p.gap) bits.push(fill('goal_pace_short', { gap: fmtWithCur(p.gap, cur) }));
+  return `<div class="goal-pace">${chip}<span>${esc(bits.join(' · '))}</span></div>`;
+}
+
 function renderGoals() {
   if (!state.goals.length) {
-    document.getElementById('goals-list').innerHTML    = `<div class="empty"><div class="icon">🎯</div><p>${t('empty_no_goals')}</p></div>`;
-    document.getElementById('goals-summary').innerHTML = `<div class="empty"><div class="icon">📈</div><p>${t('empty_no_goals_summary')}</p></div>`;
+    document.getElementById('goals-list').innerHTML    = `<div class="empty"><div class="icon">🎯</div><span class="empty-ico" aria-hidden="true">${lineIcon('goals', 22)}</span><p>${t('empty_no_goals')}</p>
+      <p class="empty-hint">${t('empty_no_goals_hint')}</p>
+      <button type="button" class="btn btn-primary btn-sm empty-cta" onclick="openGoalModal()">${lineIcon('plus', 14)}${esc(t('empty_goal_cta'))}</button></div>`;
+    document.getElementById('goals-summary').innerHTML = `<div class="empty empty-sm"><p>${t('empty_no_goals_summary')}</p></div>`;
     return;
   }
 
@@ -10518,6 +10600,7 @@ function renderGoals() {
         </div>
       </div>
       <div class="goal-track"><div class="goal-fill" style="width:${pct.toFixed(1)}%;background:linear-gradient(90deg,${color},${color}bb);"></div></div>
+      ${achieved ? '' : goalPaceHTML(g)}
       <div class="goal-footer">
         <span>${pct.toFixed(0)}% · ${achieved ? t('goal_done') : fmtWithCur(remaining, g.currency)+' '+t('goal_to_go')}</span>
         <div style="display:flex;align-items:center;gap:8px;">
@@ -12251,8 +12334,9 @@ function toggleBalanceMask() {
 function setMaskBtnIcon() {
   const btn = document.getElementById('mask-toggle-btn');
   if (!btn) return;
-  btn.textContent = state.balancesMasked ? '🙈' : '👁️';
+  btn.innerHTML = lineIcon(state.balancesMasked ? 'eyeoff' : 'eye', 16);
   btn.title = state.balancesMasked ? 'Show balances' : 'Hide balances';
+  btn.setAttribute('aria-label', btn.title);
 }
 
 function renderAccounts() {
@@ -13377,6 +13461,8 @@ function lineIcon(name, size = 19) {
   ai: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
+  eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  eyeoff: '<path d="M10.6 5.1A10.6 10.6 0 0 1 12 5c6.4 0 10 7 10 7a17.7 17.7 0 0 1-2.4 3.3M6.6 6.6C3.9 8.3 2 12 2 12s3.6 7 10 7a9.8 9.8 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2M3 3l18 18"/>',
   wall: '<rect x="2" y="3" width="20" height="14" rx="1"/><path d="M8 21h8M12 17v4M6 13h3l1.5-4 2 6 1.5-2H18"/>',
   notes: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h5"/>',
   again: '<path d="M20 12a8 8 0 1 1-2.3-5.7L20 8.6"/><path d="M20 3.5v5.1h-5.1"/>',
@@ -14095,9 +14181,9 @@ function _renderProfileView() {
     if (editIncome) editIncome.value = state.monthlyIncomeTarget || '';
   }
 
-  set('prof-stat-txn',   state.transactions.length);
+  set('prof-stat-txn',   countEvents(state.transactions));
   set('prof-stat-acc',   state.accounts.length);
-  set('prof-stat-goals', state.goals.filter(g => g.status !== 'achieved').length);
+  set('prof-stat-goals', state.goals.filter(g => !(g.current >= g.target)).length);
 }
 
 async function saveProfile() {

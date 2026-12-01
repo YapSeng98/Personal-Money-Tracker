@@ -20,6 +20,8 @@
  *   • Next 14 days, on hand-made cases: an unpaid bill soon, a late one, one
  *     already paid, next month's within reach, notes with a date, repeating
  *     transactions, and what each one takes out.
+ *   • Goal pace: what a goal needs each month to land on its date, against
+ *     what is planned, on hand-made cases and random goals.
  */
 'use strict';
 const fs = require('fs');
@@ -43,9 +45,9 @@ function extract(name) {
   throw new Error(`could not find ${name} in index.html`);
 }
 const RULES = HTML.slice(HTML.indexOf('/* ═══════════════ PFMT SHARED MONEY RULES — v1 — BEGIN'), HTML.indexOf('/* ═══════════════ PFMT SHARED MONEY RULES — v1 — END'));
-const NAMES = ['CUR_SYM', 'nextMonthKey', 'monthsEndingAt', 'shortMoney', 'budgetPace', 'proMovers', 'upcomingItems', 'upcomingDue', 'spendVsLastMonth'];
+const NAMES = ['CUR_SYM', 'nextMonthKey', 'monthsEndingAt', 'shortMoney', 'budgetPace', 'proMovers', 'upcomingItems', 'upcomingDue', 'spendVsLastMonth', 'goalPace'];
 const API = new Function(RULES + NAMES.map(extract).join('\n') + `; return {${NAMES.join(',')}, pfmtDaysInMonth, pfmtPrevMonth};`)();
-const { budgetPace, proMovers, upcomingItems, upcomingDue, monthsEndingAt, shortMoney, spendVsLastMonth, pfmtDaysInMonth, pfmtPrevMonth } = API;
+const { budgetPace, proMovers, upcomingItems, upcomingDue, monthsEndingAt, shortMoney, spendVsLastMonth, goalPace, pfmtDaysInMonth, pfmtPrevMonth } = API;
 
 let seed = Number(process.env.SEED) || 20261129;
 const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
@@ -149,11 +151,11 @@ for (let run = 0; run < 30; run++) {
     { id: 'r4', type: 'expense', amount: 500, description: 'Savings move', category: 'Transfer', currency: 'SGD', date: '2026-10-01', isRecurring: true, nextRunDate: '2026-11-26', transferGroup: 'g', account: 'A' },
   ];
   const notes = [
-    { id: 'n1', body: 'Pay Mei for concert', amount: 85, currency: 'SGD', dueDate: '2026-11-27', kind: 'expense' },
-    { id: 'n2', body: 'Collect deposit', amount: 300, currency: 'SGD', dueDate: '2026-12-01', kind: 'income' },
-    { id: 'n3', body: 'Done already', amount: 10, dueDate: '2026-11-26', kind: 'expense', doneAt: '2026-11-24T10:00:00Z' },
-    { id: 'n4', body: 'Later', amount: 10, dueDate: '2026-12-31', kind: 'expense' },
-    { id: 'n5', body: 'No date', amount: 10, kind: 'expense' },
+    { id: 'n1', text: 'Pay Mei for concert', amount: 85, currency: 'SGD', dueDate: '2026-11-27', kind: 'expense' },
+    { id: 'n2', text: 'Collect deposit', amount: 300, currency: 'SGD', dueDate: '2026-12-01', kind: 'income' },
+    { id: 'n3', text: 'Done already', amount: 10, dueDate: '2026-11-26', kind: 'expense', doneAt: '2026-11-24T10:00:00Z' },
+    { id: 'n4', text: 'Later', amount: 10, dueDate: '2026-12-31', kind: 'expense' },
+    { id: 'n5', text: 'No date', amount: 10, kind: 'expense' },
   ];
   const up = upcomingItems(bills, txns, notes, today, 'SGD', 14);
   const names = up.map(i => i.name);
@@ -190,6 +192,44 @@ for (let run = 0; run < 40; run++) {
      'insights: spent so far against the month before, counted to the same day', `run ${run}: ${JSON.stringify(got)} vs now ${now} prev ${prev} pct ${pct}`);
 }
 ok(spendVsLastMonth([], 'SGD', '2026-12', '2026-11-29', 'SGD') === null, 'insights: a month not started has nothing to compare');
+
+// ── Goal pace ──
+{
+  const G = o => Object.assign({ target: 20000, current: 13001.61, monthly: 500, date: '2027-12-31' }, o);
+  const a = goalPace(G(), '2026-12-01');
+  ok(a && a.kind === 'date' && a.months === 12 && a.needed === 583.2 && a.status === 'behind' && a.gap === 83.2 && a.month === '2027-12',
+     'goals: S$6,998.39 to go in 12 months needs S$583.20 a month, S$83.20 more than the S$500 planned', JSON.stringify(a));
+  const b = goalPace(G({ monthly: 600 }), '2026-12-01');
+  ok(b.status === 'ontrack' && b.gap === 0, 'goals: planning more than is needed is on track', JSON.stringify(b));
+  const c = goalPace(G({ monthly: 0 }), '2026-12-01');
+  ok(c.status === '' && c.gap === 0 && c.plan === 0 && c.needed === 583.2, 'goals: with no plan it only says what is needed', JSON.stringify(c));
+  const d = goalPace(G({ date: '2026-12-31' }), '2026-12-15');
+  ok(d.months === 1 && d.needed === 6998.39, 'goals: due this month, the whole remainder is needed now', JSON.stringify(d));
+  ok(goalPace(G({ date: '2026-10-31' }), '2026-12-01') === null, 'goals: a date already passed says nothing (the card says overdue)');
+  ok(goalPace(G({ current: 20000 }), '2026-12-01') === null && goalPace(G({ current: 25000 }), '2026-12-01') === null, 'goals: a goal reached says nothing');
+  const e = goalPace(G({ date: '' }), '2026-12-01');
+  ok(e && e.kind === 'plan' && e.months === 14 && e.month === '2028-02', 'goals: without a date, S$500 a month reaches S$6,998.39 in 14 months, February 2028', JSON.stringify(e));
+  ok(goalPace(G({ date: '', monthly: 0 }), '2026-12-01') === null, 'goals: no date and no plan says nothing');
+  const f = goalPace(G({ date: '', monthly: 500, current: 19500 }), '2026-11-30');
+  ok(f.months === 1 && f.month === '2026-12', 'goals: one more month from the end of November is December', JSON.stringify(f));
+  for (let run = 0; run < 300; run++) {
+    const target = r2(100 + rnd() * 50000), current = r2(rnd() * target * 1.2), monthly = rnd() < 0.3 ? 0 : r2(rnd() * 2000);
+    const today = `2026-${String(1 + Math.floor(rnd() * 12)).padStart(2, '0')}-${String(1 + Math.floor(rnd() * 28)).padStart(2, '0')}`;
+    const ahead = Math.floor(rnd() * 40) - 4, mi = 2026 * 12 + (+today.slice(5, 7) - 1) + ahead;
+    const date = rnd() < 0.2 ? '' : `${Math.floor(mi / 12)}-${String(mi % 12 + 1).padStart(2, '0')}-15`;
+    const g = { target, current, monthly, date }, p = goalPace(g, today), left = r2(target - current);
+    if (!(left > 0) || (date && ahead < 0) || (!date && !monthly)) { ok(p === null, 'goals: nothing to say when reached, overdue, or with neither date nor plan', `run ${run}: ${JSON.stringify(g)} ${today} → ${JSON.stringify(p)}`); continue; }
+    if (date) {
+      const months = Math.max(1, ahead);
+      ok(p.months === months && p.needed * months >= left - 1e-9 && (p.needed - 0.01) * months < left + 1e-9
+         && p.status === (monthly ? (monthly >= p.needed ? 'ontrack' : 'behind') : '') && p.gap === (monthly && monthly < p.needed ? r2(p.needed - monthly) : 0),
+         'goals: the monthly figure is the least, to the cent, that reaches the target by its month', `run ${run}: ${JSON.stringify(g)} ${today} → ${JSON.stringify(p)}`);
+    } else {
+      ok(p.months === Math.ceil(left / monthly) && p.months * monthly >= left - 1e-9 && (p.months - 1) * monthly < left,
+         'goals: at the planned amount, the month the target is reached', `run ${run}: ${JSON.stringify(g)} ${today} → ${JSON.stringify(p)}`);
+    }
+  }
+}
 
 // ── Helpers ──
 ok(JSON.stringify(monthsEndingAt('2026-02', 4)) === JSON.stringify(['2025-11', '2025-12', '2026-01', '2026-02']), 'months ending at a month, across a year');
