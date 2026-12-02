@@ -30,7 +30,8 @@
         renderAll();
       }
       state.balancesMasked = false; showView(P.get('page') || 'dashboard');
-      // &open=wall|year|budget: a window on top of the page, for screenshots
+      // &open=wall|year|budget|txn|cmdk|keys|stmt|import|datacheck|sheet|goal|bill|account|set-<group>:
+      // a window (or a Settings tab) on top of the page, for screenshots
       const open = P.get('open');
       if (open === 'wall') openWall(); else if (open === 'year') openYearReview(); else if (open === 'budget') { openBudgetModal(); setSelectVal('budget-cat', 'Food & Drink'); renderBudgetSuggestions(); }
       else if (open === 'pin' || open === 'login') { document.getElementById('login-overlay').style.display = 'flex'; showAuthPanel(open === 'pin' ? 'pinlock' : 'login'); }
@@ -41,6 +42,14 @@
         if (open === 'scrollup') setTimeout(() => { main.scrollTop = 520; }, 500);
       }
       else if (open === 'txn') openTxnModal();
+      else if (open && open.startsWith('set-')) setSettingsGroup(open.slice(4));
+      else if (open === 'stmt') openStatement(M1);
+      else if (open === 'datacheck') openDataCheck();
+      else if (open === 'import') openImport();
+      else if (open === 'sheet') openTxnSheet(state.transactions.find(t => t.date.slice(0, 7) === M1 && !t.transferGroup).id);
+      else if (open === 'goal') openGoalModal();
+      else if (open === 'bill') openBillModal();
+      else if (open === 'account') openAccountModal();
       else if (open === 'cmdk') { openCmdK(); const box = document.getElementById('cmdk-input'); box.value = 'grab'; renderCmdK(); }
       else if (open === 'keys') openShortcuts();
       else if (open === 'returns') {
