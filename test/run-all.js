@@ -24,6 +24,7 @@ const SUITES = [
   'insights.test.js',            // running high, budgets from history, year in review
   'returns-and-repeats.test.js', // investment returns (Modified Dietz), monthly repeat suggestions
   'pro.test.js',                 // Pro overview: budget pace, movers, next 14 days
+  'form-sums.test.js',           // sums, exchange rates and "After this" in the form
   'pfmt-notify.test.mjs',        // the alerts Edge Function, under a stubbed Deno
   'pfmt-telegram.test.mjs'       // quick add from Telegram: reading a message, the webhook, undo, setup
 ];

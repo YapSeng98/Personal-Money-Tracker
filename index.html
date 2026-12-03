@@ -852,6 +852,25 @@ select.form-input{-webkit-appearance:none;appearance:none;min-width:0;max-width:
 .amount-input-wrap{position:relative;}
 .amount-prefix{position:absolute;left:14px;top:50%;transform:translateY(-50%);font-family:var(--fm);font-weight:700;color:var(--muted);font-size:14px;}
 .amount-input-wrap .form-input{padding-left:calc(20px + var(--pre-n, 1) * .68em);font-family:var(--fm);font-size:16px;font-weight:700;}
+.calc-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 10px;margin-top:6px;min-height:32px;}
+.calc-keys{display:flex;gap:4px;}
+.calc-key{width:36px;height:32px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--ink2);font-family:var(--ff);font-size:16px;font-weight:600;line-height:1;cursor:pointer;}
+.calc-key:hover{border-color:var(--indigo);color:var(--ink);}
+.calc-out{margin-left:auto;font-size:12px;color:var(--muted);text-align:right;}
+.calc-out.sum{font-size:16px;font-weight:700;color:var(--indigo-t);font-variant-numeric:tabular-nums;}
+.calc-out.bad{font-weight:600;color:var(--coral-t);}
+.xr{font-size:12px;line-height:1.5;color:var(--muted);margin-top:6px;}
+.xr b{font-weight:600;color:var(--ink);}
+.xr .far{color:var(--amber-t);font-weight:600;}
+.xr-use{margin-top:4px;}
+.txn-after{display:grid;gap:6px;margin:0 0 14px;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface);font-size:13px;}
+.txn-after[hidden]{display:none;}
+.ta-h{font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);}
+.ta-row{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 12px;color:var(--ink2);}
+.ta-row>span{min-width:0;overflow-wrap:anywhere;}
+.ta-v{margin-left:auto;text-align:right;font-variant-numeric:tabular-nums;color:var(--muted);}
+.ta-v b{font-weight:600;color:var(--ink);} .ta-v.near b{color:var(--amber-t);} .ta-v.over b{color:var(--coral-t);}
+@media(max-width:600px){ .calc-key{width:40px;height:36px;} .calc-out.tip{display:none;} }
 /* Amounts are typed, not stepped: no spinner arrows. */
 input[type="number"].form-input{-moz-appearance:textfield;appearance:textfield;}
 input[type="number"].form-input::-webkit-outer-spin-button,input[type="number"].form-input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0;}
@@ -3149,7 +3168,19 @@ html[data-skin="ai"][data-theme="light"] .l-blob{opacity:.5;}
       <label class="form-label" id="txn-amount-label">Amount</label>
       <div class="amount-input-wrap">
         <span class="amount-prefix">$</span>
-        <input class="form-input" type="number" id="txn-amount" placeholder="0.00" step="0.01" min="0">
+        <input class="form-input" type="text" inputmode="decimal" autocomplete="off" maxlength="60" id="txn-amount" placeholder="0.00" aria-describedby="txn-calc-out">
+      </div>
+      <!-- A phone's number pad has no + − × ÷. With a keyboard they are typed,
+           so these stay out of the Tab order. -->
+      <div class="calc-bar">
+        <div class="calc-keys" role="group" aria-label="Sums">
+          <button type="button" class="calc-key" tabindex="-1" data-op="+" aria-label="Plus">+</button>
+          <button type="button" class="calc-key" tabindex="-1" data-op="−" aria-label="Minus">−</button>
+          <button type="button" class="calc-key" tabindex="-1" data-op="×" aria-label="Times">×</button>
+          <button type="button" class="calc-key" tabindex="-1" data-op="÷" aria-label="Divided by">÷</button>
+          <button type="button" class="calc-key" tabindex="-1" data-op="%" aria-label="Percent">%</button>
+        </div>
+        <div class="calc-out" id="txn-calc-out" aria-live="polite"></div>
       </div>
     </div>
     <!-- Transfer-only: destination account + the amount that actually lands there.
@@ -3163,9 +3194,9 @@ html[data-skin="ai"][data-theme="light"] .l-blob{opacity:.5;}
         <label class="form-label" id="txn-recv-label">Amount Received</label>
         <div class="amount-input-wrap">
           <span class="amount-prefix">$</span>
-          <input class="form-input" type="number" id="txn-amount-recv" placeholder="0.00" step="0.01" min="0">
+          <input class="form-input" type="text" inputmode="decimal" autocomplete="off" maxlength="60" id="txn-amount-recv" placeholder="0.00" aria-describedby="txn-xr">
         </div>
-        <div style="font-size:11px;color:var(--sky-t);margin-top:4px;">Different currencies — enter the amount that actually arrived. No exchange rate is guessed.</div>
+        <div class="xr" id="txn-xr"></div>
       </div>
     </div>
     <!-- Asset-only: where the money came from. Optional, because you may be
@@ -3231,6 +3262,7 @@ html[data-skin="ai"][data-theme="light"] .l-blob{opacity:.5;}
     </div>
     <input type="hidden" id="txn-settles" value="">
     <div class="settle-note" id="txn-settle-note" hidden></div>
+    <div class="txn-after" id="txn-after" hidden></div>
     <details class="more-opts" id="txn-more">
       <summary><span>More options</span><span class="more-opts-sub" id="txn-more-sub">note, repeat, who owes you, receipt</span></summary>
     <div class="form-group">
@@ -3754,6 +3786,12 @@ const TRANSLATIONS = {
     goal_to_go:'to go', goal_done:'🎉 Done!', goal_of:'of', goal_mo_left:'mo left',
     goal_pace_need:'{need}/mo needed by {month}', goal_pace_plan:'{plan}/mo planned', goal_pace_short:'{gap} short',
     goal_pace_eta:'At {plan}/mo, reached by {month}', goal_on_track:'On track', goal_behind:'Behind',
+    calc_tip:'You can type a sum: 12.50+8', calc_bad:'Check this sum',
+    xr_enter:'Different currencies. Enter the amount that actually arrived.', xr_use:'Use the market rate: {amt}',
+    xr_est:'Estimated at {rate} ({when}). Change it to what your bank shows.',
+    xr_got:'You got {rate}.', xr_more:'{diff} more than the market rate ({when}).', xr_less:'{diff} less than the market rate ({when}).', xr_same:'The same as the market rate ({when}).',
+    xr_far:'The market rate is {rate} ({when}), a long way off. Check both amounts.', xr_own:'your own rate',
+    after_title:'After this', after_budget:'{cat} budget', after_left:'{left} left of {limit}', after_over:'{over} over {limit}',
     stat_total_income:'Total Income', stat_total_expenses:'Total Expenses',
     stat_largest_expense:'Largest Expense', stat_savings_rate:'Savings Rate', stat_all_time:'All time',
     panel_cat_breakdown:'Category Breakdown', ai_title_analytics:'Spend Analysis Report',
@@ -3904,6 +3942,12 @@ const TRANSLATIONS = {
     goal_to_go:'还需', goal_done:'🎉 完成！', goal_of:'/', goal_mo_left:'个月剩余',
     goal_pace_need:'{month} 前每月需 {need}', goal_pace_plan:'计划每月 {plan}', goal_pace_short:'每月差 {gap}',
     goal_pace_eta:'按每月 {plan}，预计 {month} 达成', goal_on_track:'进度正常', goal_behind:'落后',
+    calc_tip:'可直接输入算式：12.50+8', calc_bad:'请检查算式',
+    xr_enter:'货币不同，请输入实际到账的金额。', xr_use:'按市场汇率填入：{amt}',
+    xr_est:'按 {rate} 估算（{when}）。请改为银行显示的金额。',
+    xr_got:'实际汇率 {rate}。', xr_more:'比市场汇率多 {diff}（{when}）。', xr_less:'比市场汇率少 {diff}（{when}）。', xr_same:'与市场汇率相同（{when}）。',
+    xr_far:'市场汇率为 {rate}（{when}），相差很大，请检查两个金额。', xr_own:'你设定的汇率',
+    after_title:'保存后', after_budget:'{cat}预算', after_left:'剩余 {left}，共 {limit}', after_over:'超出 {over}，共 {limit}',
     stat_total_income:'总收入', stat_total_expenses:'总支出',
     stat_largest_expense:'最大支出', stat_savings_rate:'储蓄率', stat_all_time:'历史总计',
     panel_cat_breakdown:'类别分析', ai_title_analytics:'支出分析报告',
@@ -4759,8 +4803,8 @@ function updateCurrencyRow() {
   const cur = document.getElementById('txn-currency').value || state.currency;
   const grp = document.getElementById('txn-currency-group');
   if (grp) grp.style.display = acc ? 'none' : '';
-  const pre = document.querySelector('#txn-modal .amount-input-wrap .amount-prefix');
-  if (pre) pre.textContent = (CUR_SYM[cur] || cur + ' ').trim();
+  refreshAmountPrefixes();
+  refreshTxnCalc();
 }
 // "More options" opens by itself when the row being edited uses any of them.
 function updateMoreOptions(open) {
@@ -4830,6 +4874,8 @@ function updateTransferUI() {
   document.getElementById('txn-recv-group').style.display = differs ? 'block' : 'none';
   document.getElementById('txn-recv-label').textContent   = `Amount Received (${toCur})`;
   document.getElementById('txn-amount-label').textContent = differs ? `Amount Sent (${fromCur})` : 'Amount Sent';
+  refreshAmountPrefixes();
+  refreshTxnCalc();
 }
 
 // The currency a transfer arrives in: the destination account's, or for an
@@ -4880,6 +4926,196 @@ function setSelectVal(id, val, missingLabel) {
 }
 const goneAccountLabel = name => name ? `${name} (no longer an account)` : '— No account —';
 const goneCategoryLabel = cat => cat ? `${catIcon(cat)} ${cat}` : '—';
+
+// ═══════════════════════════════════════════════
+// SUMS IN THE TRANSACTION FORM
+// ═══════════════════════════════════════════════
+// Three things the form works out while you fill it in: a sum typed into an
+// amount box, the exchange rate a transfer between currencies really got, and
+// what the account and the budget will read once it is saved.
+
+// Reads an amount: "12.50", "1,234.50", or a sum with + − × ÷, brackets and %.
+// A percentage added or taken off is of the total so far, so "50+10%+9%" is a
+// bill with 10% service and 9% GST on top: 59.95. A sum comes out to the cent;
+// a plain number stays exactly as typed. value is NaN when it can't be read.
+function calcAmount(text) {
+  const src = String(text == null ? '' : text).replace(/\s+/g, '').replace(/[−–]/g, '-').replace(/[×xX]/g, '*').replace(/÷/g, '/').replace(/[-+*/]+$/, '');
+  const bad = { value: NaN, sum: false };
+  if (!src || src.length > 200) return bad;
+  let i = 0, ok = true;
+  const factor = () => {
+    let v = 0;
+    if (src[i] === '(') {
+      i++; v = expr();
+      if (src[i] === ')') i++; else ok = false;
+    } else {
+      // "1,234.50" groups thousands; "12,50" is a decimal comma; "1,23,4" is neither.
+      const m = /^(?:\d{1,3}(?:,\d{3})+(?![\d,])(?:\.\d*)?|\d+,\d{1,2}(?![\d,.])|\d+(?:\.\d*)?|\.\d+)/.exec(src.slice(i));
+      if (!m) { ok = false; return { v: 0, pct: false }; }
+      i += m[0].length;
+      v = parseFloat(/^\d+,\d{1,2}$/.test(m[0]) ? m[0].replace(',', '.') : m[0].replace(/,/g, ''));
+    }
+    const pct = src[i] === '%';
+    if (pct) i++;
+    return { v, pct };
+  };
+  const term = () => {
+    const a = factor();
+    let v = a.pct ? a.v / 100 : a.v, lone = a.pct;
+    while (ok && (src[i] === '*' || src[i] === '/')) {
+      const times = src[i++] === '*', b = factor(), n = b.pct ? b.v / 100 : b.v;
+      v = times ? v * n : v / n;
+      lone = false;
+    }
+    return { v, lone, pct: a.v };
+  };
+  function expr() {
+    const neg = src[i] === '-';
+    if (neg || src[i] === '+') i++;
+    let v = (neg ? -1 : 1) * term().v;
+    while (ok && (src[i] === '+' || src[i] === '-')) {
+      const sign = src[i++] === '+' ? 1 : -1, b = term();
+      v = b.lone ? v * (1 + sign * b.pct / 100) : v + sign * b.v;
+    }
+    return v;
+  }
+  const v = expr();
+  if (!ok || i !== src.length || !Number.isFinite(v)) return bad;
+  const sum = /[-+*/%()]/.test(src);
+  return { value: sum ? Math.round(+(v * 100).toFixed(6)) / 100 : v, sum };
+}
+const amountIn = id => calcAmount(document.getElementById(id).value).value;
+
+// What a transfer between currencies got. market is how many of the currency
+// received one of the currency sent buys, or null when there is no rate.
+function transferRate(sent, recv, market) {
+  const estimate = market > 0 && sent > 0 ? Math.round(+(sent * market * 100).toFixed(6)) / 100 : null;
+  const got = sent > 0 && recv > 0 ? recv / sent : null;
+  const diff = got !== null && estimate > 0 ? Math.round((recv - estimate) * 100) / 100 : null;
+  return { estimate, got, diff, far: diff !== null && Math.abs(diff) / estimate > 0.15 };
+}
+// The market rate for a transfer on a date: the rates the Accounts total uses,
+// and only within a week of when they were fetched. Last year's transfer is
+// not measured against this week's rate.
+function marketRateFor(from, to, date) {
+  const a = fxRate(from), b = fxRate(to), fx = state.fx || {};
+  if (from === to || !a || !b) return null;
+  const own = (fx.manual || {})[from] > 0 || (fx.manual || {})[to] > 0;
+  const day = own ? localDateStr() : fx.fetchedOn;
+  if (!day || !date || Math.abs(pfmtDaysUntil(date, day)) > 7) return null;
+  return { rate: b / a, own, date: fx.date || day };
+}
+// Said the way round that reads above one: "1 SGD = 3.1827 MYR" both ways.
+const rateText = (rate, from, to) => rate >= 1 ? `1 ${from} = ${rate.toFixed(4)} ${to}` : `1 ${to} = ${(1 / rate).toFixed(4)} ${from}`;
+
+// Every account and budget the form would change, before and after, by the
+// same rules the pages use: the rows as they will be once saved are put through
+// the account balance and the budget maths.
+function txnAfter(d) {
+  const home = state.currency, curOf = x => x.currency || home;
+  const old = d.editId !== '' ? state.transactions.find(x => x.id == d.editId) : null;
+  const was = !old ? [] : old.transferGroup ? state.transactions.filter(x => x.transferGroup === old.transferGroup) : [old];
+  const row = (type, amount, account, currency) => ({ type, amount, account, currency, category: d.cat, date: d.date, transferGroup: d.type === 'transfer' || d.fund ? 'draft' : undefined });
+  const now = d.type === 'transfer' ? [row('expense', d.amt, d.account, d.currency), row('income', d.recv, d.to, d.toCur)].filter(x => x.account && x.amount > 0)
+    : d.type === 'asset' && d.fund ? [row('expense', d.amt, d.fund, d.currency), row('asset', d.amt, d.account, d.currency)]
+    : [row(d.type, d.amt, d.account, d.currency)];
+  const next = state.transactions.filter(x => !was.includes(x)).concat(now);
+  const balance = (a, txns) => Math.round(txns.filter(x => x.account === a.name && curOf(x) === curOf(a)).reduce((sum, x) => sum + txnBalanceEffect(x), +a.balance || 0) * 100) / 100;
+  const accounts = [...new Set(now.concat(was).map(x => x.account))].map(name => state.accounts.find(a => a.name === name)).filter(Boolean)
+    .map(a => ({ name: a.name, cur: curOf(a), before: balance(a, state.transactions), after: balance(a, next) })).filter(a => a.before !== a.after);
+  let budget = null;
+  const b = (d.type === 'expense' || d.type === 'payback') && state.budgets.find(x => x.category === d.cat && curOf(x) === d.currency);
+  if (b && d.date) {
+    const month = d.date.slice(0, 7), limit = pfmtBudgetLimit(b, next, month, home), spent = pfmtBudgetSpent(next, b.category, b.currency, month, home);
+    if (limit > 0) budget = { cat: b.category, cur: d.currency, month, limit, left: Math.round((limit - spent) * 100) / 100, level: spent > limit ? 'over' : spent >= pfmtAlertAt(b) ? 'near' : '' };
+  }
+  return { accounts, budget };
+}
+
+// The amount received stays an estimate until it is typed over: it follows the
+// amount sent, the accounts and the date while it is one.
+let _recvEst = '', _xrAsked = false;
+const calcFill = (key, o) => t(key).replace(/\{(\w+)\}/g, (_, n) => o[n]);
+function refreshTxnCalc() {
+  const modal = document.getElementById('txn-modal');
+  if (!modal || !modal.classList.contains('open')) return;
+  const el = id => document.getElementById(id), val = id => el(id).value;
+  const cur = val('txn-currency') || state.currency, type = state.currentType, date = val('txn-date');
+  const sent = calcAmount(val('txn-amount'));
+
+  const out = el('txn-calc-out'), typing = document.activeElement === el('txn-amount');
+  const unread = val('txn-amount').trim() !== '' && !Number.isFinite(sent.value) && !typing;
+  const say = sent.sum ? '= ' + fmtSigned(sent.value, cur) : unread ? t('calc_bad') : val('txn-amount').trim() ? '' : t('calc_tip');
+  out.className = 'calc-out' + (sent.sum ? ' sum' : unread ? ' bad' : ' tip');
+  if (out.textContent !== say) out.textContent = say;
+
+  const to = val('txn-to-account'), asks = type === 'transfer' && transferAsksReceived(to, cur), toCur = type === 'transfer' ? transferToCur(to, cur) : cur;
+  if (asks) {
+    if (!_xrAsked) { _xrAsked = true; refreshFxRates().then(refreshTxnCalc); }
+    const m = marketRateFor(cur, toCur, date), when = m && (m.own ? t('xr_own') : fmtDate(m.date)), est = transferRate(sent.value, 0, m && m.rate).estimate;
+    const recvBox = el('txn-amount-recv');
+    if (_recvEst && recvBox.value === _recvEst) { _recvEst = est ? est.toFixed(2) : ''; recvBox.value = _recvEst; } else _recvEst = '';
+    const recv = calcAmount(recvBox.value).value, r = transferRate(sent.value, recv, m && m.rate);
+    let html;
+    if (_recvEst) html = esc(calcFill('xr_est', { rate: rateText(m.rate, cur, toCur), when }));
+    else if (r.got !== null) {
+      html = `<b>${esc(calcFill('xr_got', { rate: rateText(r.got, cur, toCur) }))}</b>`;
+      if (r.far) html += ` <span class="far">${esc(calcFill('xr_far', { rate: rateText(m.rate, cur, toCur), when }))}</span>`;
+      else if (r.diff !== null) html += ' ' + esc(calcFill(r.diff > 0 ? 'xr_more' : r.diff < 0 ? 'xr_less' : 'xr_same', { diff: fmtWithCur(r.diff, toCur), when }));
+    } else html = esc(t('xr_enter')) + (est && !recvBox.value.trim() ? `<br><button type="button" class="btn btn-ghost btn-sm xr-use" id="txn-xr-use" onclick="useMarketRate()">${esc(calcFill('xr_use', { amt: fmtWithCur(est, toCur) }))}</button>` : '');
+    if (el('txn-xr').innerHTML !== html) el('txn-xr').innerHTML = html;
+  }
+
+  const box = el('txn-after');
+  const recvAmt = asks ? amountIn('txn-amount-recv') : sent.value;
+  const after = sent.value > 0 ? txnAfter({ type, amt: sent.value, recv: recvAmt, cat: val('txn-cat'), account: val('txn-account'), to, toCur, fund: type === 'asset' ? val('txn-fund-account') : '',
+    currency: cur, date, editId: val('txn-edit-id') }) : { accounts: [], budget: null };
+  // Hidden balances stay hidden here too; a budget's figures are never hidden.
+  const rows = (state.balancesMasked ? [] : after.accounts).map(a => `<div class="ta-row"><span>${esc(a.name)}</span><span class="ta-v">${esc(fmtSigned(a.before, a.cur))} → <b>${esc(fmtSigned(a.after, a.cur))}</b></span></div>`);
+  if (after.budget) {
+    const b = after.budget, limit = fmtWithCur(b.limit, b.cur), money = `<b>${esc(fmtWithCur(Math.abs(b.left), b.cur))}</b>`;
+    rows.push(`<div class="ta-row"><span>${esc(calcFill('after_budget', { cat: b.cat }))}${b.month !== localYM() ? ' · ' + esc(getMonthLabel(b.month)) : ''}</span><span class="ta-v ${b.level}">${calcFill(b.left < 0 ? 'after_over' : 'after_left', { left: money, over: money, limit: esc(limit) })}</span></div>`);
+  }
+  box.hidden = !rows.length;
+  box.innerHTML = rows.length ? `<div class="ta-h">${esc(t('after_title'))}</div>${rows.join('')}` : '';
+}
+function useMarketRate() {
+  const cur = document.getElementById('txn-currency').value, toCur = transferToCur(document.getElementById('txn-to-account').value, cur);
+  const m = marketRateFor(cur, toCur, document.getElementById('txn-date').value), est = transferRate(amountIn('txn-amount'), 0, m && m.rate).estimate;
+  if (!est) return;
+  _recvEst = est.toFixed(2);
+  document.getElementById('txn-amount-recv').value = _recvEst;
+  refreshTxnCalc();
+  document.getElementById('txn-amount-recv').focus();
+}
+// Leaving the box, or Enter, turns the sum into its answer.
+function settleAmount(input) {
+  const raw = input.value.trim(), c = calcAmount(raw);
+  if (Number.isFinite(c.value) && !/^\d*\.?\d*$/.test(raw)) input.value = Math.round(c.value * 100) / 100 === c.value ? c.value.toFixed(2) : String(c.value);
+  refreshTxnCalc();
+}
+(function () {
+  const modal = document.getElementById('txn-modal'), amount = document.getElementById('txn-amount');
+  [amount, document.getElementById('txn-amount-recv')].forEach(input => {
+    // Only what a sum can hold, so a pasted "S$1,234.50" is read as 1,234.50.
+    input.addEventListener('input', () => { const v = input.value.replace(/[^\d.,+\-−–×xX*÷/()%\s]/g, ''); if (v !== input.value) input.value = v; });
+    input.addEventListener('blur', () => settleAmount(input));
+    input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); settleAmount(input); } });
+  });
+  modal.querySelectorAll('.calc-key').forEach(key => {
+    key.addEventListener('mousedown', e => e.preventDefault());   // the box keeps the focus, and the phone its keyboard
+    key.addEventListener('click', () => {
+      const at = document.activeElement === amount ? amount.selectionStart : amount.value.length, end = document.activeElement === amount ? amount.selectionEnd : at;
+      amount.focus();
+      amount.setRangeText(key.dataset.op, at, end, 'end');
+      amount.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+  });
+  modal.addEventListener('input', refreshTxnCalc);
+  modal.addEventListener('change', refreshTxnCalc);
+  // A window opened: by then whatever opened it has filled it in.
+  new MutationObserver(() => { _recvEst = ''; _xrAsked = false; refreshTxnCalc(); }).observe(modal, { attributes: true, attributeFilter: ['class'] });
+})();
 
 // ═══════════════════════════════════════════════
 // DESCRIPTION SUGGESTIONS
@@ -5035,6 +5271,7 @@ function pickDescSuggestion(i, fromKeys) {
   }
   if (has('txn-cat', e.category)) document.getElementById('txn-cat').value = e.category;
   hideDescSuggestions();
+  refreshTxnCalc();
   // A tap is done with the box, so the phone keyboard can go; the arrow keys
   // and Enter stay in it.
   if (!fromKeys) input.blur();
@@ -5532,7 +5769,7 @@ async function updateTransferPair(editId, { amt, recvAmt, desc, cat, from, to, f
 }
 
 async function saveTransaction() {
-  const amt   = parseFloat(document.getElementById('txn-amount').value);
+  const amt   = amountIn('txn-amount');
   const desc  = document.getElementById('txn-desc').value.trim();
   const cat   = document.getElementById('txn-cat').value;
   const acct  = document.getElementById('txn-account').value;
@@ -5575,7 +5812,7 @@ async function saveTransaction() {
     if (toAcct === acct)  { showToast('From and To must be different accounts', 'error'); return; }
     const toCur    = transferToCur(toAcct, currency);
     const differs  = transferAsksReceived(toAcct, currency);
-    const recvRaw  = parseFloat(document.getElementById('txn-amount-recv').value);
+    const recvRaw  = amountIn('txn-amount-recv');
     const recvAmt  = differs ? recvRaw : amt;
     if (differs && (!recvAmt || recvAmt <= 0)) {
       showToast(`Enter the amount received in ${toCur}`, 'error'); return;
@@ -8249,6 +8486,35 @@ document.addEventListener('keydown', e => {
   bar.addEventListener('focusin', () => set(false));
 })();
 
+// Where each amount box takes its currency from: a picker's id, or a function.
+const AMOUNT_CUR_FROM = {
+  'txn-amount': 'txn-currency',
+  'txn-amount-recv': () => transferToCur(document.getElementById('txn-to-account').value, document.getElementById('txn-currency').value),
+  'budget-amount': 'budget-currency', 'budget-spent': 'budget-currency', 'budget-alert': 'budget-currency',
+  'bill-amount': 'bill-currency',
+  'goal-target': 'goal-currency', 'goal-current': 'goal-currency', 'goal-monthly': 'goal-currency',
+  'acc-balance': 'acc-currency',
+  'sp-salary': 'sp-currency'
+};
+function amountCurOf(id) {
+  const from = AMOUNT_CUR_FROM[id];
+  const cur = typeof from === 'function' ? from() : (document.getElementById(from) || {}).value;
+  return cur || state.currency;
+}
+function refreshAmountPrefixes() {
+  Object.keys(AMOUNT_CUR_FROM).forEach(id => {
+    const input = document.getElementById(id), wrap = input && input.closest('.amount-input-wrap');
+    const pre = wrap && wrap.querySelector('.amount-prefix');
+    if (!pre) return;
+    const cur = amountCurOf(id), sym = (CUR_SYM[cur] || cur + ' ').trim();
+    if (pre.textContent !== sym) pre.textContent = sym;
+  });
+}
+// A picker changed by hand, or a window opened with its pickers already set.
+document.addEventListener('change', e => { if (e.target && /currency|account/.test(e.target.id || '')) refreshAmountPrefixes(); });
+document.querySelectorAll('.modal-backdrop').forEach(el => new MutationObserver(() => { if (el.classList.contains('open')) refreshAmountPrefixes(); })
+  .observe(el, { attributes: true, attributeFilter: ['class'] }));
+
 // Amount fields leave room for whatever their prefix says ("$", "S$", "USDT"):
 // the field's left padding follows the prefix's length, so the figure you type
 // never runs under it — whichever code changes the prefix.
@@ -8256,6 +8522,7 @@ function fitAmountPrefix(wrap) {
   const pre = wrap.querySelector('.amount-prefix');
   if (pre) wrap.style.setProperty('--pre-n', Math.max(1, pre.textContent.trim().length));
 }
+refreshAmountPrefixes();
 document.querySelectorAll('.amount-input-wrap').forEach(wrap => {
   fitAmountPrefix(wrap);
   const pre = wrap.querySelector('.amount-prefix');
@@ -9992,6 +10259,7 @@ function buildSalaryPlannerLegend(cur, salaryForPct) {
 }
 
 function renderSalaryPlanner() {
+  refreshAmountPrefixes();
   const cur    = document.getElementById('sp-currency').value;
   const salary = parseFloat(document.getElementById('sp-salary').value) || 0;
   const rows   = [...document.querySelectorAll('.sp-legend-pct-input')];

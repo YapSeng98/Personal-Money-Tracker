@@ -106,6 +106,14 @@
       'txn-again': () => repeatToday((state.transactions.find(t => t.description === 'Kopi and toast') || state.transactions.find(t => t.type === 'expense' && !t.transferGroup)).id),
       'txn-suggest': () => { txnType('expense'); $('#txn-desc').value = 'a'; showDescSuggestions(); },
       'txn-suggest-transfer': () => { txnType('transfer'); showDescSuggestions(); },
+      // The form with its sums, rate and "After this" showing, on long figures.
+      'txn-sum': () => { state.balancesMasked = false; txnType('expense'); $('#txn-amount').value = '1234.56+10%+9%'; setSelectVal('txn-cat', 'Food & Drink'); refreshTxnCalc(); },
+      'txn-rate': () => {
+        state.balancesMasked = false; state.fx = { base: 'SGD', date: '2026-11-13', fetchedOn: localDateStr(), rates: { MYR: 3.1733, USD: 0.77634 } };
+        txnType('transfer'); setSelectVal('txn-account', 'DBS Checking'); onTxnAccountChange(); setSelectVal('txn-to-account', 'Maybank');
+        $('#txn-amount').value = '12345.67'; updateTransferUI();
+      },
+      'txn-rate-far': () => { SCREENS['txn-rate'](); $('#txn-amount-recv').value = '3917.75'; refreshTxnCalc(); },
       'budget-new': () => openBudgetModal(),
       'budget-suggest': () => { openBudgetModal(); setSelectVal('budget-cat', 'Food & Drink'); renderBudgetSuggestions(); },
       'year-review': () => { showView('analytics'); openYearReview(); },

@@ -248,6 +248,8 @@ async function screenshot(dt, url, size, file, full) {
   await sleep(1500);
   // PROBE='js expression': print what it returns on each page shot, to look into a layout.
   if (process.env.PROBE) console.log(path.basename(file), JSON.stringify(await page.evaluate(process.env.PROBE)));
+  // SHOT_DELAY=ms: wait after PROBE, so a transition it started has finished.
+  if (process.env.SHOT_DELAY) await sleep(+process.env.SHOT_DELAY);
   if (full) {
     // The page scrolls inside .main, so grow the window to the page's length.
     const tall = await page.evaluate("(() => { const m = document.querySelector('.main'); return Math.ceil(Math.max(document.documentElement.scrollHeight, m ? m.scrollHeight + m.getBoundingClientRect().top : 0)); })()");

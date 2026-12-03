@@ -152,6 +152,12 @@ Use the month bar to review any past month.
    - Picking an account sets the currency to that account's. Saving a row whose currency differs from its account is refused — such a row would sit in the list without changing any balance.
 5. Add **notes** if you like, then tap **Save**
 
+**What the form works out for you**
+
+- **Sums.** Type a sum in the amount box and its answer shows beside it: `12.50+8`, `90/3` for your share of three, `(20+35)*2`. On a phone, use the **+ − × ÷ %** keys under the box. A percentage is of the total so far, so `50+10%+9%` is a S$50 bill with 10% service and 9% GST: S$59.95. Press Enter or move on and the sum becomes its answer; Save works straight from the sum too
+- **After this.** Above More options, the account's balance now and after saving, and what will be left of that category's budget. If you keep balances hidden (the eye button on Accounts), only the budget line shows
+- **Exchange rate**, on a transfer between currencies. See [Transfer](#transfer) below
+
 ### The four types
 
 | Type | What it does to the account | Counted as income/spending? |
@@ -179,7 +185,9 @@ Pick a **From Account** and a **To Account**. The money leaves one and arrives i
 
 The **currency follows the From Account** — pick UOB (SGD) and you're sending SGD; pick Maybank (MYR) and you're sending MYR. It's locked to the account on purpose, because a transaction whose currency doesn't match its account moves no money at all.
 
-**Different currencies?** If the destination uses another currency, a second field appears: **Amount Received**. Enter what actually landed — e.g. send `S$100`, receive `RM340`. The app never guesses an exchange rate, so both figures stay true to your bank statement.
+**Different currencies?** If the destination uses another currency, a second field appears: **Amount Received**. Enter what actually landed — e.g. send `S$100`, receive `RM340`. Both figures are yours, so they stay true to your bank statement.
+
+Under it, the app shows **the rate you got** and how it compares with the market rate, for example *You got 1 SGD = 3.1827 MYR. RM4.70 more than the market rate*. Don't know the amount yet? Tap **Use the market rate** to fill in an estimate, then change it to the real figure when it arrives. If the two amounts are far off the market rate, it asks you to check them: usually a slipped decimal point, or the boxes swapped. The market rate is the European Central Bank's, or one you set under Accounts → Rates, and is only used for transfers within a week of today.
 
 To send the other way, just swap the accounts: put Maybank in **From** and DBS in **To**, and the labels flip to *Amount Sent (MYR)* / *Amount Received (SGD)*.
 

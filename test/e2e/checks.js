@@ -575,6 +575,8 @@
         tap('SGD to USD');
         ok($('#txn-account').value === 'DBS Checking' && $('#txn-to-account').value === 'Wise USD', 'suggest: picking a transfer fills both accounts', `${$('#txn-account').value} → ${$('#txn-to-account').value}`);
         ok($('#txn-currency').value === 'SGD' && $('#txn-recv-group').style.display === 'block', 'suggest: ...and the form follows: SGD sent, the USD received box shows');
+        const preIn = id => $('#' + id).closest('.amount-input-wrap').querySelector('.amount-prefix').textContent;
+        ok(preIn('txn-amount') === 'S$' && preIn('txn-amount-recv') === '$', 'suggest: ...with S$ on what was sent and $ on what arrived', `${preIn('txn-amount')} / ${preIn('txn-amount-recv')}`);
         closeTxnModal();
         state.transactions = state.transactions.filter(t => t.id !== 'ds-x' && t.id !== 'ds-y');
       }
@@ -1437,7 +1439,7 @@
           pre.textContent = sym; await wait(20);
           ok(clear(), `amount field: the figure starts after "${sym}"`, `${Math.round(pre.getBoundingClientRect().right)} vs ${Math.round(box.getBoundingClientRect().left + parseFloat(getComputedStyle(box).paddingLeft))}`);
         }
-        ok(getComputedStyle(box).appearance === 'textfield' || getComputedStyle(box).webkitAppearance === 'textfield', 'amount field: no spinner arrows');
+        ok(box.type === 'text' && getComputedStyle($('#budget-amount')).appearance === 'textfield', 'amount field: no spinner arrows');
         updateCurrencyRow(); closeTxnModal(); await wait(20);
       }
 
@@ -2035,6 +2037,34 @@
              'phone rows: an exchange between currencies keeps its own line');
         }
         state.filterMonth = keepFM; renderAll();
+        // Every amount box shows its own currency: both sides of a transfer, either way round.
+        const preOf = id => $('#' + id).closest('.amount-input-wrap').querySelector('.amount-prefix').textContent;
+        openTxnModal(); setType('transfer', $('#tab-transfer'));
+        setSelectVal('txn-account', 'DBS Checking'); onTxnAccountChange(); setSelectVal('txn-to-account', 'Maybank'); updateTransferUI();
+        ok(preOf('txn-amount') === 'S$' && preOf('txn-amount-recv') === 'RM' && /Sent \(SGD\)/.test($('#txn-amount-label').textContent) && /Received \(MYR\)/.test($('#txn-recv-label').textContent),
+           'transfer: SGD to MYR shows S$ on what is sent and RM on what arrives', `${preOf('txn-amount')} / ${preOf('txn-amount-recv')}`);
+        setSelectVal('txn-account', 'Maybank'); onTxnAccountChange(); setSelectVal('txn-to-account', 'DBS Checking'); updateTransferUI();
+        ok(preOf('txn-amount') === 'RM' && preOf('txn-amount-recv') === 'S$' && /Sent \(MYR\)/.test($('#txn-amount-label').textContent),
+           'transfer: MYR back to SGD swaps them: RM sent, S$ arrives', `${preOf('txn-amount')} / ${preOf('txn-amount-recv')}`);
+        setSelectVal('txn-to-account', 'Wise USD'); $('#txn-to-account').dispatchEvent(new Event('change', { bubbles: true }));
+        ok(preOf('txn-amount-recv') === '$', 'transfer: changing where it goes changes the received symbol', preOf('txn-amount-recv'));
+        const wrapPad = parseFloat(getComputedStyle($('#txn-amount')).paddingLeft), preW = $('#txn-amount').closest('.amount-input-wrap').querySelector('.amount-prefix').getBoundingClientRect().right - $('#txn-amount').getBoundingClientRect().left;
+        ok(wrapPad > preW, 'transfer: the figure starts after its symbol', `${wrapPad} vs ${preW}`);
+        closeTxnModal();
+        const pickCur = (id, cur) => { $('#' + id).value = cur; $('#' + id).dispatchEvent(new Event('change', { bubbles: true })); };
+        openGoalModal(); pickCur('goal-currency', 'MYR');
+        ok(['goal-target', 'goal-current', 'goal-monthly'].every(id => preOf(id) === 'RM'), 'goals: a ringgit goal shows RM in every amount box', ['goal-target', 'goal-current', 'goal-monthly'].map(preOf).join());
+        closeGoalModal();
+        openBillModal(); pickCur('bill-currency', 'MYR');
+        ok(preOf('bill-amount') === 'RM', 'bills: a ringgit bill shows RM', preOf('bill-amount'));
+        closeBillModal();
+        openBudgetModal(); pickCur('budget-currency', 'USD');
+        ok(['budget-amount', 'budget-alert'].every(id => preOf(id) === '$'), 'budgets: a US dollar budget shows $', ['budget-amount', 'budget-alert'].map(preOf).join());
+        closeBudgetModal();
+        openAccountModal(); pickCur('acc-currency', 'SGD');
+        ok(preOf('acc-balance') === 'S$', 'accounts: an SGD account shows S$ on its balance', preOf('acc-balance'));
+        document.getElementById('account-modal').classList.remove('open');
+
         // Settings and the Goals page count goals the same way, whatever a stored status says.
         const keepG = state.goals;
         state.goals = [{ id: 'gp1', name: 'Emergency fund', icon: '🛟', target: 20000, current: 13001.61, monthly: 500, date: addDaysStr(localDateStr(), 395).slice(0, 7) + '-28', remarks: '', currency: 'SGD', linkedAccount: '' },
@@ -2059,6 +2089,78 @@
         ok(log && /Log payment/.test(log.textContent) && /Streaming/.test(log.getAttribute('aria-label')), 'bills: Log payment is a labelled button that names the bill');
         ok(/0 of 1 bill paid/.test($('#view-bills').textContent), 'bills: one bill is "bill", not "bills"', String($('#view-bills').textContent.match(/\d+ of \d+ bills? paid/)));
         state.bills = keepB; state.filterMonth = keepMonth; renderAll();
+      }
+
+      // ── Sums, exchange rates and "After this" in the form ───────────────
+      {
+        const keepT = state.transactions.slice(), keepFx = state.fx, keepMask = state.balancesMasked, keepUser = state.userId;
+        const put = (id, v) => { const el = $('#' + id); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); };
+        const out = () => $('#txn-calc-out').textContent, after = () => $('#txn-after').hidden ? '' : $('#txn-after').textContent.replace(/\s+/g, ' ');
+        const keepB = state.budgets;
+        state.budgets = [{ id: 'sum-b', category: 'Food & Drink', currency: 'SGD', amount: 450 }];
+        state.userId = null; state.balancesMasked = false; window.__fxFail = false;
+        openTxnModal(); await wait(130);
+        ok(/type a sum/i.test(out()) && $('#txn-amount').inputMode === 'decimal' && $('#txn-after').hidden, 'sums: an empty form says sums can be typed, and promises nothing yet', out());
+        put('txn-account', 'DBS Checking'); put('txn-cat', 'Food & Drink'); put('txn-desc', 'Sum test dinner'); put('txn-date', localDateStr());
+        put('txn-amount', '50+10%+9%');
+        ok(out() === '= S$59.95', 'sums: 50+10%+9% shows its answer as it is typed', out());
+        const acc = state.accounts.find(a => a.name === 'DBS Checking'), b0 = effectiveBal(acc), b1 = r2(b0 - 59.95);
+        const spent0 = getBudgetSpent('Food & Drink', 'SGD', localYM());
+        ok(after().includes(`${fmtSigned(b0, 'SGD')} → ${fmtSigned(b1, 'SGD')}`) && after().includes(`${fmtWithCur(450 - spent0 - 59.95, 'SGD')} left of S$450.00`), 'after: the balance and the budget as they will be', after());
+        put('txn-amount', '12.50'); $('#txn-amount').focus(); $('#txn-amount').setSelectionRange(5, 5);
+        $$('.calc-key').find(k => k.dataset.op === '×').click();
+        ok($('#txn-amount').value === '12.50×' && document.activeElement === $('#txn-amount'), 'sums: an operator key types into the box and keeps the cursor there', $('#txn-amount').value);
+        put('txn-amount', $('#txn-amount').value + '3');
+        $('#txn-amount').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+        ok($('#txn-amount').value === '37.50', 'sums: Enter turns the sum into its answer', $('#txn-amount').value);
+        put('txn-amount', 'S$1,234.50');
+        ok($('#txn-amount').value === '1,234.50', 'sums: a pasted figure drops its currency sign', $('#txn-amount').value);
+        settleAmount($('#txn-amount'));
+        ok($('#txn-amount').value === '1234.50', 'sums: ...and is read as 1234.50', $('#txn-amount').value);
+        put('txn-amount', '20+(5'); $('#txn-amount').blur(); refreshTxnCalc();
+        const n0 = state.transactions.length;
+        await saveTransaction();
+        ok(/Check this sum/.test(out()) && state.transactions.length === n0 && $('#txn-modal').classList.contains('open'), 'sums: one that can\'t be read is pointed out and never saved', out());
+        put('txn-amount', '50+10%+9%'); await saveTransaction(); await wait(10);
+        const saved = state.transactions.find(x => x.description === 'Sum test dinner');
+        ok(saved && saved.amount === 59.95 && effectiveBal(acc) === b1 && getBudgetSpent('Food & Drink', 'SGD', localYM()) === r2(spent0 + 59.95), 'sums: saved straight from the sum, and "After this" came true', JSON.stringify(saved));
+        // Editing counts the change, not the whole amount again.
+        openTxnModal(saved.id); await wait(10); put('txn-amount', '69.95');
+        ok(after().includes(`${fmtSigned(b1, 'SGD')} → ${fmtSigned(r2(b1 - 10), 'SGD')}`), 'after: an edit counts only the difference', after());
+        put('txn-amount', '900');
+        ok(/over S\$450\.00/.test(after()) && $('#txn-after .ta-v.over'), 'after: going over the budget is said before saving', after());
+        state.balancesMasked = true; refreshTxnCalc();
+        ok(!/DBS Checking|→/.test(after()) && /Food & Drink budget/.test(after()), 'after: hidden balances stay hidden; the budget still shows', after());
+        state.balancesMasked = false; closeTxnModal();
+
+        // Between currencies.
+        state.fx = undefined; window.__fxCalls.length = 0;
+        openTxnModal(); setType('transfer', $('#tab-transfer')); put('txn-account', 'DBS Checking'); put('txn-to-account', 'Maybank'); put('txn-date', localDateStr()); put('txn-amount', '500'); await wait(40);
+        ok(window.__fxCalls.length === 1 && /base=SGD/.test(window.__fxCalls[0]), 'rate: today\'s rate is asked for once, sending only currency codes', window.__fxCalls.join(' '));
+        const use = $('#txn-xr-use');
+        ok(use && /RM1,586\.65/.test(use.textContent) && $('#txn-amount-recv').value === '', 'rate: the market estimate is offered, not filled in', $('#txn-xr').textContent);
+        if (use) use.click();
+        ok($('#txn-amount-recv').value === '1586.65' && /Estimated at 1 SGD = 3\.1733 MYR/.test($('#txn-xr').textContent), 'rate: one tap fills it, marked as an estimate', $('#txn-xr').textContent);
+        put('txn-amount', '600');
+        ok($('#txn-amount-recv').value === '1903.98', 'rate: an estimate follows the amount sent', $('#txn-amount-recv').value);
+        put('txn-amount-recv', '1909.60'); put('txn-amount', '500+100');
+        ok($('#txn-amount-recv').value === '1909.60' && /You got 1 SGD = 3\.1827 MYR/.test($('#txn-xr').textContent) && /RM5\.62 more than the market rate/.test($('#txn-xr').textContent), 'rate: your own figure is kept, and shows the rate it got', `${$('#txn-amount-recv').value} ${$('#txn-xr').textContent}`);
+        const may = state.accounts.find(a => a.name === 'Maybank'), d0 = effectiveBal(acc), m0 = effectiveBal(may);
+        ok(after().includes(fmtSigned(r2(d0 - 600), 'SGD')) && after().includes(fmtSigned(r2(m0 + 1909.6), 'MYR')), 'after: a transfer shows both accounts, each in its own currency', after());
+        put('txn-amount-recv', '190.96');
+        ok(/long way off/.test($('#txn-xr').textContent), 'rate: a slipped decimal point is caught', $('#txn-xr').textContent);
+        put('txn-amount-recv', '1909.60'); put('txn-date', addDaysStr(localDateStr(), -60));
+        ok(/You got/.test($('#txn-xr').textContent) && !/market/.test($('#txn-xr').textContent), 'rate: an old transfer is not measured against this week\'s rate', $('#txn-xr').textContent);
+        put('txn-date', localDateStr()); put('txn-desc', 'Sum test move'); await saveTransaction(); await wait(10);
+        ok(effectiveBal(acc) === r2(d0 - 600) && effectiveBal(may) === r2(m0 + 1909.6), 'rate: both sides save exactly what the form said');
+        // With no rate to be had, the form works as before.
+        state.fx = undefined; window.__fxFail = true;
+        openTxnModal(); setType('transfer', $('#tab-transfer')); put('txn-account', 'Maybank'); put('txn-to-account', 'DBS Checking'); put('txn-amount', '1591.35'); await wait(30);
+        ok(!$('#txn-xr-use') && /Enter the amount that actually arrived/.test($('#txn-xr').textContent), 'rate: offline, it simply asks what arrived', $('#txn-xr').textContent);
+        put('txn-amount-recv', '500');
+        ok(/You got 1 SGD = 3\.1827 MYR\./.test($('#txn-xr').textContent), 'rate: ...and still says the rate you got, the usual way round', $('#txn-xr').textContent);
+        closeTxnModal();
+        window.__fxFail = false; state.fx = keepFx; state.transactions = keepT; state.balancesMasked = keepMask; state.userId = keepUser; state.budgets = keepB; saveState(); renderAll();
       }
 
       // ── Empty states ────────────────────────────────────────────────────
