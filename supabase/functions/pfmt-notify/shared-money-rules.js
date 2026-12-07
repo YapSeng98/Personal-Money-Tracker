@@ -126,10 +126,15 @@ function pfmtBudgetLimit(b, txns, month, fallbackCur) {
 //
 // It used to be a percentage, and that was wrong about how people actually
 // think: nobody decides to be warned at 79%, they decide to be warned at $380.
-// Falls back to 80% of the limit only when nothing has been set at all.
-function pfmtAlertAt(b) {
+// Falls back to 80% of the limit only when nothing has been set at all. The
+// limit is the one the bar is judged against, rollover included, so pass it in
+// (pfmtBudgetLimit); without it, 80% of the budget amount, as it always was.
+// A typed amount is used as typed.
+function pfmtAlertAt(b, limit) {
   const at = Number(b.alertAmount);
-  return at > 0 ? at : Math.round(b.amount * 0.8 * 100) / 100;
+  if (at > 0) return at;
+  const base = Number(limit) > 0 ? Number(limit) : b.amount;
+  return Math.round(base * 0.8 * 100) / 100;
 }
 
 // Which budgets have earned a warning this month. Judged against the same
@@ -142,7 +147,7 @@ function pfmtBudgetAlerts(budgets, txns, month, fallbackCur) {
     if (!(limit > 0)) return;
     const spent = pfmtBudgetSpent(txns, b.category, b.currency, month, fallbackCur);
     const pct   = (spent / limit) * 100;
-    const at    = pfmtAlertAt(b);
+    const at    = pfmtAlertAt(b, limit);
     // 'over' and 'near' are separate levels, not one escalating message, so
     // crossing the threshold notifies once and going over notifies once more —
     // rather than a message per expense for the rest of the month.

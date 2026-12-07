@@ -15,6 +15,9 @@
  *      deleted rows gone.
  *   4. A flush asked for while one is running is honoured, and a flush with
  *      nothing to do never blocks the next one (both were real bugs).
+ *   5. A change that lands while a load is reading the server stays (B-03),
+ *      and the book is read in pages by id, so a row added or deleted between
+ *      two pages never makes another row appear twice or go missing.
  */
 'use strict';
 const fs = require('fs');
@@ -22,7 +25,7 @@ const path = require('path');
 
 const HTML = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 function extract(name) {
-  const m = HTML.match(new RegExp(`\\nfunction ${name}\\s*\\(`));
+  const m = HTML.match(new RegExp(`\\n(?:async )?function ${name}\\s*\\(`));
   if (!m) throw new Error(`could not find ${name}() in index.html`);
   const start = m.index + 1;
   let depth = 0;
@@ -62,12 +65,40 @@ const state = { userId: 'me', outbox: [], outboxRejected: [] };
 let n = 0;
 const API = new Function('state', 'sb', `
   let _flushing = null, _flushAgain = false;
+  const _loadSinks = new Set();
   const saveState = () => {};
   const renderSyncBadge = () => {};
   let __n = 0;
   const newId = () => 'op-' + (++__n);
   ${NAMES.map(extract).join('\n')}
-  return { ${NAMES.join(', ')}, flushing: () => _flushing };`)(state, fakeClient());
+  return { ${NAMES.join(', ')}, flushing: () => _flushing, loadSinks: _loadSinks };`)(state, fakeClient());
+
+// fetchAllTxns() against a server that pages the way PostgREST does: rows in id
+// order, after the id given to gt(), at most limit() of them. between(page,
+// rows) runs after each page is read, to change the table mid-load.
+function pagedFetch(rows, between, opts = {}) {
+  let page = 0;
+  const client = { from() {
+    const f = { gt: null, lim: Infinity };
+    const api = {
+      select() { return api; }, eq() { return api; }, order() { return api; },
+      gt(c, v) { if (!opts.ignoreFilters) f.gt = v; return api; },
+      limit(k) { if (!opts.ignoreFilters) f.lim = k; return api; },
+      range(a, b) { f.range = [a, b]; return api; },
+      then(res, rej) {
+        let out = rows.slice().sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+        if (f.gt !== null) out = out.filter(r => r.id > f.gt);
+        if (f.range) out = out.slice(f.range[0], f.range[1] + 1);
+        out = out.slice(0, f.lim).map(r => Object.assign({}, r));
+        page++;
+        if (between) between(page, rows);
+        return Promise.resolve({ data: out, error: null }).then(res, rej);
+      }
+    };
+    return api;
+  } };
+  return new Function('sb', 'TXN_PAGE_SIZE', extract('fetchAllTxns') + '; return fetchAllTxns;')(client, 1000)('me');
+}
 
 let failed = 0, passed = 0;
 function ok(cond, label, detail) {
@@ -235,6 +266,65 @@ const kinds = () => state.outbox.map(o => o.kind + ':' + o.rowId).join(' ');
   ok(API.mergeWithOutbox('transactions', serverRows, local) === serverRows, 'another account\'s queue changes nothing');
   state.userId = 'me';
   ok(API.pendingRowIds('transactions').has('s2') && !API.pendingRowIds('transactions').has('s1'), 'pendingRowIds lists rows still on their way');
+
+  group('B-03: a change that lands while a load is reading the server stays');
+  reset();
+  const sink = [];
+  API.loadSinks.add(sink);                     // what snLoadAll does while it runs
+  API.enqueueWrite('transactions', 'upsert', 'mid', { id: 'mid' });
+  API.enqueueWrite('transactions', 'update', 's2', { amount: 22 });
+  API.enqueueWrite('transactions', 'delete', 's1');
+  await API.flushOutbox();
+  API.loadSinks.delete(sink);
+  ok(state.outbox.length === 0 && sink.length === 3, '(set-up) the three writes reached the server during the load, and the load has a record of them',
+     `${state.outbox.length} queued, ${sink.length} recorded`);
+  const readEarly = [{ id: 's1', amount: 1 }, { id: 's2', amount: 2 }, { id: 's3', amount: 3 }];   // read before they landed
+  const deviceNow = [{ id: 'mid', amount: 5 }, { id: 's2', amount: 22 }, { id: 's3', amount: 3 }];
+  const after = Object.fromEntries(API.mergeWithOutbox('transactions', readEarly, deviceNow, sink).map(r => [r.id, r.amount]));
+  ok(after.mid === 5, 'a row saved during the load is still there after it', JSON.stringify(after));
+  ok(after.s2 === 22, 'an edit saved during the load keeps its new figure', JSON.stringify(after));
+  ok(!('s1' in after), 'a row deleted during the load stays gone', JSON.stringify(after));
+  ok(after.s3 === 3 && Object.keys(after).length === 3, 'rows nobody touched come from the server, once each', JSON.stringify(after));
+  ok(!API.mergeWithOutbox('transactions', readEarly, deviceNow).some(r => r.id === 'mid'), '(without the record the saved row would vanish: the bug B-03 fixes)');
+  reset();
+  API.enqueueWrite('transactions', 'upsert', 'later', { id: 'later' });
+  await API.flushOutbox();
+  ok(sink.length === 3 && API.loadSinks.size === 0, 'a write after the load has ended is not added to its record');
+  ok(API.mergeWithOutbox('notes', readEarly, deviceNow, sink) === readEarly, 'a record for one table changes nothing in another');
+
+  group('B-03: the book is read in pages by id');
+  const uid = k => `00000000-0000-4000-8000-${String(k).padStart(12, '0')}`;
+  const day = k => `2026-${String(1 + (k * 7) % 12).padStart(2, '0')}-${String(1 + (k * 13) % 28).padStart(2, '0')}`;
+  const book = () => Array.from({ length: 1500 }, (_, k) => ({ id: uid(k * 2 + 2), date: day(k), amount: k }));
+  const tally = data => { const seen = new Map(); data.forEach(r => seen.set(r.id, (seen.get(r.id) || 0) + 1)); return seen; };
+  const same = (a, b) => a.length === b.length && a.every((r, i) => r.id === b[i].id);
+  const oldOrder = rows => rows.slice().sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+
+  let rows = book();
+  const plain = await pagedFetch(rows);
+  ok(!plain.error && plain.data.length === 1500 && same(plain.data, oldOrder(rows)),
+     'a 1,500-row book loads whole, newest first and a day\'s rows by id: the order the server used to send', plain.data && plain.data.length);
+
+  rows = book();
+  const firstIds = new Set(rows.map(r => r.id));
+  // After page 1 (ids up to the 1,000th), one row is added before the cursor and one after it.
+  const ins = await pagedFetch(rows, (page, live) => { if (page === 1) live.push({ id: uid(1), date: '2026-06-15', amount: 1 }, { id: uid(2999), date: '2026-06-15', amount: 2 }); });
+  const ti = tally(ins.data);
+  ok([...ti.values()].every(c => c === 1) && [...firstIds].every(id => ti.get(id) === 1),
+     'with a row added between pages, no id is read twice and none of the book goes missing', `${[...ti.values()].filter(c => c > 1).length} repeated, ${[...firstIds].filter(id => !ti.has(id)).length} missing`);
+
+  rows = book();
+  const del = await pagedFetch(rows, (page, live) => { if (page === 1) live.splice(live.findIndex(r => r.id === uid(20)), 1); });
+  const td = tally(del.data);
+  // rows is the live table: the deleted row (read in page 1, before it went) is no longer in it.
+  const keep = rows.map(r => r.id);
+  ok(keep.length === 1499 && keep.every(id => td.get(id) === 1) && [...td.values()].every(c => c === 1),
+     'with a row deleted between pages, every other row is read exactly once (paging by position skipped one)', `${keep.filter(id => !td.has(id)).length} missing of ${keep.length}`);
+
+  rows = book();
+  const blind = await pagedFetch(rows, null, { ignoreFilters: true });
+  ok(!blind.error && blind.data.length === 1500 && [...tally(blind.data).values()].every(c => c === 1),
+     'a server that ignores the page filter still gives every row once, and the load ends', blind.data && blind.data.length);
 
   console.log(`\n${failed === 0 ? 'PASS' : 'FAIL'} — ${passed} checks passed, ${failed} failed\n`);
   process.exit(failed === 0 ? 0 : 1);

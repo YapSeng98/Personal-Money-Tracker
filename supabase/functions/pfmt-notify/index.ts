@@ -68,6 +68,27 @@ async function dbGet(path: string) {
   if (!res.ok) throw new Error(`${path} → ${res.status} ${await res.text()}`);
   return await res.json();
 }
+// Every row, a page at a time. Supabase returns at most 1,000 rows a request
+// whatever is asked for, so one request silently dropped the rest of a busy
+// book — and the alert disagreed with the budget card. The app pages the same
+// way (fetchAllTxns in index.html). Stops on an empty page, not a short one:
+// a server cap below the page size would make every page look short.
+const PAGE = 1000;
+async function dbGetAll(path: string) {
+  const all: unknown[] = [];
+  for (let n = 0; n < 500; n++) {
+    const rows = await dbGet(`${path}&limit=${PAGE}&offset=${all.length}`) as unknown[];
+    if (!rows.length) return all;
+    all.push(...rows);
+  }
+  throw new Error(`${path.split('?')[0]} → more than ${500 * PAGE} rows`);
+}
+
+// 'YYYY-MM' of the month after, on the string (see pfmtPrevMonth).
+function nextMonth(ym: string) {
+  const y = Number(ym.slice(0, 4)), m = Number(ym.slice(5, 7));
+  return m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, '0')}`;
+}
 
 // Escapes for Telegram's HTML parse mode. Bill names and categories are typed by
 // the user, and an unescaped "&" or "<" makes Telegram reject the whole message.
@@ -94,6 +115,10 @@ function constantTimeEqual(a: string, b: string) {
   return diff === 0;
 }
 
+// Telegram's own refusal ("chat not found") is the one error worth showing
+// the person as it is; anything else is logged and answered in plain words.
+class TelegramError extends Error {}
+
 async function sendTelegram(chatId: string, text: string) {
   const res = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
     method : 'POST',
@@ -106,7 +131,7 @@ async function sendTelegram(chatId: string, text: string) {
     // Telegram's own description is far more useful than the status code —
     // "chat not found" means the user never messaged the bot, which is the
     // single most common thing to get wrong during setup.
-    throw new Error(body.description ?? `telegram HTTP ${res.status}`);
+    throw new TelegramError(body.description ?? `telegram HTTP ${res.status}`);
   }
   return body;
 }
@@ -179,8 +204,11 @@ async function runForUser(pref: Pref, mode: string, today: string, month: string
   // for "running high", which sets this month against their average.
   const from = pfmtPrevMonth(pfmtPrevMonth(pfmtPrevMonth(month))) + '-01';
   const [txnRows, budgetRows, billRows] = await Promise.all([
-    dbGet(`transactions?user_id=eq.${pref.user_id}&date=gte.${from}` +
-          `&select=id,type,amount,description,category,account,date,currency,transfer_group`),
+    // recurring_source: a row added by Repeat never pays a bill (pfmtMatchBills).
+    // notes: the shared rules tell an old balance correction ("Balance updated
+    // to …") from real spending by its note, as the page does (B-36).
+    dbGetAll(`transactions?user_id=eq.${pref.user_id}&date=gte.${from}` +
+             `&select=id,type,amount,description,category,account,date,currency,transfer_group,recurring_source,notes&order=date.desc,id.asc`),
     dbGet(`budgets?user_id=eq.${pref.user_id}&select=id,category,amount,alert_amount,currency,rollover`),
     dbGet(`bills?user_id=eq.${pref.user_id}&select=id,name,amount,currency,category,account,due_day,amount_varies,is_active`)
   ]);
@@ -190,7 +218,8 @@ async function runForUser(pref: Pref, mode: string, today: string, month: string
   const txns = (txnRows as Record<string, unknown>[]).map(t => ({
     id: t.id, type: t.type, amount: +(t.amount as number),
     description: t.description, category: t.category, account: t.account,
-    date: t.date as string, currency: t.currency, transferGroup: t.transfer_group || ''
+    date: t.date as string, currency: t.currency, transferGroup: t.transfer_group || '',
+    recurringSource: t.recurring_source || '', notes: t.notes || ''
   }));
   const budgets = (budgetRows as Record<string, unknown>[]).map(b => ({
     id: b.id, category: b.category, amount: +(b.amount as number),
@@ -255,13 +284,23 @@ async function runForUser(pref: Pref, mode: string, today: string, month: string
   // checked on the expense path: saving a coffee should not announce the rent.
   if (pref.notify_bills && scope.kind !== 'expense') {
     const lead = Number.isFinite(pref.bill_lead_days) ? pref.bill_lead_days : 3;
-    const due  = pfmtBillsToRemind(bills, txns, month, today, lead, fallbackCur);
+    // This month's bills, and next month's that fall inside the lead days — rent
+    // due on the 1st is worth a word on the 29th, as the app's Next 14 days shows.
+    // The claim key carries the month the bill is due in, so the reminder sent
+    // on the 29th is the same one the 1st would send, and goes out once.
+    type Remind = { bill: { id: string; name: string; amount: number; currency: string; amountVaries: boolean }; due: string; days: number };
+    const remind = (m: string) => pfmtBillsToRemind(bills, txns, m, today, lead, fallbackCur) as Remind[];
+    const next = nextMonth(month);
+    const due  = [
+      ...remind(month).map(d => ({ ...d, month })),
+      ...remind(next).filter(d => d.days >= 0).map(d => ({ ...d, month: next }))
+    ].sort((a, b) => a.days - b.days);
     for (const d of due) {
       const cur   = d.bill.currency || fallbackCur;
       // Two levels, so a bill gets one heads-up before it is due and one more
       // if it actually goes unpaid — but never a message a day.
       const level = d.days < 0 ? 'overdue' : 'due';
-      const key   = `${d.bill.id}|${month}|${level}`;
+      const key   = `${d.bill.id}|${d.month}|${level}`;
       if (!await claim(pref.user_id, 'bill', key)) {
         already.push(`${d.bill.name} (${level === 'overdue' ? 'late' : 'due'})`);
         continue;
@@ -359,7 +398,7 @@ Deno.serve(async (req) => {
       for (const p of prefs) {
         // One user's bad chat id must not stop everybody else's alerts.
         try { sent += (await runForUser(p, 'check', today, month, { kind: 'cron' })).sent; }
-        catch (e) { failures.push(`${p.user_id}: ${(e as Error).message}`); }
+        catch (e) { console.error('pfmt-notify cron:', p.user_id, e); failures.push(`${p.user_id}: ${(e as Error).message}`); }
       }
       return json({ ok: true, users: prefs.length, sent, failures });
     }
@@ -394,6 +433,10 @@ Deno.serve(async (req) => {
     const r = await runForUser(prefs[0], mode, today, month, scope);
     return json({ ok: true, ...r });
   } catch (e) {
-    return json({ error: (e as Error).message }, 500);
+    // The detail (a query path, a database message) goes to the log, not to
+    // the person: they get Telegram's own reason, or a plain sentence.
+    console.error('pfmt-notify:', e);
+    return json({ error: e instanceof TelegramError ? (e as Error).message
+                       : 'The alert check failed on the server, so nothing was sent. Try again in a minute.' }, 500);
   }
 });

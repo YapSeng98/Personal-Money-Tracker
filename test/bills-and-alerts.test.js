@@ -313,8 +313,10 @@ group('The same alert is never sent twice');
      'budget alerts are never claimed — every expense that hits is announced');
   ok(/a\.budget\.category === scope\.category/.test(FN),
      'and the expense path checks only the category that was just spent in');
-  ok(/\$\{d\.bill\.id\}\|\$\{month\}\|\$\{level\}/.test(FN),
-     'a bill key carries the bill, the month and whether it is late');
+  // The month is the one the bill is due in (next month's rent warned on the
+  // 29th keeps the key the 1st would use), so d.month, not the run's month.
+  ok(/\$\{d\.bill\.id\}\|\$\{d\.month\}\|\$\{level\}/.test(FN),
+     'a bill key carries the bill, the month it is due in and whether it is late');
   ok(/if \(!await claim\(/.test(FN), 'nothing is sent without claiming the key first');
   ok(/for \(const \[kind, key\] of claimed\) await unclaim/.test(FN),
      'a failed send releases its claims so the next run retries');

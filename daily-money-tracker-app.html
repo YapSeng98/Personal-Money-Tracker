@@ -3424,7 +3424,7 @@ html[data-skin="ai"][data-theme="light"] .l-blob{opacity:.5;}
       <label class="form-label">Monthly Budget Limit</label>
       <div class="amount-input-wrap">
         <span class="amount-prefix">$</span>
-        <input class="form-input" type="number" id="budget-amount" placeholder="0.00" step="0.01">
+        <input class="form-input" type="number" id="budget-amount" placeholder="0.00" step="0.01" oninput="refreshAlertPlaceholder()">
       </div>
       <div id="budget-suggest" class="bsug-wrap"></div>
     </div>
@@ -3861,7 +3861,7 @@ const TRANSLATIONS = {
     bulk_select_btn:'Select', bulk_cancel:'Cancel', bulk_select_all:'Select all', bulk_clear:'Clear',
     bulk_apply_category:'Apply category', bulk_delete_selected:'Delete selected', bulk_choose_category:'Choose category…',
     bulk_selected_suffix:'selected',
-    rollover_toggle:'↻ Roll over unused from last month', rollover_hint:'Adds what you did not spend last month to this month\'s limit. Local to this device.',
+    rollover_toggle:'↻ Roll over unused from last month', rollover_hint:'Adds what you did not spend last month to this month\'s limit, on every device.',
     rollover_badge:'+{amt} rolled over',
     toast_account_saved:'Account saved', toast_account_deleted:'Account deleted',
     toast_data_cleared:'All data cleared', toast_pin_updated:'PIN updated successfully',
@@ -3869,7 +3869,8 @@ const TRANSLATIONS = {
     toast_enter_amount:'Enter a valid amount', toast_enter_desc:'Enter a description',
     toast_enter_date:'Select a date', toast_enter_budget_amt:'Enter a valid budget amount',
     toast_alert_amount:'Enter the amount you want to be warned at — e.g. 380 to hear about it once you have spent 380',
-    hint_alert_amount:'An amount, not a percentage — warns you once you have spent this much.',
+    hint_alert_amount:'An amount, not a percentage — warns you once you have spent this much. Left blank, it is 80% of the limit.',
+    ph_alert_default:'80% of the limit', ph_alert_auto:'{amt} (80%)',
     toast_enter_goal_name:'Enter a goal name', toast_enter_goal_target:'Enter a valid target amount',
     toast_enter_account_name:'Enter an account name', toast_enter_api_key:'Enter an API key',
     ai_no_key:'⚠️ Add your free Groq API key in <strong>Settings → AI Configuration</strong> to enable insights.',
@@ -4016,7 +4017,7 @@ const TRANSLATIONS = {
     bulk_select_btn:'选择', bulk_cancel:'取消', bulk_select_all:'全选', bulk_clear:'清除',
     bulk_apply_category:'应用类别', bulk_delete_selected:'删除所选', bulk_choose_category:'选择类别…',
     bulk_selected_suffix:'已选择',
-    rollover_toggle:'↻ 结转上月未用余额', rollover_hint:'将上月未花完的预算加到本月额度中。仅保存在此设备。',
+    rollover_toggle:'↻ 结转上月未用余额', rollover_hint:'将上月未花完的预算加到本月额度中，所有设备通用。',
     rollover_badge:'+{amt} 结转',
     toast_goal_deleted:'目标已删除',
     toast_account_saved:'账户已保存', toast_account_deleted:'账户已删除',
@@ -4025,7 +4026,8 @@ const TRANSLATIONS = {
     toast_enter_amount:'请输入有效金额', toast_enter_desc:'请输入描述',
     toast_enter_date:'请选择日期', toast_enter_budget_amt:'请输入有效预算金额',
     toast_alert_amount:'请输入提醒金额 — 例如输入 380，表示花费达到 380 时提醒',
-    hint_alert_amount:'这是金额而非百分比 — 花费达到此金额时提醒您。',
+    hint_alert_amount:'这是金额而非百分比 — 花费达到此金额时提醒您。留空则为额度的 80%。',
+    ph_alert_default:'额度的 80%', ph_alert_auto:'{amt}（80%）',
     toast_enter_goal_name:'请输入目标名称', toast_enter_goal_target:'请输入有效目标金额',
     toast_enter_account_name:'请输入账户名称', toast_enter_api_key:'请输入 API 密钥',
     ai_no_key:'⚠️ 请在 <strong>设置 → AI 配置</strong> 中添加免费 Groq API 密钥以启用洞察。',
@@ -4172,19 +4174,30 @@ function loadState() {
 const TXN_PAGE_SIZE = 1000;
 
 async function fetchAllTxns(uid, onPage) {
-  const all = [];
+  const all = [], seen = new Set();
+  let last = null;
   for (;;) {
-    // id breaks date ties, so a row can't slip between two pages or appear in both.
-    const { data, error } = await sb.from('transactions').select('*').eq('user_id', uid)
-      .order('date', { ascending: false }).order('id')
-      .range(all.length, all.length + TXN_PAGE_SIZE - 1);
+    // Paged by id, each page starting after the highest id read so far. Paging
+    // by position (range) read a row twice, or skipped one, when a row was
+    // added or deleted between two pages.
+    let q = sb.from('transactions').select('*').eq('user_id', uid);
+    if (last !== null) q = q.gt('id', last);
+    const { data, error } = await q.order('id').limit(TXN_PAGE_SIZE);
     if (error) return { data: null, error };
-    // Stop on an empty page, not a short one: a server cap below TXN_PAGE_SIZE
-    // would make every page look short.
-    if (!data.length) return { data: all, error: null };
-    all.push(...data);
+    // Stop on a page with nothing new, not a short one: a server cap below
+    // TXN_PAGE_SIZE would make every page look short. "Nothing new" rather
+    // than "empty" also ends the loop if a server ever ignores the filter.
+    const fresh = data.filter(r => !seen.has(String(r.id)));
+    if (!fresh.length) break;
+    fresh.forEach(r => { seen.add(String(r.id)); all.push(r); });
+    last = data.reduce((m, r) => (String(r.id) > m ? String(r.id) : m), last || '');
     if (onPage) onPage(all.length);
   }
+  // Newest first, a date's rows by id: the order the server used to send, so
+  // every list and every "first match" in the book is exactly as before.
+  const byId = (a, b) => (String(a.id) < String(b.id) ? -1 : String(a.id) > String(b.id) ? 1 : 0);
+  all.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : byId(a, b)));
+  return { data: all, error: null };
 }
 
 /* ══════════════════════════════════════════════════════════════════════════
@@ -4326,10 +4339,15 @@ function pfmtBudgetLimit(b, txns, month, fallbackCur) {
 //
 // It used to be a percentage, and that was wrong about how people actually
 // think: nobody decides to be warned at 79%, they decide to be warned at $380.
-// Falls back to 80% of the limit only when nothing has been set at all.
-function pfmtAlertAt(b) {
+// Falls back to 80% of the limit only when nothing has been set at all. The
+// limit is the one the bar is judged against, rollover included, so pass it in
+// (pfmtBudgetLimit); without it, 80% of the budget amount, as it always was.
+// A typed amount is used as typed.
+function pfmtAlertAt(b, limit) {
   const at = Number(b.alertAmount);
-  return at > 0 ? at : Math.round(b.amount * 0.8 * 100) / 100;
+  if (at > 0) return at;
+  const base = Number(limit) > 0 ? Number(limit) : b.amount;
+  return Math.round(base * 0.8 * 100) / 100;
 }
 
 // Which budgets have earned a warning this month. Judged against the same
@@ -4342,7 +4360,7 @@ function pfmtBudgetAlerts(budgets, txns, month, fallbackCur) {
     if (!(limit > 0)) return;
     const spent = pfmtBudgetSpent(txns, b.category, b.currency, month, fallbackCur);
     const pct   = (spent / limit) * 100;
-    const at    = pfmtAlertAt(b);
+    const at    = pfmtAlertAt(b, limit);
     // 'over' and 'near' are separate levels, not one escalating message, so
     // crossing the threshold notifies once and going over notifies once more —
     // rather than a message per expense for the rest of the month.
@@ -4833,7 +4851,9 @@ function accountOptionsHTML(accounts) {
     const c = a.currency || state.currency;
     (byCur[c] = byCur[c] || []).push(a);
   });
-  const curs = Object.keys(byCur).sort();
+  // The home currency's group first, so a new transaction opens on one of its
+  // accounts (the form takes the first option); the rest A→Z.
+  const curs = Object.keys(byCur).sort(byHomeCurrency);
   const opt = a => `<option value="${esc(a.name)}">${a.icon || accountIcon(a.type)} ${esc(a.name)}</option>`;
   if (curs.length <= 1) return accounts.map(opt).join('');
   return curs.map(c => `<optgroup label="${c}">${byCur[c].map(opt).join('')}</optgroup>`).join('');
@@ -5027,7 +5047,7 @@ function txnAfter(d) {
   const b = (d.type === 'expense' || d.type === 'payback') && state.budgets.find(x => x.category === d.cat && curOf(x) === d.currency);
   if (b && d.date) {
     const month = d.date.slice(0, 7), limit = pfmtBudgetLimit(b, next, month, home), spent = pfmtBudgetSpent(next, b.category, b.currency, month, home);
-    if (limit > 0) budget = { cat: b.category, cur: d.currency, month, limit, left: Math.round((limit - spent) * 100) / 100, level: spent > limit ? 'over' : spent >= pfmtAlertAt(b) ? 'near' : '' };
+    if (limit > 0) budget = { cat: b.category, cur: d.currency, month, limit, left: Math.round((limit - spent) * 100) / 100, level: spent > limit ? 'over' : spent >= pfmtAlertAt(b, limit) ? 'near' : '' };
   }
   return { accounts, budget };
 }
@@ -5407,6 +5427,12 @@ function enqueueWrite(table, kind, rowId, payload, notBefore) {
   return op;
 }
 
+// Writes the server confirms while a load is reading it. Each load (snLoadAll)
+// adds a list here for as long as it runs; a write that lands meanwhile is no
+// longer queued and may be missing from what the load read, so the merge keeps
+// this device's copy of those rows too (mergeWithOutbox's `landed`).
+const _loadSinks = new Set();
+
 let _flushing = null, _flushAgain = false;
 function flushOutbox() {
   // Asked again mid-run (back online while a doomed attempt is still out):
@@ -5443,7 +5469,10 @@ function flushOutbox() {
           error = res && res.error;
         } catch (e) { error = e; }
         batch.forEach(o => { o.sending = false; });
-        if (!error) { state.outbox = outbox().filter(o => !batch.includes(o)); saveState(); continue; }
+        if (!error) {
+          _loadSinks.forEach(sink => sink.push(...batch));
+          state.outbox = outbox().filter(o => !batch.includes(o)); saveState(); continue;
+        }
         if (batch.length > 1 && isPermanentDbError(error)) {
           // One bad row refuses the whole request: send these one by one to find it.
           batch.forEach(o => { o.single = true; });
@@ -5472,9 +5501,11 @@ function flushOutbox() {
 
 // Server rows win, except where this device still has a change on its way: a
 // row with a queued (or refused) insert or update keeps its local version, and
-// a row queued for deletion stays gone.
-function mergeWithOutbox(table, serverRows, localRows) {
-  const ops = [...outbox(), ...rejectedWrites()].filter(o => o.table === table && o.userId === state.userId);
+// a row queued for deletion stays gone. `landed` are writes that reached the
+// server while the load was reading it (see _loadSinks): they count as still
+// on their way, since the server copy in hand may predate them.
+function mergeWithOutbox(table, serverRows, localRows, landed) {
+  const ops = [...outbox(), ...rejectedWrites(), ...(landed || [])].filter(o => o.table === table && o.userId === state.userId);
   if (!ops.length) return serverRows;
   const gone = new Set(ops.filter(o => o.kind === 'delete').map(o => o.rowId));
   const kept = new Set(ops.filter(o => o.kind !== 'delete' && !gone.has(o.rowId)).map(o => o.rowId));
@@ -5606,14 +5637,15 @@ async function saveAssetPair({ amt, desc, cat, from, to, currency, date, notes }
   });
   saveState();
 
+  // Queued now and sent in the background, never awaited: waiting for the
+  // network here kept the form open on a slow line, and a second tap on Save
+  // wrote the pair again (both accounts moved twice).
   if (state.userId) {
-    await Promise.all(created.map(txn =>
-      dbInsert('transactions', {
-        id: txn.id, user_id: state.userId, type: txn.type, amount: txn.amount, description: txn.description,
-        category: txn.category, account: txn.account, date: txn.date,
-        notes: txn.notes, currency: txn.currency, transfer_group: group, transfer_peer: txn.transferPeer
-      }).catch(e => showToast('Sync failed: ' + e.message, 'error'))
-    ));
+    created.forEach(txn => dbInsert('transactions', {
+      id: txn.id, user_id: state.userId, type: txn.type, amount: txn.amount, description: txn.description,
+      category: txn.category, account: txn.account, date: txn.date,
+      notes: txn.notes, currency: txn.currency, transfer_group: group, transfer_peer: txn.transferPeer
+    }));
   } else {
     showToast('Not signed in — saved locally only. Please sign in to sync.', 'error');
   }
@@ -5623,7 +5655,8 @@ async function saveAssetPair({ amt, desc, cat, from, to, currency, date, notes }
   renderAll();
 }
 
-// Editing an asset, covering every combination of funding before/after:
+// Editing an asset, covering every combination of funding before/after. The
+// writes are queued in order and not awaited, so the form closes at once:
 //   none → none    plain field update
 //   none → funded  create the matching expense leg and link them
 //   funded → none  drop the expense leg, money returns to the source
@@ -5653,7 +5686,7 @@ async function updateAssetFunding(editId, { amt, desc, cat, to, currency, date, 
                                 account:fundFrom, currency, date, notes });
     assetRow.transferPeer   = fundFrom;
     expenseLeg.transferPeer = to;
-    await Promise.all([syncRow(assetRow), syncRow(expenseLeg)]);
+    syncRow(assetRow); syncRow(expenseLeg);
 
   } else if (fundFrom && !expenseLeg) {
     const g = group || ('ag_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8));
@@ -5663,11 +5696,10 @@ async function updateAssetFunding(editId, { amt, desc, cat, to, currency, date, 
                   account:fundFrom, date, notes, currency, transferGroup:g, transferPeer:to,
                   created: nowStamp() };
     state.transactions.unshift(leg);
-    await syncRow(assetRow, { transfer_group: g });
+    syncRow(assetRow, { transfer_group: g });
     if (state.userId) {
-      await dbInsert('transactions', { id: leg.id, user_id: state.userId, type:'expense', amount:amt,
-        description:desc, category:cat, account:fundFrom, date, notes, currency, transfer_group:g, transfer_peer:to })
-        .catch(e => showToast('Sync failed: ' + e.message, 'error'));
+      dbInsert('transactions', { id: leg.id, user_id: state.userId, type:'expense', amount:amt,
+        description:desc, category:cat, account:fundFrom, date, notes, currency, transfer_group:g, transfer_peer:to });
     }
 
   } else if (!fundFrom && expenseLeg) {
@@ -5677,10 +5709,10 @@ async function updateAssetFunding(editId, { amt, desc, cat, to, currency, date, 
     if (state.userId && rid) {
       dbDelete('transactions', rid).catch(e => showToast('Delete: ' + e.message, 'warning'));
     }
-    await syncRow(assetRow, { transfer_group: '' });
+    syncRow(assetRow, { transfer_group: '' });
 
   } else {
-    await syncRow(assetRow);
+    syncRow(assetRow);
   }
 
   saveState();
@@ -5706,14 +5738,15 @@ async function saveTransferPair({ amt, recvAmt, desc, cat, from, to, fromCur, to
   });
   saveState();
 
+  // Queued now and sent in the background, never awaited: waiting for the
+  // network here kept the form open on a slow line, and a second tap on Save
+  // wrote the pair again (both accounts moved twice).
   if (state.userId) {
-    await Promise.all(created.map(txn =>
-      dbInsert('transactions', {
-        id: txn.id, user_id: state.userId, type: txn.type, amount: txn.amount, description: txn.description,
-        category: txn.category, account: txn.account, date: txn.date,
-        notes: txn.notes, currency: txn.currency, transfer_group: group, transfer_peer: txn.transferPeer
-      }).catch(e => showToast('Sync failed: ' + e.message, 'error'))
-    ));
+    created.forEach(txn => dbInsert('transactions', {
+      id: txn.id, user_id: state.userId, type: txn.type, amount: txn.amount, description: txn.description,
+      category: txn.category, account: txn.account, date: txn.date,
+      notes: txn.notes, currency: txn.currency, transfer_group: group, transfer_peer: txn.transferPeer
+    }));
   } else {
     showToast('Not signed in — transfer saved locally only. Please sign in to sync.', 'error');
   }
@@ -5751,16 +5784,17 @@ async function updateTransferPair(editId, { amt, recvAmt, desc, cat, from, to, f
                        description: desc, category: cat, date, notes });
   saveState();
 
+  // Queued, not awaited, so the form closes at once (see saveTransferPair).
   if (state.userId) {
-    await Promise.all([out, inc].map(leg => {
+    [out, inc].forEach(leg => {
       const rid = _snId(leg);
-      if (!rid) return Promise.resolve();
-      return dbUpdate('transactions', rid, {
+      if (!rid) return;
+      dbUpdate('transactions', rid, {
         type: leg.type, amount: leg.amount, description: leg.description,
         category: leg.category, account: leg.account, date: leg.date,
         notes: leg.notes, currency: leg.currency, transfer_group: leg.transferGroup, transfer_peer: leg.transferPeer
-      }).catch(e => showToast('Sync: ' + e.message, 'warning'));
-    }));
+      });
+    });
   }
 
   showToast(`Transfer updated · ${from} → ${to}`, 'success');
@@ -5768,7 +5802,16 @@ async function updateTransferPair(editId, { amt, recvAmt, desc, cat, from, to, f
   renderAll();
 }
 
+// One save per open form. Save does nothing unless the form is open, and
+// nothing while a save is still running: a quick second tap used to write a
+// transfer or a funded purchase twice (B-02).
+let _savingTxn = false;
 async function saveTransaction() {
+  if (_savingTxn || !document.getElementById('txn-modal').classList.contains('open')) return;
+  _savingTxn = true;
+  try { await saveTransactionNow(); } finally { _savingTxn = false; }
+}
+async function saveTransactionNow() {
   const amt   = amountIn('txn-amount');
   const desc  = document.getElementById('txn-desc').value.trim();
   const cat   = document.getElementById('txn-cat').value;
@@ -6684,7 +6727,9 @@ function openBudgetModal(id = null) {
   document.getElementById('budget-edit-id').value            = id !== null ? id : '';
   document.getElementById('budget-amount').value             = '';
   document.getElementById('budget-spent').value              = '0';
-  document.getElementById('budget-alert').value              = '80';
+  // Blank, not "80": the box is an amount, so 80 meant S$80 on any limit. Left
+  // blank, a new budget saves 80% of its limit (saveBudget).
+  document.getElementById('budget-alert').value              = '';
   document.getElementById('budget-currency').value           = state.currency;
 
   if (editing) {
@@ -6700,7 +6745,15 @@ function openBudgetModal(id = null) {
     document.getElementById('budget-cat').disabled = false;
   }
   renderBudgetSuggestions();
+  refreshAlertPlaceholder();
   document.getElementById('budget-modal').classList.add('open');
+}
+// What a blank alert means, shown in the box: 80% of the limit typed so far.
+function refreshAlertPlaceholder() {
+  const box = document.getElementById('budget-alert');
+  if (!box) return;
+  const amt = parseFloat(document.getElementById('budget-amount').value);
+  box.placeholder = amt > 0 ? t('ph_alert_auto').replace('{amt}', (Math.round(amt * 0.8 * 100) / 100).toFixed(2)) : t('ph_alert_default');
 }
 function closeBudgetModal() {
   document.getElementById('budget-cat').disabled = false;
@@ -6735,22 +6788,30 @@ function renderBudgetSuggestions() {
 function useBudgetSuggestion(btn) {
   document.getElementById('budget-amount').value = btn.dataset.v;
   document.querySelectorAll('#budget-suggest .bsug-chip').forEach(b => b.classList.toggle('on', b === btn));
+  refreshAlertPlaceholder();
 }
 
 async function saveBudget() {
   const cat      = document.getElementById('budget-cat').value;
   const amt      = parseFloat(document.getElementById('budget-amount').value);
   const spent    = parseFloat(document.getElementById('budget-spent').value) || 0;
-  const alert    = parseFloat(document.getElementById('budget-alert').value);
+  const alertRaw = document.getElementById('budget-alert').value.trim();
+  let   alert    = parseFloat(alertRaw);
   const currency = document.getElementById('budget-currency').value;
   const editId   = document.getElementById('budget-edit-id').value;
 
   if (!amt || amt <= 0) { showToast(t('toast_enter_budget_amt'), 'error'); return; }
-  // Refused rather than accepted-and-ignored: a threshold of 400 saves cleanly,
-  // looks fine, and then never warns about anything for the rest of the budget's
-  // life. The form's min/max attributes alone don't stop it — they don't apply
-  // to a value set programmatically or pasted in.
-  if (!isValidAlertAmount(alert)) {
+  if (alertRaw === '') {
+    // Left blank: a new budget warns at 80% of its limit. An existing budget
+    // keeps the alert it has (none stays none, which also means 80% of the
+    // limit), so saving an edit never changes an alert nobody typed.
+    const was = editId !== '' ? state.budgets.find(b => b.id == editId) : null;
+    alert = was ? (Number(was.alertAmount) || 0) : Math.round(amt * 0.8 * 100) / 100;
+  } else if (!isValidAlertAmount(alert)) {
+    // Refused rather than accepted-and-ignored: a threshold of 400 saves cleanly,
+    // looks fine, and then never warns about anything for the rest of the budget's
+    // life. The form's min/max attributes alone don't stop it — they don't apply
+    // to a value set programmatically or pasted in.
     showToast(t('toast_alert_amount'), 'error');
     return;
   }
@@ -7870,7 +7931,8 @@ const textTone = c => String(c).replace(/var\(--(coral|jade-d|jade|sky|amber|ind
 
 function calcStats() {
   const txns = getMonthTxns();
-  const currencies = [...new Set(txns.map(t => t.currency || state.currency))].sort();
+  // The home currency first, then A→Z, as on every other page.
+  const currencies = [...new Set(txns.map(t => t.currency || state.currency))].sort(byHomeCurrency);
   const byCur = {};
   currencies.forEach(c => { byCur[c] = curStats(c, txns, state.filterMonth); });
   return {
@@ -7907,9 +7969,9 @@ function nextMonthKey(ym) {
 
 // Budgets have no month of their own — the same limit applies every month —
 // so "last month's leftover" is computed on the fly from transaction history
-// rather than stored anywhere. Opt-in per budget via b.rollover, and kept out
-// of the ServiceNow payload: it is a local display preference, not data that
-// needs to survive on another device.
+// rather than stored anywhere. Opt-in per budget via b.rollover, which is saved
+// to the budget's row (toggleBudgetRollover), so every device and the alerts
+// see the same limit.
 // `month` is which month's bar is being drawn: the leftover comes from the
 // month before THAT one. Defaulting to state.filterMonth was wrong for Monthly
 // Review, which browses a month of its own — paging it back to March took the
@@ -9265,7 +9327,7 @@ function populateAccountFilter() {
   // A single-currency book has nothing to group by — grouping into one
   // optgroup would just repeat the label the currency filter already hides.
   const optionsHTML = Object.keys(byCur).length > 1
-    ? Object.keys(byCur).sort().map(cur =>
+    ? Object.keys(byCur).sort(byHomeCurrency).map(cur =>
         `<optgroup label="${esc(cur)}">${byCur[cur].map(a => `<option value="${esc(a)}">${esc(a)}</option>`).join('')}</optgroup>`
       ).join('')
     : accs.map(a => `<option value="${esc(a)}">${esc(a)}</option>`).join('');
@@ -9337,7 +9399,7 @@ const noteFromRow = r => ({ id: r.id, text: r.body || '', amount: r.amount == nu
 const noteToRow = n => ({ id: n.id, user_id: state.userId, body: n.text || '', amount: n.amount == null || n.amount === '' ? null : Number(n.amount),
   currency: n.currency || null, due_date: n.dueDate || null, kind: n.kind || null, account: n.account || null, pinned: !!n.pinned,
   done_at: n.doneAt || null, txn_id: n.txnId && UUID_RE.test(String(n.txnId)) ? n.txnId : null });
-function applyLoadedNotes(res, local) {
+function applyLoadedNotes(res, local, landed) {
   const was = !!state.notesSynced;
   if (!res || res.error) {
     if (res && res.error) console.warn('notes kept on this device (database update 008 not run yet):', res.error.message);
@@ -9346,7 +9408,7 @@ function applyLoadedNotes(res, local) {
     return;
   }
   state.notesSynced = true;
-  const merged = mergeWithOutbox('notes', (res.data || []).map(noteFromRow), local);
+  const merged = mergeWithOutbox('notes', (res.data || []).map(noteFromRow), local, landed);
   // Notes written before the notes table existed are shared now, once.
   if (!was) {
     const have = new Set(merged.map(n => String(n.id)));
@@ -10361,13 +10423,19 @@ function setBudgetCur(cur) {
   renderBudgets();
 }
 
-// Local-only preference — see the note on getBudgetRollover(). Not sent to
-// ServiceNow, so it will not follow this budget to another device.
+// Saved to the account like any other change, so the switch stays on after a
+// reload, follows the budget to every device, and the Telegram alert (which
+// reads the server's copy) judges against the same limit the card shows. It
+// used to stay on this device only, and every load switched it off again.
+// Only this switch sends rollover: nothing else writes it, so no budget the
+// owner hasn't touched is changed.
 function toggleBudgetRollover(id, checked) {
   const b = state.budgets.find(x => x.id == id);
   if (!b) return;
-  b.rollover = checked;
+  b.rollover = !!checked;
   saveState();
+  const rid = _snId(b);
+  if (state.userId && rid) dbUpdate('budgets', rid, { rollover: b.rollover });
   renderBudgets();
 }
 
@@ -10403,7 +10471,7 @@ function renderBudgets() {
     const pctShown = Math.max(0, pctReal);
     const left     = Math.min(effAmt, effAmt - spent);
     const over  = spent > effAmt;
-    const near  = spent >= pfmtAlertAt(b) && !over;
+    const near  = spent >= pfmtAlertAt(b, effAmt) && !over;
     // A threshold outside 10–100 can never be reached, so this budget is not
     // warning anyone — say so on the card instead of letting it look healthy.
     const badPct = alertAboveLimit(b);
@@ -10445,7 +10513,7 @@ function renderBudgets() {
 
   // Stacked per-currency sections pushed the second currency below a screenful
   // of the first. Tabs put one tap between them instead of a scroll.
-  const curKeys = Object.keys(budgetsByCur).sort();
+  const curKeys = Object.keys(budgetsByCur).sort(byHomeCurrency);
   if (!curKeys.includes(state.budgetCur)) {
     state.budgetCur = curKeys.includes(state.currency) ? state.currency : curKeys[0];
   }
@@ -11285,7 +11353,7 @@ function renderMonthlyReview() {
         const limit = getBudgetLimit(budget, mk);
         const over  = amt > limit;
         const used  = limit > 0 ? Math.max(0, amt / limit * 100) : 0;
-        const level = over ? 'over' : amt >= pfmtAlertAt(budget) ? 'near' : 'ok';
+        const level = over ? 'over' : amt >= pfmtAlertAt(budget, limit) ? 'near' : 'ok';
         const tip   = over ? `${fmtWithCur(amt - limit, cur)} ${t('review_over')} ${fmtWithCur(limit, cur)}`
                            : `${fmtWithCur(limit - amt, cur)} ${t('budget_left')} ${t('review_of')} ${fmtWithCur(limit, cur)}`;
         budHTML = `<span class="review-bud" title="${tip}"><span class="review-mini"><i class="${level}" style="width:${Math.min(used, 100).toFixed(1)}%"></i></span>`
@@ -13099,96 +13167,114 @@ function buildCategoriesList() {
 }
 
 // A complete copy of this account's book — every table plus the preferences
-// that change how it reads, in one file.
+// that change how it reads, in one file (format 3).
 //
-// Deliberately carries no ServiceNow password or token, no AI key and no
-// app-lock PIN hash. A backup gets copied to places a credential should never
-// follow, and reissuing a login costs far less than containing a leaked one.
-// sys_ids are kept so a restore can be matched against existing records rather
-// than blindly duplicating them.
+// Each table is an array of rows under the database's own column names, with
+// their ids, the same shape as the Mac backup's <table>.json, so one restore
+// path can read both. A restore writes the signed-in user's id, so user_id is
+// left out. Rows still waiting to be sent are in the file too (pending_sync
+// says how many). Receipt photos are files in Storage, not rows: the file
+// counts them and says receipt_files_included: false (the Mac backup copies
+// them). Format 2 used sys_id for id, created for created_at and
+// monthly_contribution for monthly.
+//
+// Deliberately carries no password or token, no AI key and no app-lock PIN
+// hash. A backup gets copied to places a credential should never follow, and
+// reissuing a login costs far less than containing a leaked one.
 async function exportFullBackup() {
   if (!state.transactions.length && !state.accounts.length) {
     showToast('Nothing to back up yet', 'info'); return;
   }
+  const cur = x => x.currency || state.currency;
+  // 'YYYY-MM-DD HH:MM:SS' (UTC, how the app keeps it) → ISO, as the database has it.
+  const ts = v => !v ? null : /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(v) ? v.replace(' ', 'T') + 'Z' : String(v);
+  const mine = o => o.userId === state.userId;
+  const notes = state.notes || [];
+  const counts = { accounts: state.accounts.length, transactions: state.transactions.length,
+                   budgets: state.budgets.length, goals: state.goals.length, bills: state.bills.length,
+                   notes: notes.length, receipts: state.transactions.filter(t => t.receiptPath).length };
   const payload = {
     pfmt_backup: {
-      format_version : 2,
+      format_version : 3,
       exported_at    : new Date().toISOString(),
+      app_version    : _bootPrint,
       user           : state.userEmail || '',
       base_currency  : state.currency,
-      counts         : { accounts: state.accounts.length, transactions: state.transactions.length,
-                         budgets: state.budgets.length,  goals: state.goals.length,
-                         bills: state.bills.length },
+      counts,
+      // Changes made on this device that the server didn't have yet. They are
+      // in the file all the same: the rows below are this device's copy.
+      pending_sync   : outbox().filter(mine).length + rejectedWrites().filter(mine).length,
       secrets_included: false,
       // Every transaction is paged in on load, so the file is the whole book.
-      // Kept so a restore can still check it, as older files carried it too.
-      complete       : true
-    },
-    // The profile row, minus anything that authenticates as this user.
-    user_profile: {
-      display_name: state.displayName || '',
-      email       : state.userEmail   || '',
-      currency    : state.currency,
-      language    : state.language,
-      avatar_color: state.avatarColor || '',
-      monthly_income_target: +state.monthlyIncomeTarget || 0
+      complete       : true,
+      receipt_files_included: false
     },
     categories: buildCategoriesList(),
     accounts: state.accounts.map(a => ({
-      name: a.name, type: a.type, institution: a.institution || '',
-      currency: a.currency || state.currency,
-      starting_balance : +a.balance || 0,
-      effective_balance: effectiveBal(a),
-      is_active: a.isActive !== false,
-      icon: a.icon || '', sort_order: a.sortOrder ?? null, sys_id: _snId(a) || ''
+      id: a.id, name: a.name, type: a.type, institution: a.institution || '', currency: cur(a),
+      starting_balance: +a.balance || 0, is_active: a.isActive !== false, icon: a.icon || '',
+      sort_order: a.sortOrder ?? null, created_at: a.createdAt || null,
+      // A check only, never restored: the balance is worked out from the rows.
+      effective_balance: effectiveBal(a)
     })),
     // transfer_group is what pairs the two legs of a transfer or a funded asset
-    // purchase. Without it a restore produces two unrelated rows, the balances
-    // stop reconciling, and an asset purchase returns as a plain transfer.
+    // purchase; settles and recurring_source point at other rows' ids. Without
+    // them a restore produces unrelated rows and the balances stop reconciling.
     transactions: state.transactions.map(t => ({
-      date: t.date, type: t.type, amount: +t.amount || 0,
-      description: t.description, category: t.category, account: t.account,
-      currency: t.currency || state.currency, notes: t.notes || '',
-      transfer_group: t.transferGroup || '', transfer_peer: t.transferPeer || '',
-      created: t.created || '', sys_id: _snId(t) || '',
-      state: t.snState || '2',
-      is_recurring: !!t.isRecurring,
-      recurring_frequency: t.recurringFrequency || '',
-      next_run_date: t.nextRunDate || '',
-      recurring_source: t.recurringSource || ''
+      id: t.id, type: t.type, amount: +t.amount || 0, description: t.description, category: t.category,
+      account: t.account, date: t.date, notes: t.notes || '', currency: cur(t),
+      // null, not '', when a row isn't linked: the database and the Mac backup
+      // hold null there, and Telegram reads unlinked rows with is.null.
+      transfer_group: t.transferGroup || null, transfer_peer: t.transferPeer || null,
+      is_recurring: !!t.isRecurring, recurring_frequency: t.recurringFrequency || '',
+      next_run_date: t.nextRunDate || null, recurring_source: t.recurringSource || null,
+      owed_by: t.owedBy || null, settles: t.settles || null, receipt_path: t.receiptPath || null,
+      created_at: ts(t.created)
     })),
     budgets: state.budgets.map(b => ({
-      category: b.category, amount: +b.amount || 0,
-      currency: b.currency || state.currency,
-      alert_amount: b.alertAmount || 0,
-      rollover: !!b.rollover,
-      spent_this_month: getBudgetSpent(b.category, b.currency),
-      period_start: b.periodStart || '', period_end: b.periodEnd || '',
-      sys_id: _snId(b) || ''
-    })),
-    goals: state.goals.map(g => ({
-      name: g.name, icon: g.icon || '', target: +g.target || 0, current: +g.current || 0,
-      monthly_contribution: +g.monthly || 0, target_date: g.date || '',
-      remarks: g.remarks || '', currency: g.currency || state.currency,
-      linked_account: g.linkedAccount || '', sys_id: _snId(g) || ''
+      id: b.id, category: b.category, currency: cur(b), amount: +b.amount || 0,
+      alert_amount: +b.alertAmount || 0, rollover: !!b.rollover, spent: +b.spent || 0,
+      period_start: b.periodStart || null, period_end: b.periodEnd || null, created_at: b.createdAt || null
     })),
     // Bills carry no "paid" state — whether one is settled is recomputed from
     // the transactions above — so a bill is only ever the standing expectation.
     bills: state.bills.map(b => ({
-      name: b.name, amount: +b.amount || 0, currency: b.currency || state.currency,
-      category: b.category, account: b.account || '', due_day: b.dueDay || 1,
-      amount_varies: !!b.amountVaries, is_active: b.isActive !== false,
-      notes: b.notes || '', sys_id: _snId(b) || ''
+      id: b.id, name: b.name, amount: +b.amount || 0, currency: cur(b), category: b.category,
+      account: b.account || '', due_day: b.dueDay || 1, amount_varies: !!b.amountVaries,
+      is_active: b.isActive !== false, notes: b.notes || '', created_at: b.createdAt || null
     })),
+    goals: state.goals.map(g => ({
+      id: g.id, name: g.name, icon: g.icon || '', target: +g.target || 0, current: +g.current || 0,
+      monthly: +g.monthly || 0, target_date: g.date || null, remarks: g.remarks || '', currency: cur(g),
+      linked_account: g.linkedAccount || '', created_at: g.createdAt || null
+    })),
+    // My notes, including any that have never reached the server.
+    notes: notes.map(n => {
+      const row = Object.assign({}, noteToRow(n), { created_at: n.created || null });
+      delete row.user_id;
+      return row;
+    }),
+    // Every setting that changes how the book reads. Never the AI key.
     preferences: {
       currency: state.currency, language: state.language, theme: state.theme,
-      budget_alerts: state.budgetAlerts, now_assist: state.nowAssist,
+      budget_alerts: state.budgetAlerts, now_assist: state.nowAssist, balances_masked: !!state.balancesMasked,
       trend_months: state.trendMonths, trend_metric: state.trendMetric,
+      display_name: state.displayName || '', avatar_color: state.avatarColor || '',
+      monthly_income_target: +state.monthlyIncomeTarget || 0,
       // Where alerts go, but never the bot token — that lives only in the Edge
       // Function's secrets, and a backup should not carry a credential.
       telegram_chat_id: state.telegramChatId || '',
       notify_budget: !!state.notifyBudget, notify_bills: !!state.notifyBills,
-      bill_lead_days: +state.billLeadDays || 3
+      bill_lead_days: +state.billLeadDays || 3,
+      saved_searches: state.savedSearches || []
+    },
+    // This device's own settings, which never go to the server. Never the
+    // App Lock PIN hash, the AI key or the outbox itself.
+    device: {
+      account_order: state.accountOrder || [],
+      import_prefs: state.importPrefs || {},
+      fx_rates_own: (state.fx && state.fx.manual) || {},
+      repeat_dismissed: state.repeatDismissed || []
     }
   };
   const c = payload.pfmt_backup.counts;
@@ -13207,7 +13293,7 @@ async function exportFullBackup() {
   }
   renderBackupReminder();
   renderExportSummary();
-  showToast(`Backup saved — ${c.transactions} transactions, ${c.accounts} accounts, ${c.budgets} budgets, ${c.goals} goals`, 'success');
+  showToast(`Backup saved — ${c.transactions} transactions, ${c.accounts} accounts, ${c.budgets} budgets, ${c.goals} goals, ${c.notes} note${c.notes === 1 ? '' : 's'}`, 'success');
 }
 
 /* ── BACKUP REMINDER ── */
@@ -14202,6 +14288,11 @@ function _hideSNLogin() {
 
 // ── Load all data from Supabase ────────────────────────────────
 async function snLoadAll({ quiet = false } = {}) {
+  // Every write that lands while this load runs: a row saved, changed or
+  // deleted meanwhile keeps this device's version instead of the older copy
+  // the load read (B-03).
+  const landed = [];
+  _loadSinks.add(landed);
   try {
     const uid = state.userId;
     const [txnsRes, budgetsRes, goalsRes, accountsRes, prefRes, billsRes, backupsRes, notesRes] = await Promise.all([
@@ -14284,7 +14375,8 @@ async function snLoadAll({ quiet = false } = {}) {
       currency : b.currency || state.currency,
       rollover : !!b.rollover,
       periodStart: b.period_start || '',
-      periodEnd  : b.period_end   || ''
+      periodEnd  : b.period_end   || '',
+      createdAt  : b.created_at   || ''   // for the backup file only; never sent
     }));
     state.goals = goals.map(g => ({
       id       : g.id,
@@ -14296,7 +14388,8 @@ async function snLoadAll({ quiet = false } = {}) {
       date     : g.target_date || '',
       remarks  : g.remarks || '',
       currency : g.currency || state.currency,
-      linkedAccount: g.linked_account || ''
+      linkedAccount: g.linked_account || '',
+      createdAt: g.created_at || ''   // for the backup file only; never sent
     }));
     if (!billsRes.error) {
       state.bills = (billsRes.data || []).map(b => ({
@@ -14309,7 +14402,8 @@ async function snLoadAll({ quiet = false } = {}) {
         dueDay      : b.due_day || 1,
         amountVaries: !!b.amount_varies,
         isActive    : b.is_active !== false,
-        notes       : b.notes || ''
+        notes       : b.notes || '',
+        createdAt   : b.created_at || ''   // for the backup file only; never sent
       }));
     }
     state.accounts = accounts.map(a => ({
@@ -14321,7 +14415,8 @@ async function snLoadAll({ quiet = false } = {}) {
       currency   : a.currency || 'SGD',
       icon       : a.icon || '',
       isActive   : a.is_active !== false,
-      sortOrder  : a.sort_order ?? null
+      sortOrder  : a.sort_order ?? null,
+      createdAt  : a.created_at || ''   // for the backup file only; never sent
     }));
     // Whether the database has sort_order (migration 007). A select returns
     // every column, so its rows say; with no accounts yet, nothing changes.
@@ -14358,9 +14453,9 @@ async function snLoadAll({ quiet = false } = {}) {
 
     // Retag legacy transfers now that their real category is known.
     ['transactions', 'budgets', 'goals', 'accounts', 'bills'].forEach(tbl => {
-      state[tbl] = mergeWithOutbox(tbl, state[tbl] || [], localCopy[tbl]);
+      state[tbl] = mergeWithOutbox(tbl, state[tbl] || [], localCopy[tbl], landed);
     });
-    applyLoadedNotes(notesRes, localCopy.notes);
+    applyLoadedNotes(notesRes, localCopy.notes, landed);
     state.accounts = orderAccounts(state.accounts);
     // The first load after migration 007: if no device has stored an order
     // yet and this one was arranged, it shares that order, so every device
@@ -14394,6 +14489,8 @@ async function snLoadAll({ quiet = false } = {}) {
     updateLastSync();
     showToast('Could not load data from Supabase: ' + e.message, 'error');
     return false;
+  } finally {
+    _loadSinks.delete(landed);
   }
 }
 
@@ -14482,11 +14579,34 @@ async function saveProfile() {
 }
 
 async function changePassword() {
+  const current = document.getElementById('prof-pw-current')?.value || '';
   const newPw   = document.getElementById('prof-pw-new')?.value    || '';
   const confirm = document.getElementById('prof-pw-confirm')?.value || '';
 
   if (!newPw)   { showToast('Enter a new password', 'error'); return; }
   if (newPw !== confirm) { showToast('Passwords do not match', 'error'); return; }
+  if (newPw.length < 6) { showToast('The new password needs at least 6 characters', 'error'); return; }
+  // The current password is checked first, against the signed-in email.
+  // Without this, anyone at an unlocked app could set a new password and take
+  // the account on every device.
+  if (!current) { showToast('Enter your current password', 'error'); return; }
+  if (!state.userEmail) { showToast('Sign in again to change your password', 'error'); return; }
+  try {
+    const { error: checkErr } = await sb.auth.signInWithPassword({ email: state.userEmail, password: current });
+    if (checkErr) {
+      // Only a real wrong-password answer says so. Other refusals come back as
+      // 400 too ("Email not confirmed"), and each shows its own message.
+      const msg = checkErr.message || '';
+      const wrong = checkErr.code === 'invalid_credentials' || /invalid login credentials/i.test(msg);
+      showToast(wrong ? 'Current password is wrong'
+        : checkErr.status === 400 && msg ? `Couldn't check your current password: ${msg}`
+        : `Couldn't check your current password (${msg || 'no connection'}). Try again.`, 'error');
+      return;
+    }
+  } catch (e) {
+    showToast(`Couldn't check your current password (${(e && e.message) || 'no connection'}). Try again.`, 'error');
+    return;
+  }
 
   try {
     const { error } = await sb.auth.updateUser({ password: newPw });

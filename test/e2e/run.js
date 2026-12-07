@@ -23,8 +23,20 @@
  *       node test/e2e/run.js --shots DIR (also save screenshots of key screens)
  *       node test/e2e/run.js --fit       (only the phone-fit audit, at every size, with a full report)
  *       node test/e2e/run.js --fit-shots DIR [--widths=320,390] [--themes=dark,light]
- *       node test/e2e/run.js --page-shots DIR [--themes=command,dark] [--pages=dashboard,accounts] [--sizes=1100x800,390x844] [--lang=zh] [--full] [--rich]
- *                                         (screenshots of every screen, scrolled top to bottom)
+ *       node test/e2e/run.js --page-shots DIR [--themes=command,dark] [--pages=dashboard,accounts] [--sizes=1100x800,390x844] [--lang=zh] [--full] [--rich] [--open=WINDOW]
+ *                                         (screenshots of every screen, scrolled top to bottom;
+ *                                          --open=set-<group> opens a Settings tab, so use it
+ *                                          with --pages=settings)
+ *       node test/e2e/run.js --fixes [--no-offline] [--rev=4161637]
+ *                                         (fixes.js: one check per fixed bug in PLAN.md, named by
+ *                                          its ID, at laptop and phone size, plus B-05's offline
+ *                                          run and the old-data gate: a book saved and a format-2
+ *                                          backup made by the app before the change must give the
+ *                                          same figures now. --rev runs the app as it was at that
+ *                                          commit, where each B- check should fail)
+ *       node test/e2e/run.js --make-fixtures [--rev=4161637]
+ *                                         (writes fixtures/old-book-<rev>.json for the gate)
+ *       Any mode takes --rev=REV to test the app as it was at a commit.
  *       node test/e2e/run.js --pdf DIR [--backup ~/PFMT_Backups/<date> --user <id prefix>]
  *                                         (the monthly statement saved as PDF, as Print → Save as PDF
  *                                          makes it; with --backup, every month of a real book,
@@ -98,12 +110,25 @@ function seedSource(backup, user) {
   window.__bookMonths = [...new Set(BOOK.transactions.map(t => t.date.slice(0, 7)))].sort();`;
 }
 
-function buildPage(dir, backup, user) {
-  let page = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+// A file as it was at a git revision (--rev), or as it is now.
+function appFile(name, rev) {
+  if (!rev) return fs.readFileSync(path.join(ROOT, name), 'utf8');
+  return require('child_process').execFileSync('git', ['show', `${rev}:${name}`], { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 << 20 });
+}
+
+// The old-data fixtures (--make-fixtures), newest first, for the --fixes run.
+const FIXTURES = path.join(__dirname, 'fixtures');
+function fixtureScript() {
+  const files = fs.existsSync(FIXTURES) ? fs.readdirSync(FIXTURES).filter(f => /^old-book-.*\.json$/.test(f)).sort().reverse() : [];
+  return files.length ? `window.__FIXTURE = ${fs.readFileSync(path.join(FIXTURES, files[0]), 'utf8')};` : '';
+}
+
+function buildPage(dir, backup, user, { rev, fixture } = {}) {
+  let page = appFile('index.html', rev);
   const cdn = page.match(/<script src="https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js[^"]*"[^>]*><\/script>/);
   if (!cdn) throw new Error('could not find the supabase-js <script> tag in index.html');
   page = replaceOnce(page, cdn[0], `<script>${read('fake-supabase.js')}</script>`, 'supabase-js tag');
-  page = replaceOnce(page, '  startApp();\n})();', `${seedSource(backup, user)}\n${read('checks.js')}\n${read('fit.js')}\n${read('fuzz.js')}\n})();`, 'startApp() call in init');
+  page = replaceOnce(page, '  startApp();\n})();', `${seedSource(backup, user)}\n${read('checks.js')}\n${read('fit.js')}\n${read('fuzz.js')}\n${fixtureScript()}\n${read('fixes.js')}\n})();`, 'startApp() call in init');
   // Screenshots should show the finished state, not a modal's fade-in.
   page = page.replace('</style>', '.modal{animation:none!important}</style>');
   const file = path.join(dir, 'app.html');
@@ -304,16 +329,116 @@ async function runOffline(dt) {
     await dt.send('Page.reload', {}, page.sessionId);
     await until("document.readyState === 'complete' && typeof window.supabase === 'object'");
     await sleep(1500);
-    const cached = await evalAsync("caches.open('pfmt-shell-v1').then(c => c.keys()).then(k => k.map(r => r.url).join(' '))");
+    // Whichever pfmt-shell-v* cache the worker uses (sw.js renames it when its rules change).
+    const SHELL = "caches.keys().then(n => n.filter(x => /^pfmt-shell-v/.test(x)).pop() || 'pfmt-shell-none').then(n => caches.open(n))";
+    const cached = await evalAsync(`${SHELL}.then(c => c.keys()).then(k => k.map(r => r.url).join(' '))`);
     ok(/index\.html/.test(cached) && /supabase-js@2\.118\.0/.test(cached), 'offline: the page and its pinned library are cached', cached);
     server.close(); sockets.forEach(s => s.destroy());
     await dt.send('Page.reload', {}, page.sessionId);
     const back = await until("document.readyState === 'complete' && !!document.getElementById('view-dashboard') && typeof window.supabase === 'object'", 20000);
     ok(back, 'offline: with the site unreachable, the app still opens, library and all');
-    const apiCached = await evalAsync("caches.open('pfmt-shell-v1').then(c => c.keys()).then(k => k.map(r => new URL(r.url).hostname).filter(h => h.endsWith('supabase.co')).length)");
+    const apiCached = await evalAsync(`${SHELL}.then(c => c.keys()).then(k => k.map(r => new URL(r.url).hostname).filter(h => h.endsWith('supabase.co')).length)`);
     ok(apiCached === 0, 'offline: no Supabase data request is ever cached', apiCached);
   } finally {
     server.close(); sockets.forEach(s => s.destroy());
+    await dt.send('Target.closeTarget', { targetId: page.targetId }).catch(() => {});
+  }
+  return { results, errors: page.errors.filter(e => !/Failed to fetch|ERR_|NetworkError|Load failed/.test(e)) };
+}
+
+// B-05 (PLAN.md; ARCH-01, ARCH-06): offline opens today's app, update checks
+// don't pile up copies, and a stalled network doesn't hold the app up. The
+// real sw.js (as it is now, or at --rev) takes over from the worker the owner's
+// phone has today (sw.js at 4161637). Each version of the page carries a
+// <meta name="qa-version">, so the check can tell which one opened. Needs
+// network for the first load of supabase-js, as runOffline does.
+async function runOfflineFixes(dt, rev) {
+  const http = require('http');
+  const types = { '.html': 'text/html', '.js': 'text/javascript', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.json': 'application/json' };
+  const swOld = appFile('sw.js', '4161637'), swNow = appFile('sw.js', rev);
+  const pageNow = appFile('index.html', rev);
+  const mode = { sw: swOld, version: 'A', stall: false };
+  const versioned = v => pageNow.replace(/<head>/i, `<head><meta name="qa-version" content="${v}">`);
+  const sockets = new Set();
+  const handler = (req, res) => {
+    if (mode.stall) return;                       // a dead-but-connected signal: the request never answers
+    const rel = decodeURIComponent(req.url.split('?')[0]).replace(/^\/+/, '') || 'index.html';
+    if (rel === 'index.html') { res.writeHead(200, { 'Content-Type': 'text/html', 'Cache-Control': 'no-store' }); res.end(versioned(mode.version)); return; }
+    if (rel === 'sw.js') { res.writeHead(200, { 'Content-Type': 'text/javascript', 'Cache-Control': 'no-store' }); res.end(mode.sw); return; }
+    // Another page on the same site, as Pages serves the guides, test/ and backup/.
+    if (rel === 'qa-other.html') { res.writeHead(200, { 'Content-Type': 'text/html' }); res.end('<!doctype html><title>qa-other</title><p>Not the app</p>'); return; }
+    const file = path.join(ROOT, rel);
+    if (!/^(manifest\.webmanifest|icons\/[\w.-]+|favicon\.ico)$/.test(rel) || !fs.existsSync(file)) { res.writeHead(404); res.end(); return; }
+    res.writeHead(200, { 'Content-Type': types[path.extname(file)] || 'application/octet-stream' });
+    fs.createReadStream(file).pipe(res);
+  };
+  let server = http.createServer(handler);
+  server.on('connection', s => { sockets.add(s); s.on('close', () => sockets.delete(s)); });
+  await new Promise(r => server.listen(0, 'localhost', r));
+  const port = server.address().port, url = `http://localhost:${port}/`;
+  const stop = srv => { srv.close(); sockets.forEach(s => s.destroy()); };
+  const results = [];
+  const ok = (cond, name, detail) => results.push({ ok: !!cond, name, detail: cond ? '' : String(detail === undefined ? '' : detail) });
+  const page = await openPage(dt, url, { width: 390, height: 844, mobile: true });
+  const ev = async expr => { try { return (await dt.sendWithin(8000, 'Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true }, page.sessionId)).result.value; } catch (e) { return undefined; } };
+  const until = async (expr, ms = 30000) => { const end = Date.now() + ms; while (Date.now() < end) { if (await ev(expr)) return true; await sleep(200); } return false; };
+  // __qaOld marks the document a reload is leaving, so a navigation that hangs
+  // is never mistaken for the old page still on screen.
+  const ready = "!window.__qaOld && document.readyState !== 'loading' && !!document.getElementById('view-dashboard') && typeof window.supabase === 'object'";
+  const version = "(document.querySelector('meta[name=qa-version]') || {}).content || '?'";
+  const entries = "caches.keys().then(ns => Promise.all(ns.map(n => caches.open(n).then(c => c.keys())))).then(l => l.reduce((s, k) => s + k.length, 0))";
+  const reload = async () => { await ev('window.__qaOld = true'); dt.send('Page.reload', { ignoreCache: false }, page.sessionId).catch(() => {}); await sleep(300); };
+  try {
+    // Today's phone: the old worker, page A, a few update checks.
+    ok(await until("!!navigator.serviceWorker && !!navigator.serviceWorker.controller") && await until(ready), 'B-05 (set-up): the worker on phones today takes over page A');
+    for (let i = 0; i < 3; i++) await ev('checkForUpdate(true)');
+    // The phone's saved book, with a change still waiting in its outbox. The
+    // new worker renames its cache; that must clear Cache Storage only.
+    await ev("(() => { state.outbox = (state.outbox || []).concat({ opId: 'qa-b05-op', table: 'transactions', kind: 'upsert', rowId: 'qa-b05-row', payload: { id: 'qa-b05-row' }, userId: 'qa-b05-user', notBefore: 0, tries: 0 }); saveState(); localStorage.setItem('pfmt_qa_b05', 'kept'); return true; })()");
+    // Publish B with the worker as it is now; open online.
+    mode.sw = swNow; mode.version = 'B';
+    await ev("navigator.serviceWorker.getRegistration().then(r => r && r.update())");
+    await sleep(1500);
+    await reload(); await until(ready); await sleep(800);
+    await reload(); await until(ready);
+    ok(await ev(version) === 'B', 'B-05: online, the new version B opens', await ev(version));
+    const names = await ev("caches.keys()") || [];
+    ok(names.includes('pfmt-shell-v2') && !names.includes('pfmt-shell-v1'), 'B-05: the cache is now pfmt-shell-v2, and v1 is deleted', JSON.stringify(names));
+    const kept = await ev("localStorage.getItem('pfmt_qa_b05') === 'kept' && (JSON.parse(localStorage.getItem('pfmt_state_v2') || '{}').outbox || []).some(o => o.opId === 'qa-b05-op')");
+    ok(kept === true, 'B-05: renaming the cache leaves localStorage alone: the saved book and the change waiting in its outbox are still there', kept);
+    const before = await ev(entries);
+    for (let i = 0; i < 10; i++) await ev('checkForUpdate(true)');
+    await sleep(500);
+    const after = await ev(entries);
+    ok(before === after, 'B-05: after 10 update checks the cache holds the same number of entries', `${before} → ${after}`);
+    // Open another page of the site while the worker is in charge, then come
+    // back. The app's stored copy must still be the app, and the other page
+    // is never stored.
+    await ev("window.__qaOld = true; location.href = 'qa-other.html'; true");
+    const otherOpened = await until("document.title === 'qa-other'", 10000);
+    await sleep(500);
+    const stored = await ev("caches.open('pfmt-shell-v2').then(c => c.match(new URL('index.html', location.href).href)).then(r => r ? r.text() : '').then(t => /qa-version\" content=\"B\"/.test(t) && !/Not the app/.test(t))");
+    const otherKept = await ev("caches.keys().then(ns => Promise.all(ns.map(n => caches.open(n).then(c => c.keys())))).then(l => l.flat().some(r => /qa-other/.test(r.url)))");
+    ok(otherOpened && stored === true && otherKept === false, 'B-05: opening another page of the site leaves the app\'s stored copy as the app, and that page isn\'t stored',
+       JSON.stringify({ otherOpened, stored, otherKept }));
+    await ev("location.href = './'; true");
+    await until(ready);
+    // No connection at all: B must open, not an older copy.
+    stop(server);
+    await reload();
+    ok(await until(ready, 15000) && await ev(version) === 'B', 'B-05: offline, today\'s version B opens (not an older stored copy)', await ev(version));
+    // A stalled network: connected, but nothing ever answers.
+    mode.stall = true;
+    server = http.createServer(handler);
+    server.on('connection', s => { sockets.add(s); s.on('close', () => sockets.delete(s)); });
+    await new Promise(r => server.listen(port, 'localhost', r));
+    const t0 = Date.now();
+    await reload();
+    const opened = await until(ready, 8000);
+    const ms = Date.now() - t0;
+    ok(opened && ms <= 3000 && await ev(version) === 'B', 'B-05: with the network stalled, the app opens from its cache within 3 s', opened ? `${ms} ms, version ${await ev(version)}` : 'did not open in 8 s');
+  } finally {
+    stop(server);
     await dt.send('Target.closeTarget', { targetId: page.targetId }).catch(() => {});
   }
   return { results, errors: page.errors.filter(e => !/Failed to fetch|ERR_|NetworkError|Load failed/.test(e)) };
@@ -401,7 +526,9 @@ async function main() {
   if (!chrome) { console.error('Chrome or Chromium not found. Set CHROME_PATH.'); process.exit(1); }
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pfmt-e2e-'));
   const argOf = name => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : null; };
-  const url = buildPage(dir, argOf('--backup'), argOf('--user'));
+  // --rev=4161637: the app as it was at that commit (to show a check fails before its fix).
+  const rev = (process.argv.find(a => a.startsWith('--rev=')) || '').slice(6) || null;
+  const url = buildPage(dir, argOf('--backup'), argOf('--user'), { rev, fixture: process.argv.includes('--fixes') });
   chromePath = chrome;
   browser = await launch(chrome);
 
@@ -415,6 +542,51 @@ async function main() {
     { name: 'phone (390px, Aurora)', query: '?theme=aurora', size: { width: 390, height: 844, mobile: true } },
   ];
   let failed = 0;
+  if (process.argv.includes('--make-fixtures')) {
+    // The old-data fixture: a rich book saved, and backed up, by the app at
+    // --rev (default 4161637, the last commit before Batch 1), with the
+    // figures that app showed. Written once; later apps must read it unchanged.
+    try {
+      const at = rev || '4161637';
+      const old = rev ? url : buildPage(dir, null, null, { rev: at });
+      const out = await checked(`${old}?view=fixture&theme=dark`, { width: 1280, height: 900, mobile: false });
+      const bad = out.results.filter(r => !r.ok);
+      if (bad.length || !out.fixture) { console.log('FAIL — fixture not made:', bad.map(r => r.name + ' ' + r.detail).join('\n'), out.errors.join('\n')); process.exit(1); }
+      fs.mkdirSync(FIXTURES, { recursive: true });
+      const file = path.join(FIXTURES, `old-book-${at}.json`);
+      fs.writeFileSync(file, JSON.stringify(Object.assign({ rev: at, made: new Date().toISOString().slice(0, 10) }, out.fixture), null, 1) + '\n');
+      const f = out.fixture;
+      console.log(`fixture written: ${path.relative(ROOT, file)} — months ${f.months.join(', ')}; ${JSON.stringify(f.figures.counts)}; backup format ${JSON.parse(f.backup).pfmt_backup.format_version}`);
+    } finally { browser.stop(); fs.rmSync(dir, { recursive: true, force: true }); }
+    return;
+  }
+  if (process.argv.includes('--fixes')) {
+    // The checks for fixed bugs (fixes.js) at laptop and phone size, the
+    // old-data gate, and B-05's offline run. --rev=4161637 runs them on the
+    // app before the fixes, where each B- check should fail.
+    try {
+      for (const run of [{ name: 'fixes, laptop (1366px, Nebula)', query: '?view=fixes&theme=nebula', size: { width: 1366, height: 768, mobile: false } },
+                         { name: 'fixes, phone (390px, Aurora)', query: '?view=fixes&theme=aurora', size: { width: 390, height: 844, mobile: true } }]) {
+        const { results, errors, retried } = await checked(url + run.query, run.size);
+        if (retried) console.log(`  (${run.name}: the browser froze; ran again in a fresh one)`);
+        const bad = results.filter(r => !r.ok);
+        failed += bad.length + errors.length;
+        console.log(`${bad.length || errors.length ? 'FAIL' : 'PASS'} ${run.name}: ${results.length - bad.length} checks passed, ${bad.length} failed, ${errors.length} page errors`);
+        results.forEach(r => console.log(`  ${r.ok ? '✓' : '✗'} ${r.name}${r.ok || !r.detail ? '' : ' — ' + r.detail.slice(0, 400)}`));
+        errors.forEach(e => console.log(`  ✗ page error: ${e.slice(0, 300)}`));
+      }
+      if (!process.argv.includes('--no-offline')) {
+        const { results, errors } = await runOfflineFixes(browser.dt, rev);
+        const bad = results.filter(r => !r.ok);
+        failed += bad.length + errors.length;
+        console.log(`${bad.length || errors.length ? 'FAIL' : 'PASS'} fixes, offline (B-05): ${results.length - bad.length} checks passed, ${bad.length} failed, ${errors.length} page errors`);
+        results.forEach(r => console.log(`  ${r.ok ? '✓' : '✗'} ${r.name}${r.ok || !r.detail ? '' : ' — ' + r.detail.slice(0, 400)}`));
+        errors.forEach(e => console.log(`  ✗ page error: ${e.slice(0, 300)}`));
+      }
+    } finally { browser.stop(); fs.rmSync(dir, { recursive: true, force: true }); }
+    console.log(`\n${failed ? 'FAIL' : 'PASS'} — fixes${rev ? ` (app at ${rev})` : ''}${failed ? `: ${failed} problem${failed > 1 ? 's' : ''}` : ''}`);
+    process.exit(failed ? 1 : 0);
+  }
   if (process.argv.includes('--pdf')) {
     try {
       const out = path.resolve(argOf('--pdf') || 'statement-pdfs');

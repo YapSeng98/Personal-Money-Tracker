@@ -3,7 +3,7 @@
   // stops, for screenshots. Results go into a pre#e2e element as JSON.
   const VIEW = P.get('view') || 'checks';
   setTimeout(async () => {
-    if (VIEW === 'fit' || VIEW === 'fuzz' || VIEW === 'health' || VIEW === 'none') return;
+    if (VIEW === 'fit' || VIEW === 'fuzz' || VIEW === 'health' || VIEW === 'none' || VIEW === 'fixes' || VIEW === 'fixture') return;
     if (VIEW === 'review') { document.getElementById('analytics-chart').closest('.panel').scrollIntoView({ block: 'start' }); return; }
     if (VIEW === 'msum') { document.getElementById('monthly-summary').closest('.panel').scrollIntoView({ block: 'start' }); return; }
     if (VIEW === 'msum-open') { toggleMonthDetail('SGD|' + M1); document.getElementById('monthly-summary').closest('.panel').scrollIntoView({ block: 'start' }); return; }
@@ -29,6 +29,8 @@
         state.transactions.push({ id: 'rr1', date: day(-20), type: 'expense', category: 'Bills', amount: 15.9, currency: 'SGD', account: 'DBS Checking', description: 'Cloud storage', created: day(-20) + ' 09:00:00', isRecurring: true, recurringFrequency: 'monthly', nextRunDate: day(10) });
         renderAll();
       }
+      // &lang=zh (--page-shots --lang=zh): the page in Chinese, as Settings → Language would show it.
+      if (P.get('lang') === 'zh') { state.language = 'zh'; applyLanguage(); renderAll(); }
       state.balancesMasked = false; showView(P.get('page') || 'dashboard');
       // &open=wall|year|budget|txn|cmdk|keys|stmt|import|datacheck|sheet|goal|bill|account|set-<group>:
       // a window (or a Settings tab) on top of the page, for screenshots
@@ -585,7 +587,10 @@
       state.userId = 'test-user'; window.__sb.calls.length = 0;
       await saveTransferPair({ amt: 50, recvAmt: 50, desc: 'Peer test', cat: 'Transfer', from: 'DBS Checking', to: 'OCBC Savings',
                                fromCur: 'SGD', toCur: 'SGD', date: M0 + '-05', notes: '' });
-      const sent = window.__sb.calls.filter(c => c.op === 'upsert').flatMap(c => Array.isArray(c.row) ? c.row : [c.row]).filter(r => r && r.description === 'Peer test');
+      // A pair is queued at once and sent in the background, as a single row
+      // always was (B-02: the form no longer waits for the network).
+      await flushOutbox();
+      const sent =window.__sb.calls.filter(c => c.op === 'upsert').flatMap(c => Array.isArray(c.row) ? c.row : [c.row]).filter(r => r && r.description === 'Peer test');
       ok(sent.length === 2 && sent.find(r => r.type === 'expense').transfer_peer === 'OCBC Savings'
          && sent.find(r => r.type === 'income').transfer_peer === 'DBS Checking', 'sync: a new transfer sends each side\'s other account');
       const u1 = crypto.randomUUID(), u2 = crypto.randomUUID();

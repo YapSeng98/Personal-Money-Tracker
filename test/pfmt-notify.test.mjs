@@ -19,6 +19,7 @@
  *
  * Deno is not needed locally. Node's own type stripping loads the .ts directly.
  */
+import fs from 'node:fs';
 let handler = null;
 const sent = [];        // telegram messages
 const writes = [];      // notifications_sent POSTs
@@ -53,6 +54,8 @@ const BILLS = [
     category: 'Bills', account: null, due_day: 12, amount_varies: false, is_active: true }
 ];
 
+let FAIL_BUDGETS = false;
+const txnUrls = [];
 globalThis.fetch = async (url, init = {}) => {
   const u = String(url);
   const J = (body, status = 200) => new Response(JSON.stringify(body), { status });
@@ -66,7 +69,15 @@ globalThis.fetch = async (url, init = {}) => {
       ? J({ id: 'u1', email: 'a@b.c' }) : J({ error: 'bad jwt' }, 401);
   }
   if (u.includes('/rest/v1/preferences'))   return J(PREFS);
-  if (u.includes('/rest/v1/transactions'))  return J(TXNS);
+  if (u.includes('/rest/v1/transactions')) {
+    // Like Supabase: limit and offset are honoured, and no request gets more
+    // than 1,000 rows whatever it asks for.
+    txnUrls.push(u);
+    const q = new URL(u).searchParams, off = +(q.get('offset') || 0);
+    const lim = Math.min(+(q.get('limit') || 1000), 1000);
+    return J(TXNS.slice(off, off + lim));
+  }
+  if (FAIL_BUDGETS && u.includes('/rest/v1/budgets')) return new Response('relation "public.budgets" permission denied for secret_thing', { status: 500 });
   if (u.includes('/rest/v1/budgets'))       return J(BUDGETS);
   if (u.includes('/rest/v1/bills'))         return J(BILLS);
   if (u.includes('/rest/v1/notifications_sent')) {
@@ -318,9 +329,11 @@ globalThis.fetch = async (url, init) => {
   }
   return realFetch(url, init);
 };
+const quiet = console.error; console.error = () => {};   // the function logs the failure; expected here
 r = await post({ mode: 'check', today: '2026-09-09', month: '2026-09' },
                { Authorization: 'Bearer good-jwt' });
 b = await r.json();
+console.error = quiet;
 globalThis.fetch = realFetch;
 ok(r.status === 500 && /chat not found/.test(b.error ?? ''),
    "a telegram failure surfaces telegram's own reason", JSON.stringify(b));
@@ -351,6 +364,76 @@ sent.length = 0;
 r = await post({ mode: 'check', kind: 'expense', category: 'Dining <out>', currency: 'SGD', today: '2026-09-10', month: '2026-09' }, { Authorization: 'Bearer good-jwt' });
 ok(!/running high/.test(sent.map(m => m.text).join('\n')), 'never right after an expense');
 TXNS.splice(-4);
+
+
+// ── S-03: the notifier sees what the app sees ──
+// A row added by Repeat never pays a bill — the app's rule. Netflix S$19.98
+// due on the 15th, a Repeat row of S$19.98 on the 15th: on the 20th the app
+// says Overdue, so the notifier must remind rather than call it paid.
+sent.length = 0; claimed.clear(); writes.length = 0;
+BILLS.push({ id: 'bill-nf', name: 'Netflix', amount: 19.98, currency: 'SGD', category: 'Entertainment',
+             account: null, due_day: 15, amount_varies: false, is_active: true });
+TXNS.push({ id: 'x-nf', type: 'expense', amount: 19.98, description: 'Netflix', category: 'Entertainment',
+            account: 'DBS Checking', date: '2026-09-15', currency: 'SGD', transfer_group: null, recurring_source: 'tpl-nf' });
+r = await post({ mode: 'check', today: '2026-09-20', month: '2026-09' }, { Authorization: 'Bearer good-jwt' });
+ok(/Netflix<\/b> S\$19\.98 — 5 days late/.test(sent.map(m => m.text).join('\n')) && writes.includes('bill|bill-nf|2026-09|overdue'),
+   'a Repeat row does not tick the bill, so the late Netflix bill is reminded (as the app shows it)', sent.map(m => m.text).join('\n'));
+TXNS[TXNS.length - 1].recurring_source = null;
+sent.length = 0; claimed.clear(); writes.length = 0;
+r = await post({ mode: 'check', today: '2026-09-20', month: '2026-09' }, { Authorization: 'Bearer good-jwt' });
+ok(!/Netflix/.test(sent.map(m => m.text).join('\n')), 'and the same row entered by hand does tick it');
+BILLS.pop(); TXNS.pop();
+// B-36 (Batch 1b) tells an old balance correction from spending by its note,
+// so the notifier must hand the shared rules each row's notes, as the page has.
+ok(txnUrls.length && txnUrls.every(u => /[?&]select=[^&]*\bnotes\b/.test(u)) &&
+   /notes: t\.notes \|\| ''/.test(fs.readFileSync(new URL('../supabase/functions/pfmt-notify/index.ts', import.meta.url), 'utf8')),
+   'each row\'s notes are read and passed on, so old balance corrections can be told from spending');
+
+// Rent due on the 1st, 3 days' lead: one reminder on 29 Dec, none again on 1 Jan.
+sent.length = 0; claimed.clear(); writes.length = 0;
+const savedBills = BILLS.splice(0);
+BILLS.push({ id: 'bill-rent', name: 'Rent', amount: 1800, currency: 'SGD', category: 'Rental',
+             account: null, due_day: 1, amount_varies: false, is_active: true });
+Date.now = () => Date.parse('2026-12-29T00:00:00Z');
+r = await post({}, { 'x-pfmt-cron-secret': 'cron-secret' });
+const dec29 = sent.map(m => m.text).join('\n');
+Date.now = () => Date.parse('2027-01-01T00:00:00Z');
+const before = sent.length;
+r = await post({}, { 'x-pfmt-cron-secret': 'cron-secret' });
+const jan1 = sent.slice(before).map(m => m.text).join('\n');
+Date.now = realNow;
+ok(/Rent<\/b> S\$1,800\.00 — due in 3 days \(2027-01-01\)/.test(dec29) && writes.includes('bill|bill-rent|2027-01|due'),
+   "on 29 Dec, January's rent is reminded 3 days ahead, under January's key", dec29 + ' / ' + writes.join(' '));
+ok(!/Rent/.test(jan1), 'and on 1 Jan it is not said again', jan1);
+sent.length = 0; claimed.clear(); writes.length = 0;
+Date.now = () => Date.parse('2026-12-20T00:00:00Z');
+r = await post({}, { 'x-pfmt-cron-secret': 'cron-secret' });
+Date.now = realNow;
+ok(!/2027-01-01/.test(sent.map(m => m.text).join('\n')) && !writes.some(w => /2027-01/.test(w)),
+   "on 20 Dec, January's rent is still outside the lead days (December's own late rent is a separate reminder)", sent.map(m => m.text).join('\n'));
+BILLS.splice(0); BILLS.push(...savedBills);
+
+// Every row, not the first 1,000: 1,500 S$1 rows against a S$1,400 budget.
+sent.length = 0;
+const bulk = Array.from({ length: 1500 }, (_, i) => ({ id: 'b' + i, type: 'expense', amount: 1, description: 'Bulk', category: 'Bulk',
+  account: 'DBS Checking', date: '2026-09-0' + (1 + i % 8), currency: 'SGD', transfer_group: null }));
+TXNS.push(...bulk);
+BUDGETS.push({ id: 'g-bulk', category: 'Bulk', amount: 1400, alert_amount: 1000, currency: 'SGD', rollover: false });
+r = await post({ mode: 'check', today: '2026-09-09', month: '2026-09' }, { Authorization: 'Bearer good-jwt' });
+const bulkText = sent.map(m => m.text).join('\n');
+ok(/Bulk<\/b> is over budget — S\$1,500\.00 of S\$1,400\.00/.test(bulkText),
+   'with Supabase capping each answer at 1,000 rows, all 1,500 are counted', bulkText);
+TXNS.splice(-1500); BUDGETS.pop();
+
+// ── S-04: a server fault is answered in plain words, the detail only logged ──
+FAIL_BUDGETS = true;
+const realError = console.error; const logged = []; console.error = (...a) => logged.push(a.map(String).join(' '));
+r = await post({ mode: 'check', today: '2026-09-09', month: '2026-09' }, { Authorization: 'Bearer good-jwt' });
+b = await r.json();
+console.error = realError; FAIL_BUDGETS = false;
+ok(r.status === 500 && /failed on the server/.test(b.error) && !/budgets|secret_thing|rest\/v1|user_id/.test(b.error),
+   'a database fault returns a plain message, with no query or database text', JSON.stringify(b));
+ok(logged.some(l => /secret_thing/.test(l)), 'and the detail is logged for the owner', logged.join(' | '));
 
 console.log(`\n${fail === 0 ? 'PASS' : 'FAIL'} — ${pass} checks passed, ${fail} failed\n`);
 process.exit(fail === 0 ? 0 : 1);

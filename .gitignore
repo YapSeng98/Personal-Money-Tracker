@@ -7,3 +7,6 @@ _archive/
 
 # macOS
 .DS_Store
+supabase/.temp/
+.claude/team/
+.claude/settings.local.json

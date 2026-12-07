@@ -14,8 +14,17 @@
 //                           or malformed date, a non-uuid id, a missing
 //                           required value or a duplicate id is refused with
 //                           Postgres's own error code
+//   window.__sb.readDelay   ms each select waits before answering (a slow line)
+//   window.__sb.writeDelay  ms each write waits before answering
+//   window.__sb.onSelect    fn(query) called as each select is answered, before
+//                           its rows are read: lets a check change the server
+//                           between two pages of one load
+//   window.__sb.pg          true: selects apply order(), limit() and the
+//                           eq/neq/lt/lte/gt/gte/in/is/or filters as Postgres
+//                           would (off by default; the older checks never set it)
 (function () {
-  const sb = window.__sb = { calls: [], failWrites: false, failWith: null, tables: {}, apply: false, without: {}, noTables: [] };
+  const sb = window.__sb = { calls: [], failWrites: false, failWith: null, tables: {}, apply: false, without: {}, noTables: [],
+                             readDelay: 0, writeDelay: 0, onSelect: null, pg: false };
   // column: [type, required, default]
   const S = (o) => o;
   const SCHEMA = {
@@ -89,6 +98,57 @@
     return { row: out };
   }
   const matches = (row, filters) => filters.every(([k, a]) => k !== 'eq' || String(row[a[0]]) === String(a[1]));
+  // sb.pg: filters and order as PostgREST applies them. Values compare as
+  // numbers when both sides are numbers, otherwise as text (dates and uuids
+  // order correctly as text).
+  const cmp = (x, y) => {
+    if (x === null || x === undefined) return y === null || y === undefined ? 0 : 1;   // nulls last
+    if (y === null || y === undefined) return -1;
+    const nx = Number(x), ny = Number(y);
+    if (typeof x === 'number' && Number.isFinite(ny)) return nx - ny;
+    return String(x) < String(y) ? -1 : String(x) > String(y) ? 1 : 0;
+  };
+  const OPS = { eq: c => c === 0, neq: c => c !== 0, lt: c => c < 0, lte: c => c <= 0, gt: c => c > 0, gte: c => c >= 0 };
+  const test1 = (row, op, col, val) => {
+    if (OPS[op]) return OPS[op](cmp(row[col], val));
+    if (op === 'in') return (Array.isArray(val) ? val : String(val).replace(/^\(|\)$/g, '').split(',')).some(v => cmp(row[col], v) === 0);
+    if (op === 'is') return val === null || val === 'null' ? row[col] === null || row[col] === undefined : row[col] === (val === true || val === 'true');
+    return true;
+  };
+  // PostgREST's or=(...) grammar: "a.lt.1,and(b.eq.2,c.gt.3)".
+  function splitTop(s) {
+    const out = []; let depth = 0, cur = '';
+    for (const ch of s) {
+      if (ch === '(') depth++;
+      if (ch === ')') depth--;
+      if (ch === ',' && depth === 0) { out.push(cur); cur = ''; } else cur += ch;
+    }
+    if (cur) out.push(cur);
+    return out;
+  }
+  function orTerm(row, term) {
+    const m = /^(and|or)\((.*)\)$/.exec(term);
+    if (m) { const parts = splitTop(m[2]); return m[1] === 'and' ? parts.every(p => orTerm(row, p)) : parts.some(p => orTerm(row, p)); }
+    const [col, op, ...rest] = term.split('.');
+    const val = rest.join('.');
+    return test1(row, op, col, val === 'null' ? null : val);
+  }
+  function pgSelect(rows, filters) {
+    let out = rows.filter(row => filters.every(([k, a]) => {
+      if (OPS[k] || k === 'in' || k === 'is') return test1(row, k, a[0], a[1]);
+      if (k === 'or') return splitTop(String(a[0])).some(t => orTerm(row, t));
+      return true;
+    }));
+    const order = filters.filter(f => f[0] === 'order');
+    if (order.length) out = out.slice().sort((x, y) => {
+      for (const [, [col, opt]] of order) { const c = cmp(x[col], y[col]); if (c) return opt && opt.ascending === false ? -c : c; }
+      return 0;
+    });
+    const lim = filters.find(f => f[0] === 'limit');
+    if (lim) out = out.slice(0, lim[1][0]);
+    return out;
+  }
+  const later = (ms, v) => ms > 0 ? new Promise(r => setTimeout(() => r(v), ms)) : Promise.resolve(v);
   function write(q) {
     const table = q.table, rows = sb.tables[table] = sb.tables[table] || [];
     if (!SCHEMA[table]) return null;   // preferences and the like: accepted, not modelled
@@ -136,8 +196,9 @@
           // A table a migration hasn't made yet, as PostgREST says it.
           res = { data: null, error: { code: 'PGRST205', message: `Could not find the table 'public.${table}' in the schema cache` } };
         } else if (q.op === 'select') {
+          if (sb.onSelect) sb.onSelect(q);
           // As Postgres returns them: every column the table has, null where unset.
-          let rows = (sb.tables[table] || []).map(r => {
+          let rows = (sb.pg ? pgSelect(sb.tables[table] || [], q.filters) : (sb.tables[table] || [])).map(r => {
             if (!sb.apply) return r;
             const out = Object.assign({}, r);
             if (SCHEMA[table]) Object.keys(SCHEMA[table]).forEach(c => { if (!hasCol(table, c)) delete out[c]; else if (!(c in out)) out[c] = null; });
@@ -156,7 +217,9 @@
         } else {
           res = { data: null, error: null };
         }
-        return Promise.resolve(res).then(resolve, reject);
+        // The answer is worked out now (the server's state when asked) and
+        // arrives after the delay, as on a slow line.
+        return later(q.op === 'select' ? sb.readDelay : sb.writeDelay, res).then(resolve, reject);
       }
     };
     // Any filter (eq, order, range, in, …) is recorded and chains on.

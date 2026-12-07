@@ -249,7 +249,7 @@ Set a monthly spending limit per category — the app tracks progress automatica
 ### Creating a budget
 
 1. Go to **Budgets** → **+ Add Budget**
-2. Pick a **category**, set the **monthly limit**, choose the **currency**, and set the **alert threshold** (default 80%)
+2. Pick a **category**, set the **monthly limit**, choose the **currency**, and, if you like, an **alert amount** (an amount of money, not a percentage; left blank, it is 80% of the limit)
 3. Tap **Save**
 
 You can hold the **same category in different currencies** (e.g. Food & Drink at S$500 *and* RM400) — each budget only counts transactions in **its own currency**. Creating a second budget for the same category + currency is blocked.

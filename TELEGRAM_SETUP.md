@@ -209,24 +209,70 @@ Function logs are at
 
 ## Quick add from Telegram (optional)
 
-Message your bot `lunch 12.50`, `grab 18.40 maybank` or `+4000 salary` and the
-transaction is added to your book: today, in the account you name after the
-amount (or the one you used before for the same thing), with the category you
-used before. It replies with what it logged; send `undo` to remove the last one,
-`help` for the examples. It uses the same bot and chat id as the alerts and
-needs only the `TELEGRAM_BOT_TOKEN` secret, so there is nothing new to set. (The
-check on each message is derived from the project's service key; if that key is
-ever rotated, press **Turn on quick add** again.)
+Message your bot and the transaction is added to your book, dated today. The
+account is the one you name after the amount, or the one you used before for
+the same thing, and the category is the one you used before.
 
-1. Deploy the function (once):
+| You send | What is added |
+|---|---|
+| `lunch 12.50` | An expense of S$12.50 |
+| `grab 18.40 maybank` | An expense from Maybank, in Maybank's currency (an account named after the amount) |
+| `RM25 nasi lemak` or `lunch 25 usd` | An expense in that currency, from an account in that currency. With no account in it, nothing is added and the bot says so |
+| `+4000 salary` or `income 4000 salary` | Income of S$4,000.00. Start with `+` or `income` for money in |
+| `got 46 from alex` | A payback, if Alex owes you at least about that much (the amount is at most 1.25 times what Alex owes). It is booked in the currency Alex owes and comes off what Alex owes in Owed to you. Otherwise it is income |
+| `got 3500 salary from company` | Income. After got or received, words such as salary, pay, bonus, wages, dividend or interest always mean income |
+| `got 120 reimbursement` | A claim paid back, in Claims. It lowers no spending |
+| `taxi claim 18.40` | An expense of S$18.40 in Claims, to claim back later. The word claim must come first or last, or after to or for (`taxi 18.40 to claim`). In the middle, as in `insurance claim excess 500`, it is just part of the description |
+
+The bot replies with what it added and where it went, for example:
+
+```
+✅ Logged from bob +S$46.00
+Income · Other · DBS Checking · today
+Nobody owes you this, so it's income. If Bob was paying you back, change it to a payback in the app.
+Send undo to remove it.
+```
+
+If someone owes you in more than one currency and the message names none, your
+main currency is used when the amount fits what is owed in it. If it fits only
+another currency, nothing is added and the bot asks:
+
+```
+Alex owes you S$10.00 and RM100.00, so nothing was added. Send it again with S$ or RM before the amount.
+```
+
+If it fits neither, it is income. Open claims in two currencies work the same
+way, except that a reimbursement is never income: the bot asks instead.
+
+Send `undo` to remove the last one added from Telegram, or `help` for the
+examples. With two numbers, the one with decimals or a currency mark is the
+amount (`2 coffees 9.80` is S$9.80). When neither stands out, as in `lunch 12 15`,
+the bot asks which one instead of guessing. A message without `+`, `income`,
+`got` or `received` is always an expense: `salary 4000` is booked as spending.
+
+Quick add uses the same bot and chat id as the alerts. It needs the
+`TELEGRAM_BOT_TOKEN` secret, plus one more: `PFMT_OWNER_IDS`, your own user id,
+so that only you can turn quick add on. (The check on each message is derived
+from the project's service key. If that key is ever rotated, press **Turn on
+quick add** again.)
+
+1. Find your user id: **Authentication → Users** in the Supabase dashboard, and
+   copy your user's UID.
+2. Store it as a function secret, the same way as Step 3:
+   ```bash
+   supabase secrets set PFMT_OWNER_IDS=<your user UID>
+   ```
+   or **Edge Functions → Secrets → Add new secret**.
+3. Deploy the function (once):
    ```bash
    supabase functions deploy pfmt-telegram --no-verify-jwt
    ```
    or paste `supabase/functions/pfmt-telegram/index.ts` and `parse.js` into
    **Edge Functions → Deploy a new function → Via Editor**, named `pfmt-telegram`,
    with "Verify JWT" off.
-2. In PFMT → **Settings → Alerts → Quick add from Telegram**, press **Turn on
-   quick add**. That registers the function as your bot's webhook.
+4. In PFMT → **Settings → Alerts → Quick add from Telegram**, press **Turn on
+   quick add**. That registers the function as your bot's webhook. Without
+   `PFMT_OWNER_IDS`, or from any other account, the button is refused.
 
 Only a chat whose id is saved in exactly one PFMT account can add anything, and
 Telegram's own secret header is checked on every message.

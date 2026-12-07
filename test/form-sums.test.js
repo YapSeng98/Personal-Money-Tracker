@@ -123,7 +123,7 @@ for (let run = 0; run < 1500; run++) {
   const b = (d.type === 'expense' || d.type === 'payback') && state.budgets.find(x => x.category === d.cat && x.currency === currency);
   if (!b) { ok(got.budget === null, 'after: no budget line without a budget for that category and currency', JSON.stringify(got.budget)); continue; }
   const mk = d.date.slice(0, 7), spent = pfmtBudgetSpent(state.transactions, b.category, b.currency, mk, 'SGD'), limit = pfmtBudgetLimit(b, state.transactions, mk, 'SGD');
-  ok(got.budget && got.budget.left === r2(limit - spent) && got.budget.limit === limit && got.budget.level === (spent > limit ? 'over' : spent >= pfmtAlertAt(b) ? 'near' : ''),
+  ok(got.budget && got.budget.left === r2(limit - spent) && got.budget.limit === limit && got.budget.level === (spent > limit ? 'over' : spent >= pfmtAlertAt(b, limit) ? 'near' : ''),   // B-07: the default alert is 80% of the limit, rollover included
      'after: what is left of the budget is what its card will say', `run ${run}: ${JSON.stringify(got.budget)} vs ${r2(limit - spent)} of ${limit}`);
 }
 

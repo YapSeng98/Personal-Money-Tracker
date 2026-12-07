@@ -386,7 +386,8 @@
         openTxnModal();
         const picker = [...$('#txn-account').options].map(o => o.value);
         closeTxnModal();
-        check(picker.join('|') === [...new Set(accts().map(curOf))].sort().flatMap(c => accts().filter(x => curOf(x) === c).map(x => x.name)).join('|') || (new Set(accts().map(curOf)).size === 1 && picker.join('|') === accts().map(x => x.name).join('|')),
+        // B-38: the home currency's group first, then A→Z, as on the Accounts page.
+        check(picker.join('|') === [...new Set(accts().map(curOf))].sort(byHomeCurrency).flatMap(c => accts().filter(x => curOf(x) === c).map(x => x.name)).join('|') || (new Set(accts().map(curOf)).size === 1 && picker.join('|') === accts().map(x => x.name).join('|')),
               'the transaction form offers accounts in the same order', () => picker.join(' | '));
         if (chance(0.5)) toggleArrangeAccounts();
         showView('settings');
@@ -606,6 +607,53 @@
       // Repeats come due only inside snLoadAll(), and every caller redraws after it.
       [4, 'open the app (repeats come due)', async () => { await runRecurring(); renderAll(); return 'repeats run'; }],
       [5, 'lose the connection', async () => { S.failWrites = true; offline = int(1, 4); return `offline for ${offline}`; }],
+      // B-03 (PLAN.md): a change saved and confirmed while a background load is
+      // still reading the server stays, on screen and in the device copy. The
+      // server sorts and pages as Postgres does here (S.pg): unsorted, the old
+      // page-until-empty read would pick up a new row on its last page by luck.
+      [4, 'save while a reload is reading', async () => {
+        if (S.failWrites) return null;            // offline the change just waits in the outbox; this is about one that lands
+        await runRecurring(); renderAll(); await settle();   // repeats due now would show up as new rows after the load
+        const what = pick(['add', 'add', 'edit', 'delete']);
+        const t = what === 'add' ? null : pick(plainRows().filter(x => !x.isRecurring && !x.recurringSource));
+        if (what !== 'add' && !t) return null;
+        S.pg = true; S.readDelay = 600;
+        let loaded = false, said, ok, errs = [];
+        try {
+          const load = snLoadAll({ quiet: true }).then(r => { loaded = true; return r; });
+          await wait(20);
+          if (what === 'add') {
+            const type = pick(['expense', 'income']), a = pick(accts()), desc = 'During a reload ' + int(1, 99999);
+            openTxnModal(); setType(type, $('#tab-' + type));
+            errs = await save({ type, account: a.name, amount: money(), desc, cat: catFor(), date: dateIn() });
+            said = `add ${type} on ${a.name}`;
+            ok = () => state.transactions.some(x => x.description === desc) && ((JSON.parse(localStorage.getItem(LS_KEY)) || {}).transactions || []).some(x => x.description === desc);
+          } else if (what === 'edit') {
+            const amt = money();
+            openTxnModal(t.id);
+            errs = await save({ amount: amt });
+            said = `edit ${t.type} on ${t.account} to ${amt}`;
+            const right = x => x && Math.abs(+x.amount - amt) < 0.005;
+            ok = () => right(state.transactions.find(x => x.id === t.id)) && right(((JSON.parse(localStorage.getItem(LS_KEY)) || {}).transactions || []).find(x => x.id === t.id));
+          } else {
+            await deleteTransaction(t.id);
+            if (undo) { const u = undo; undo = null; u.commit(); }
+            said = `delete ${t.type} on ${t.account}`;
+            ok = () => !state.transactions.some(x => x.id === t.id) && !((JSON.parse(localStorage.getItem(LS_KEY)) || {}).transactions || []).some(x => x.id === t.id);
+          }
+          await settle();
+          const landed = !outbox().length && (what === 'delete' ? !S.tables.transactions.some(r => r.id === t.id) : true);
+          check(!errs.length && landed && !loaded, '(set-up) a change reached the server while a reload was still reading', () => `${said}: errors ${errs.join('; ') || 'none'}, outbox ${outbox().length}, load already done ${loaded}`);
+          const before = snap();
+          await load;
+          S.pg = false; S.readDelay = 0;
+          renderAll(); await settle();
+          check(ok(), 'a change saved while a reload is reading is still there after it, on screen and on the device', said);
+          const diff = firstDiff(before, snap());
+          check(!diff, 'a reload that ran while a change landed shows exactly what was there', diff);
+        } finally { S.pg = false; S.readDelay = 0; }
+        return `${said} while a reload is reading`;
+      }],
       [5, 'reload', async () => {
         await runRecurring(); renderAll(); await settle();
         const before = snap(), order = accts().map(a => a.name).join(' | ');

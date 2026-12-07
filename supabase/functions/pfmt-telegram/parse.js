@@ -3,58 +3,144 @@
 // under Node exactly as the function runs it.
 
 // "lunch 12.50", "grab 18.40 maybank", "12.50 kopi", "+4000 salary dbs",
-// "got 46 from alex", "rent 1,234.50", "S$8 coffee". The first number is the
-// amount; words before it are the description (or the words after, when the
-// amount comes first); words after it are an account hint. A leading +, or
-// "income", "got", "received", makes it income.
-const AMOUNT = /(^|\s)([+-]?)(?:S\$|RM|US\$|\$|SGD|MYR|USD|USDT)?\s?(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{1,2}))?(?=\s|$)/i;
-const INCOME_WORDS = /^(income|got|received|receive|salary in)\b\s*/i;
+// "rent 1,234.50", "S$8 coffee", "RM25 nasi lemak", "lunch 25 usd".
+//
+// The amount: every number standing on its own is a candidate. One with a
+// currency mark, a + or −, cents or a thousands comma is plainly money, so it
+// wins over a bare whole number ("2 coffees 9.80" is 9.80, "grab to terminal
+// 3 18.40" is 18.40). Two candidates that are equally likely ("lunch 12 15")
+// are never guessed between: the message is answered with a question instead.
+//
+// The currency: a mark before the amount (S$, RM, US$, A$, SGD, MYR, USD, AUD,
+// USDT) or a code after it ("25 MYR", "25rm") is kept, and only accounts in
+// that currency are used. A bare $ says nothing about which dollar.
+//
+// Words before the amount are the description (or the words after, when the
+// amount comes first); words after it are an account hint.
+//
+// Money in (Finance's rule, S-02):
+//   1. A leading +, or "income" / "salary in" first → income, always.
+//   2. "got" / "received" with a pay word (salary, pay, payroll, bonus, wages,
+//      allowance, commission, dividend, interest) → income. "pay back" is not
+//      a pay word: "got 46 from alex pay back" is still from Alex.
+//   3. "got" / "received" with "reimburse(ment)" or "claim" → `claim: true`:
+//      the function files it as a Claims payback (refund only).
+//   4. "got 46 from alex [to maybank]" → `person`: the function files it as a
+//      payback only if the book shows Alex owes at least about that much;
+//      otherwise it stays income (see findOwed, and index.ts).
+// In spending, "claim" or "reimburse" as the first or last word, or after
+// "to" / "for" ("taxi claim 18.40", "claim taxi 18.40", "taxi 18.40 to claim"),
+// sets `claim` too: the expense goes in Claims, to be claimed back. A claim
+// word in the middle ("insurance claim excess 500") is just a description.
+const NUMBER = /(^|\s)([+-]?)(S\$|US\$|A\$|USDT|SGD|MYR|USD|AUD|RM|\$)?\s?(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{1,2}))?(?:\s?(USDT|SGD|MYR|USD|AUD|RM|S\$|US\$|A\$))?(?=\s|$)/gi;
+const CUR_MARK = { 'S$': 'SGD', SGD: 'SGD', RM: 'MYR', MYR: 'MYR', 'US$': 'USD', USD: 'USD', 'A$': 'AUD', AUD: 'AUD', USDT: 'USDT', $: null };
+const INCOME_WORDS = /^(income|salary in)\b\s*/i;
+const GOT_WORDS = /^(got|received|receive)\b\s*/i;
+const PAY_WORDS = /\b(salary|pay(?!\s*back\b)|payroll|bonus|wages|allowance|commission|dividends?|interest)\b/i;
+const CLAIM_WORDS_IN = /\b(reimburse|reimbursed|reimbursements?|claims?)\b/i;
+const CW = '(?:claims?|claimable|reimburse|reimbursable)';
+const CLAIM_SPEND = new RegExp(`^${CW}\\b|\\b${CW}$|\\b(?:to|for)\\s+${CW}\\b`, 'i');
+const PAID_BACK = /\s+(?:pay(?:ing)?\s*back|paid\s*back|payback|back)$/i;
+
+function amountsIn(t) {
+  const out = [];
+  NUMBER.lastIndex = 0;
+  for (let m; (m = NUMBER.exec(t)); ) {
+    const value = Number(m[4].replace(/,/g, '') + (m[5] ? '.' + m[5] : ''));
+    const mark = (m[3] || m[6] || '').toUpperCase();
+    out.push({
+      value, sign: m[2], at: m.index + m[1].length, end: m.index + m[0].length,
+      currency: mark ? CUR_MARK[mark] : null,
+      marked: !!(m[2] || m[3] || m[6] || m[5] !== undefined || m[4].includes(','))
+    });
+  }
+  return out;
+}
 
 export function parseQuickAdd(text) {
   let t = String(text || '').replace(/\s+/g, ' ').trim();
   if (!t || t.length > 200) return null;
-  let type = 'expense';
+  let type = 'expense', got = false;
   if (INCOME_WORDS.test(t)) { type = 'income'; t = t.replace(INCOME_WORDS, ''); }
-  const m = t.match(AMOUNT);
-  if (!m) return null;
-  if (m[2] === '+') type = 'income';
-  const amount = Number(m[3].replace(/,/g, '') + (m[4] ? '.' + m[4] : ''));
-  if (!(amount > 0) || amount > 10000000) return null;
-  const at = m.index + m[1].length;
-  const before = t.slice(0, at).trim(), after = t.slice(at + m[0].length - m[1].length).trim();
+  else if (GOT_WORDS.test(t)) { type = 'income'; got = true; t = t.replace(GOT_WORDS, ''); }
+  const all = amountsIn(t);
+  if (!all.length) return null;
+  const marked = all.filter(a => a.marked);
+  const pool = marked.length ? marked : all;
+  if (pool.length > 1) return { ambiguous: pool.map(a => a.value) };
+  const a = pool[0];
+  if (a.sign === '+') type = 'income';
+  if (!(a.value > 0) || a.value > 10000000) return null;
+  const before = t.slice(0, a.at).trim(), after = t.slice(a.end).trim();
   let description = before, hint = after;
   if (!description) { description = after; hint = ''; }
+  // "got 46 from alex [to maybank]": money in from a person, named after
+  // "from"; an account may follow "to" or "into". It is still income here —
+  // only the book can say whether they owed it (index.ts).
+  let person = '', claim = false;
+  if (type === 'expense' && CLAIM_SPEND.test((before + ' ' + after).trim())) {
+    claim = true;
+    hint = hint.replace(new RegExp(`(?:^|\\s+)(?:(?:to|for)\\s+)?${CW}$`, 'i'), '');   // "taxi 18.40 claim": not an account
+  }
+  if (got && a.sign !== '+' && !PAY_WORDS.test(t)) {
+    claim = CLAIM_WORDS_IN.test(t);
+    const m = claim ? null : (before + ' ' + after).trim().match(/(?:^|\s)from\s+(.+)$/i);
+    if (m) {
+      const [said, acct] = m[1].split(/\s+(?:to|into)\s+/i);
+      const who = said.trim().replace(PAID_BACK, '');
+      person = who.replace(/^(the|my|our)\s+/i, '');
+      hint = (acct || '').trim();
+      description = 'from ' + who;
+    }
+  }
   description = description.replace(/^(for|on)\s+/i, '').slice(0, 100).trim();
-  hint = hint.replace(/^(from|to|on|via|by|with)\s+/i, '').trim();
+  hint = hint.replace(/^(from|to|into|on|via|by|with)\s+/i, '').trim();
   if (!description) description = type === 'income' ? 'Income' : 'Expense';
-  return { type, amount: Math.round(amount * 100) / 100, description, hint };
+  return { type, amount: Math.round(a.value * 100) / 100, description, hint,
+           ...(a.currency ? { currency: a.currency } : {}), ...(person ? { person } : {}), ...(claim ? { claim } : {}) };
 }
 
 const norm = s => String(s || '').trim().toLowerCase();
 
-// The account a hint names ("maybank", "dbs", "card"): a name that starts with
-// it first, then one that contains it. Without a hint, or with one that names
-// nothing: the account last used for this description, else the one used most
-// in the recent rows, else the first account.
-export function chooseAccount(accounts, recent, parsed) {
-  const live = accounts.filter(a => a.is_active !== false);
-  if (!live.length) return null;
+// The account to use, or why there isn't one:
+//   { account }                        — use this one
+//   { problem: 'no-accounts' }         — the book has no open account
+//   { problem: 'no-currency' }         — a currency was typed and no open account holds it
+//   { problem: 'hint-other-currency', named } — the account named is in another currency
+// With a currency typed, only accounts in it are considered. Then: the account
+// a hint names ("maybank", "dbs", "card"), a name that starts with it first,
+// then one that contains it; the account the payback's expense was paid from;
+// the account last used for this description; the one used most in the recent
+// rows; else the first account.
+export function pickAccount(accounts, recent, parsed, homeCur = 'SGD') {
+  let live = accounts.filter(a => a.is_active !== false);
+  if (!live.length) return { problem: 'no-accounts' };
   const h = norm(parsed.hint);
-  if (h) {
-    const words = h.split(' ');
-    for (const test of [a => norm(a.name) === h, a => norm(a.name).startsWith(h), a => norm(a.name).includes(h),
-                        a => words.some(w => w.length >= 3 && norm(a.name).split(/\s+/).some(n => n.startsWith(w)))]) {
-      const hit = live.find(test);
-      if (hit) return hit;
-    }
+  const words = h.split(' ');
+  const hintTests = [a => norm(a.name) === h, a => norm(a.name).startsWith(h), a => norm(a.name).includes(h),
+                     a => words.some(w => w.length >= 3 && norm(a.name).split(/\s+/).some(n => n.startsWith(w)))];
+  const byHint = list => { if (!h) return null; for (const test of hintTests) { const hit = list.find(test); if (hit) return hit; } return null; };
+  if (parsed.currency) {
+    const inCur = live.filter(a => (a.currency || homeCur) === parsed.currency);
+    if (!inCur.length) return { problem: 'no-currency' };
+    const named = byHint(live);
+    if (h && named && !byHint(inCur)) return { problem: 'hint-other-currency', named };
+    live = inCur;
   }
+  const hit = byHint(live);
+  if (hit) return { account: hit };
   const byName = name => live.find(a => a.name === name);
+  if (parsed.preferAccount && byName(parsed.preferAccount)) return { account: byName(parsed.preferAccount) };
   const same = recent.find(r => norm(r.description) === norm(parsed.description) && r.type === parsed.type && byName(r.account));
-  if (same) return byName(same.account);
+  if (same) return { account: byName(same.account) };
   const count = {};
   recent.forEach(r => { if (byName(r.account)) count[r.account] = (count[r.account] || 0) + 1; });
   const top = Object.keys(count).sort((a, b) => count[b] - count[a])[0];
-  return top ? byName(top) : live[0];
+  return { account: top ? byName(top) : live[0] };
+}
+
+export function chooseAccount(accounts, recent, parsed, homeCur) {
+  return pickAccount(accounts, recent, parsed, homeCur).account || null;
 }
 
 // The category used most for this description before; otherwise Other.
@@ -64,6 +150,65 @@ export function chooseCategory(recent, parsed) {
     if (r.type === parsed.type && norm(r.description) === norm(parsed.description) && r.category && r.category !== 'Transfer') count[r.category] = (count[r.category] || 0) + 1;
   });
   return Object.keys(count).sort((a, b) => count[b] - count[a])[0] || 'Other';
+}
+
+// ── Money owed to you ─────────────────────────────────────────────
+// A COPY of owedItems() in index.html, so a payback sent from Telegram settles
+// exactly what the app lists as owed. test/pfmt-telegram.test.mjs runs both on
+// random books and fails if they ever disagree: change them together.
+// An expense someone will pay back (owed_by set, or any Claims expense), less
+// the paybacks that settle it (settles = its id). Claims paybacks recorded
+// before settling existed have no link, so in each currency they pay off the
+// oldest claims first. Oldest first; only what still has money left on it.
+export const CLAIMS = 'Claims';
+export function owedItems(txns, today, fallbackCur) {
+  const linked = {};
+  const exists = new Set(txns.filter(t => t.type === 'expense').map(t => String(t.id)));
+  txns.forEach(t => { if (t.type === 'payback' && t.settles && exists.has(String(t.settles))) linked[t.settles] = (linked[t.settles] || 0) + t.amount; });
+  const loose = {};
+  txns.forEach(t => {
+    if (t.type === 'payback' && t.category === CLAIMS && !(t.settles && exists.has(String(t.settles)))) {
+      const c = t.currency || fallbackCur; loose[c] = (loose[c] || 0) + t.amount;
+    }
+  });
+  const days = d => Math.round((Date.parse(today + 'T00:00:00Z') - Date.parse(d + 'T00:00:00Z')) / 86400000);
+  return txns.filter(t => t.type === 'expense' && !t.transferGroup && (t.owedBy || t.category === CLAIMS))
+    .slice().sort((a, b) => a.date.localeCompare(b.date) || String(a.id).localeCompare(String(b.id)))
+    .map(t => {
+      const cur = t.currency || fallbackCur;
+      let back = Math.min(t.amount, linked[t.id] || 0);
+      if (t.category === CLAIMS && back < t.amount && (loose[cur] || 0) > 0) {
+        const use = Math.min(t.amount - back, loose[cur]);
+        back += use; loose[cur] -= use;
+      }
+      back = Math.round(back * 100) / 100;
+      return { txn: t, who: t.owedBy || 'Claim', back, left: Math.round((t.amount - back) * 100) / 100, currency: cur, days: days(t.date) };
+    })
+    .filter(x => x.left > 0.004);
+}
+
+// What "from <person>" refers to among the open owed items, newest first:
+// the exact name, else a name whose first word matches ("alex" → "Alex Tan",
+// "company" → "Company claim"), else, for "company", "work", "office",
+// "employer" or "claim", the open Claims. Only items in `currency`, if given.
+const CLAIM_WORDS = /^(company|work|office|employer|claims?)$/;
+export function findOwed(items, person, currency) {
+  const p = norm(person);
+  if (!p) return [];
+  const first = p.split(/\s+/)[0];
+  const pool = items.filter(x => !currency || x.currency === currency);
+  let hits = pool.filter(x => norm(x.who) === p);
+  if (!hits.length) hits = pool.filter(x => norm(x.who).split(/\s+/)[0] === first);
+  if (!hits.length && CLAIM_WORDS.test(first)) hits = pool.filter(x => x.txn.category === CLAIMS);
+  return hits.slice().sort((a, b) => b.txn.date.localeCompare(a.txn.date) || String(b.txn.id).localeCompare(String(a.txn.id)));
+}
+
+// Compares two secrets in a time that doesn't depend on where they differ.
+export function sameSecret(a, b) {
+  a = String(a ?? ''); b = String(b ?? '');
+  let diff = a.length ^ b.length;
+  for (let i = 0; i < Math.max(a.length, b.length); i++) diff |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
+  return diff === 0;
 }
 
 // The secret Telegram sends back with every update, derived from the
