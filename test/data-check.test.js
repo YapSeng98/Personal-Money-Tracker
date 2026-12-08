@@ -42,9 +42,9 @@ function extract(name) {
   throw new Error(`could not find ${name} in index.html`);
 }
 const NAMES = ['TRANSLATIONS', 't', 'tFill', 'CUR_SYM', 'fmtWithCur', 'PFMT_CLAIMS_CATEGORY', 'pfmtIsFlow', 'PFMT_MARKET_CATEGORY', 'PFMT_CORRECTION_CATEGORY',
-  'pfmtAdjustKind', 'pfmtIsEarnOrSpend', 'pfmtPaybackOffsets', 'pfmtPrevMonth', 'pfmtDaysInMonth', 'pfmtBudgetSpent', 'pfmtCategorySpentTo',
+  'pfmtAdjustKind', 'pfmtIsEarnOrSpend', 'pfmtPaybackOffsets', 'pfmtNetSpent', 'pfmtPrevMonth', 'pfmtSetUpMonth', 'pfmtDaysInMonth', 'pfmtBudgetSpent', 'pfmtCategorySpentTo',
   'pfmtBudgetRollover', 'pfmtBudgetLimit', 'pfmtAlertAt', 'txnBalanceEffect', 'effectiveBal', 'balanceOn', 'yearReview',
-  'SAVINGS_RATE_MAX_MULTIPLE', 'savingsRateDisplay', 'isMarketAccount', 'addDaysStr',
+  'SAVINGS_RATE_MAX_MULTIPLE', 'pctText', 'savingsRateDisplay', 'isMarketAccount', 'addDaysStr',
   'TOPUP_WORD_RE', 'TOPUP_PLAIN_NAMES', 'TOPUP_GAIN_DAYS', 'TOPUP_GAIN_CATS', 'topupFlags', 'topupWhyText', 'alertBugBudgets'];
 const state = { currency: 'SGD', language: 'en', transactions: [], accounts: [] };
 const API = new Function('state', NAMES.map(extract).join('\n') + `; return {${NAMES.join(',')}};`)(state);

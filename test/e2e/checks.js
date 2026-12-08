@@ -131,11 +131,14 @@
         ok($$('.review-seg', sec).length === amts.filter(v => v > 0).length, `review ${cur}: one slice per category with money in it`);
       });
       const sgd = secs.find(s => s.dataset.cur === 'SGD');
-      const zero = $$('.review-row.zero', sgd);
-      ok(zero.length === 1 && zero[0].dataset.cat === 'Shopping' && /paid back/.test(zero[0].textContent), 'review: a fully paid-back category stays listed as paid back');
-      ok(!$$('.review-seg', sgd).some(s => s.dataset.cat === 'Shopping'), 'review: ...and draws no slice');
+      // B-39: a category paid back in full, or beyond its spend, is S$0 and
+      // listed as paid back; the extra is a refund in net. Shopping is paid back
+      // exactly; Entertainment spent S$20 and got S$50 back (was: S$20 shown).
+      const zeroRows = $$('.review-row.zero', sgd), zero = zeroRows.map(r => r.dataset.cat).sort();
+      ok(JSON.stringify(zero) === '["Entertainment","Shopping"]' && zeroRows.every(r => /paid back/.test(r.textContent)), 'review: a fully paid-back category stays listed as paid back', JSON.stringify(zero));
+      ok(!$$('.review-seg', sgd).some(s => s.dataset.cat === 'Shopping' || s.dataset.cat === 'Entertainment'), 'review: ...and draws no slice');
       const ent = $$('.review-row', sgd).find(r => r.dataset.cat === 'Entertainment');
-      ok(ent && $('.review-amt', ent).textContent === fmtWithCur(20, 'SGD'), 'review: a payback bigger than the spend leaves the category at what was spent');
+      ok(ent && $('.review-amt', ent).textContent === fmtWithCur(0, 'SGD'), 'review: a payback bigger than the spend leaves the category at S$0 (B-39; was what was spent)', ent && $('.review-amt', ent).textContent);
       ok($$('.review-row', sgd).some(r => r.dataset.cat === 'Groceries'), 'review: spending booked to no account (Cash) is still included');
       const sport = $$('.review-row', sgd).find(r => r.dataset.cat === 'Sport');
       ok(sport && $('.review-sh', sport).textContent === '<1%', 'review: a tiny share reads <1%, not 0%', sport && $('.review-sh', sport).textContent);
@@ -1503,8 +1506,10 @@
             else if (crossLeg(t)) { if (t.type === 'expense') xOut += t.amount; else xIn += t.amount; }
           });
           const cats = {};
-          Object.keys(spentBy).forEach(k => { const b = backBy[k] || 0; cats[k] = r2(b > spentBy[k] ? spentBy[k] : spentBy[k] - b); });
-          Object.keys(backBy).forEach(k => { if (backBy[k] > (spentBy[k] || 0)) back += backBy[k]; if (!(k in cats) && (spentBy[k] || 0) === 0) {} });
+          // B-39: a category's paybacks come off its spending down to zero, and
+          // only what is beyond its spending is a refund in net.
+          Object.keys(spentBy).forEach(k => { cats[k] = r2(Math.max(0, spentBy[k] - (backBy[k] || 0))); });
+          Object.keys(backBy).forEach(k => { back += Math.max(0, backBy[k] - (spentBy[k] || 0)); });
           const exp = r2(Object.values(cats).reduce((a, v) => a + v, 0));
           want[c] = { inc: r2(inc), exp, xIn: r2(xIn), xOut: r2(xOut), back: r2(back), cats, net: r2(inc - exp + xIn - xOut + back) };
         });

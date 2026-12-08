@@ -53,7 +53,7 @@ function extract(name) {
   throw new Error(`could not find ${name} in index.html`);
 }
 
-const NAMES = ['PFMT_CLAIMS_CATEGORY', 'pfmtIsFlow', 'PFMT_MARKET_CATEGORY', 'PFMT_CORRECTION_CATEGORY', 'pfmtAdjustKind', 'pfmtIsEarnOrSpend', 'pfmtPaybackOffsets', 'paybackOffsets', 'isFlow',
+const NAMES = ['PFMT_CLAIMS_CATEGORY', 'pfmtIsFlow', 'PFMT_MARKET_CATEGORY', 'PFMT_CORRECTION_CATEGORY', 'pfmtAdjustKind', 'pfmtIsEarnOrSpend', 'pfmtPaybackOffsets', 'pfmtNetSpent', 'paybackOffsets', 'isFlow',
   'legsByGroup', 'transferPartner', 'isCrossCurrencyLeg', 'isAssetGroup', 'localYM', 'localDateStr',
   'daysInMonth', 'daysSoFarIn', 'summaryMonthKeys', 'monthlyInOut', 'monthFlowData', 'curStats',
   'txnBalanceEffect', 'effectiveBal', 'stmtKind', 'monthsBetween', 'buildStatement', 'stmtNum',
@@ -209,8 +209,10 @@ function refFlow(cur, mk) {
     if (t.type === 'income') inc += t.amount;
     if (t.type === 'expense') spent[t.category] = (spent[t.category] || 0) + t.amount;
   });
-  Object.keys(spent).forEach(c => { const b = paid[c] || 0; exp += b > spent[c] ? spent[c] : spent[c] - b; });
-  Object.keys(paid).forEach(c => { if (paid[c] > (spent[c] || 0)) back += paid[c]; });
+  // B-39: a payback clears its category's spending, never below zero; only
+  // what is paid back beyond the spending is a refund.
+  Object.keys(spent).forEach(c => { exp += Math.max(0, spent[c] - (paid[c] || 0)); });
+  Object.keys(paid).forEach(c => { if (paid[c] > (spent[c] || 0)) back += paid[c] - (spent[c] || 0); });
   return { inc, exp, xIn, xOut, back, mktIn, mktOut, corIn, corOut };
 }
 

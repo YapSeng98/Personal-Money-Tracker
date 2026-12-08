@@ -36,7 +36,7 @@ function extract(name) {
   }
   throw new Error(`could not find ${name} in index.html`);
 }
-const NAMES = ['parseCSV', 'MONTHS3', 'dateParts', 'fullYear', 'detectDateOrder', 'parseImportDate', 'parseImportAmount',
+const NAMES = ['parseCSV', 'MONTHS3', 'dateParts', 'fullYear', 'detectDateOrder', 'parseImportDate', 'CUR_DECIMALS', 'curDecimals', 'roundAmount', 'parseImportAmount',
   'findImportTable', 'detectImportColumns', 'readImportRows', 'findImportDuplicates',
   'IMPORT_KEYWORDS', 'IMPORT_INCOME_KEYWORDS', 'buildCategoryModel', 'suggestImportCategory'];
 const API = new Function(`${NAMES.map(extract).join('\n')}\nreturn { ${NAMES.join(', ')} };`)();

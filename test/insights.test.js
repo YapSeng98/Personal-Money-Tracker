@@ -40,7 +40,7 @@ function extract(name) {
   }
   throw new Error(`could not find ${name} in index.html`);
 }
-const NAMES = ['PFMT_CLAIMS_CATEGORY', 'pfmtIsFlow', 'PFMT_MARKET_CATEGORY', 'PFMT_CORRECTION_CATEGORY', 'pfmtAdjustKind', 'pfmtIsEarnOrSpend', 'pfmtPaybackOffsets', 'pfmtPrevMonth', 'pfmtDaysInMonth', 'pfmtBudgetSpent',
+const NAMES = ['PFMT_CLAIMS_CATEGORY', 'pfmtIsFlow', 'PFMT_MARKET_CATEGORY', 'PFMT_CORRECTION_CATEGORY', 'pfmtAdjustKind', 'pfmtIsEarnOrSpend', 'pfmtPaybackOffsets', 'pfmtNetSpent', 'pfmtPrevMonth', 'pfmtDaysInMonth', 'pfmtBudgetSpent',
   'pfmtCategorySpentTo', 'PFMT_TREND_MIN_PCT', 'PFMT_TREND_MIN_AMT', 'pfmtSpendTrends', 'budgetSuggestions',
   'txnBalanceEffect', 'effectiveBal', 'balanceOn', 'yearReview'];
 const state = { currency: 'SGD', transactions: [], accounts: [] };
@@ -113,7 +113,8 @@ function spentTo(txns, cat, cur, mk, lastDay) {
     if (t.type === 'expense' && !t.transferGroup) s += t.amount;
     if (t.type === 'payback' && t.category !== 'Claims') b += t.amount;
   });
-  return r2(b > s ? s : s - b);
+  // B-39: never below zero; the extra is a refund, not negative spending.
+  return r2(Math.max(0, s - b));
 }
 function balanceAt(txns, acc, date) {
   let v = acc.balance;

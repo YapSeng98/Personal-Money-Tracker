@@ -64,6 +64,15 @@ function pfmtCategoryLabel(category, type, transferGroup) {
 function pfmtPaybackOffsets(t) {
   return t.type === 'payback' && t.category !== PFMT_CLAIMS_CATEGORY;
 }
+// What a category cost in a month once its paybacks come off, and what was paid
+// back beyond that (B-39). A payback lowers its category's spending but never
+// below zero: S$91 back on S$90 of Food means Food cost nothing this month, and
+// the extra S$1 is money back, a refund in net. Every place that nets paybacks
+// against spending goes through this, so they cannot disagree.
+function pfmtNetSpent(spent, back) {
+  const s = Number(spent) || 0, b = Number(back) || 0;
+  return { spent: Math.round(Math.max(0, s - b) * 100) / 100, refund: Math.round(Math.max(0, b - s) * 100) / 100 };
+}
 
 // 'YYYY-MM' arithmetic done on the string, never through a Date — a Date built
 // from a month key is midnight UTC, which is the previous day in Singapore and
@@ -72,6 +81,22 @@ function pfmtPrevMonth(ym) {
   const y = Number(ym.slice(0, 4)), m = Number(ym.slice(5, 7));
   const py = m === 1 ? y - 1 : y, pm = m === 1 ? 12 : m - 1;
   return py + '-' + String(pm).padStart(2, '0');
+}
+// The month (YYYY-MM) a budget or bill was set up, from its createdAt, or ''
+// when that isn't known: a row from before created_at was loaded, or one made
+// on this device that hasn't come back from the server yet. '' always means
+// "as before" (B-10, B-11). A plain date is taken as already local: a server
+// whose clock is UTC passes created_at as its own local date (pfmt-notify sends
+// the Singapore date, so 01:30 on 1 Dec there is 1 Dec, not 30 Nov). A full
+// timestamp (the app keeps the server's own, for the backup file) is read on
+// this runtime's clock, which in the app is the phone's, as its "today" is.
+function pfmtSetUpMonth(x) {
+  const s = x && x.createdAt ? String(x.createdAt) : '';
+  if (!s) return '';
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s.slice(0, 7);
+  const d = new Date(s);
+  if (isNaN(d.getTime())) return '';
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
 }
 function pfmtDaysInMonth(ym) {
   return new Date(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)), 0).getDate();
@@ -98,11 +123,9 @@ function pfmtCategorySpentTo(txns, category, currency, month, lastDay, fallbackC
   // PFMT_CLAIMS_CATEGORY), so they never reduce a budget.
   const back = mine.filter(pfmtPaybackOffsets)
                    .reduce(function (s, t) { return s + t.amount; }, 0);
-  // But only so much of it can be settling this month: a payback bigger than
-  // everything spent in the category is covering something outside this month.
-  // Past what was spent it stops offsetting, and the budget shows what went out.
-  if (back > spent) return Math.round(spent * 100) / 100;
-  return Math.round((spent - back) * 100) / 100;
+  // Never below zero: anything paid back beyond the spending is a refund in
+  // net, not negative spending (pfmtNetSpent).
+  return pfmtNetSpent(spent, back).spent;
 }
 
 // Categories running well above their usual: a month's spending (to `lastDay`)
@@ -145,6 +168,10 @@ function pfmtSpendTrends(txns, month, lastDay, fallbackCur) {
 // above what was set.
 function pfmtBudgetRollover(b, txns, month, fallbackCur) {
   if (!b.rollover) return 0;
+  // Nothing rolls over from a month before the budget existed (B-10): a
+  // Groceries budget made on 1 Dec had no November to leave unused.
+  const made = pfmtSetUpMonth(b);
+  if (made && pfmtPrevMonth(month) < made) return 0;
   const prev   = pfmtBudgetSpent(txns, b.category, b.currency, pfmtPrevMonth(month), fallbackCur);
   const unused = Math.round((b.amount - prev) * 100) / 100;
   return Math.min(b.amount, Math.max(0, unused));
@@ -241,12 +268,18 @@ function pfmtMatchBills(bills, txns, month, fallbackCur) {
   return out;
 }
 
-// 'paid' | 'overdue' | 'due' | 'upcoming' | 'missed'.
+// 'paid' | 'overdue' | 'due' | 'upcoming' | 'missed' | 'notyet'.
 // A month that has already ended and never got a matching transaction reads as
 // 'missed' when you page back to it; the month in progress always starts clean,
-// because nothing about a bill is carried forward.
+// because nothing about a bill is carried forward. A month before the bill was
+// set up, with no payment for it, is 'notyet' (B-11): a phone bill added in
+// December was never missed in June. A matching payment still wins: created_at
+// can be later than the real start (an import or a restore), and the book is
+// the evidence.
 function pfmtBillStatus(bill, matched, month, today) {
   if (matched) return 'paid';
+  const made = pfmtSetUpMonth(bill);
+  if (made && month < made) return 'notyet';
   const thisMonth = today.slice(0, 7);
   if (month < thisMonth) return 'missed';
   if (month > thisMonth) return 'upcoming';
@@ -283,7 +316,9 @@ export {
   pfmtIsEarnOrSpend,
   pfmtCategoryLabel,
   pfmtPaybackOffsets,
+  pfmtNetSpent,
   pfmtPrevMonth,
+  pfmtSetUpMonth,
   pfmtDaysInMonth,
   pfmtBudgetSpent,
   pfmtCategorySpentTo,

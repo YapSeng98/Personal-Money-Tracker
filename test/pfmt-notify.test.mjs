@@ -463,6 +463,41 @@ ok(/<b>Investment costs<\/b> has passed S\$80\.00/.test(sent[0]?.text ?? '') && 
    'the alert names the budget "Investment costs", as the app does', sent[0]?.text);
 BUDGETS.pop(); TXNS.pop();
 
+// ── B-39: a payback stops at zero, and the alerts use the app's figure ──
+// Gym S$100 in June and July; August S$90 spent and S$200 paid back; S$90 so
+// far in September. The app now reads August as S$0 spent (the S$110 extra
+// is a refund in net), so "usual" is S$66.67 and S$90 is 35% high. The old
+// rule ignored a payback bigger than the spending: August S$90, usual
+// S$96.67, and no alert, disagreeing with the app.
+sent.length = 0; writes.length = 0;
+const GYM = [['2026-06-05', 'expense', 100], ['2026-07-05', 'expense', 100], ['2026-08-03', 'expense', 90],
+             ['2026-08-05', 'payback', 200], ['2026-09-04', 'expense', 90]]
+  .map(([date, type, amount], i) => ({ id: 'gym' + i, type, amount, description: 'Gym', category: 'Gym', account: 'DBS Checking',
+                                      date, currency: 'SGD', transfer_group: null }));
+TXNS.push(...GYM);
+r = await post({ mode: 'check', today: '2026-09-10', month: '2026-09' }, { Authorization: 'Bearer good-jwt' });
+ok(r.status === 200 && /<b>Gym<\/b> is running high — S\$90\.00 so far, usually S\$66\.67 by now \(▲35%\)/.test(sent.map(m => m.text).join('\n')),
+   'a month paid back more than spent counts as S$0 in "usual", as in the app (S$66.67, not S$96.67)', sent.map(m => m.text).join('\n'));
+TXNS.splice(-GYM.length);
+
+// ── B-10: no roll over from a month before the budget existed, in Singapore time ──
+// Food S$100 with roll over, made at 00:30 on 1 Sep in Singapore (16:30 on
+// 31 Aug in UTC, the server's clock). August had nothing spent, but the
+// budget didn't exist then, so September's limit is S$100, not S$200, and
+// S$90 is past the automatic 80% alert (S$80).
+sent.length = 0; writes.length = 0;
+BUDGETS.push({ id: 'g-new', category: 'Food', amount: 100, alert_amount: 0, currency: 'SGD', rollover: true, created_at: '2026-08-31T16:30:00+00:00' });
+TXNS.push({ id: 'x-food', type: 'expense', amount: 90, description: 'Groceries', category: 'Food', account: 'DBS Checking',
+            date: '2026-09-05', currency: 'SGD', transfer_group: null });
+r = await post({ mode: 'check', today: '2026-09-09', month: '2026-09', category: 'Food', currency: 'SGD' }, { Authorization: 'Bearer good-jwt' });
+ok(/<b>Food<\/b> has passed S\$80\.00 — S\$90\.00 of S\$100\.00/.test(sent[0]?.text ?? ''),
+   'a budget made just after midnight on the 1st in Singapore gets no roll over from the month before', sent[0]?.text);
+BUDGETS[BUDGETS.length - 1].created_at = '2026-08-30T10:00:00+00:00';   // 30 Aug in Singapore: August did exist
+sent.length = 0;
+r = await post({ mode: 'check', today: '2026-09-09', month: '2026-09', category: 'Food', currency: 'SGD' }, { Authorization: 'Bearer good-jwt' });
+ok(!/Food/.test(sent[0]?.text ?? ''), 'made in August, it rolls August\'s unused S$100 over (limit S$200, so S$90 is no alert)', sent[0]?.text);
+BUDGETS.pop(); TXNS.pop();
+
 // ── S-04: a server fault is answered in plain words, the detail only logged ──
 FAIL_BUDGETS = true;
 const realError = console.error; const logged = []; console.error = (...a) => logged.push(a.map(String).join(' '));

@@ -153,6 +153,11 @@
     // A format-2 file's rows as the database holds them, by the documented
     // mapping (architect.md PM-03: sys_id is id, created is created_at,
     // monthly_contribution is monthly). Format 2 holds no notes.
+    // Format 2 holds no date for a budget or bill. Since B-10/B-11 that date
+    // moves past months, so a restore writes the oldest transaction's date,
+    // never the restore day (PM rule, BACKUP_STEPS step 5).
+    const oldestDate = rows => (rows || []).map(t => t.date).filter(Boolean).sort()[0] || null;
+    const restoredAt = rows => { const d = oldestDate(rows); return d ? d + 'T00:00:00+00:00' : null; };
     function v2ToServer(f, uid) {
       const ts = s => s ? new Date(String(s).replace(' ', 'T')).toISOString() : new Date().toISOString();
       const nul = v => (v === '' || v === undefined ? null : v);
@@ -164,22 +169,37 @@
           is_recurring: t.is_recurring, recurring_frequency: nul(t.recurring_frequency), next_run_date: nul(t.next_run_date), recurring_source: nul(t.recurring_source),
           created_at: ts(t.created) })),
         budgets: f.budgets.map(b => ({ id: b.sys_id, user_id: uid, category: b.category, amount: b.amount, spent: 0, alert_amount: b.alert_amount,
-          currency: b.currency, rollover: b.rollover, period_start: nul(b.period_start), period_end: nul(b.period_end), created_at: ts() })),
+          currency: b.currency, rollover: b.rollover, period_start: nul(b.period_start), period_end: nul(b.period_end), created_at: restoredAt(f.transactions) })),
         goals: f.goals.map(g => ({ id: g.sys_id, user_id: uid, name: g.name, icon: g.icon, target: g.target, current: g.current, monthly: g.monthly_contribution,
           target_date: nul(g.target_date), remarks: g.remarks, currency: g.currency, linked_account: nul(g.linked_account), created_at: ts() })),
         bills: f.bills.map(b => ({ id: b.sys_id, user_id: uid, name: b.name, amount: b.amount, currency: b.currency, category: b.category, account: nul(b.account),
-          due_day: b.due_day, amount_varies: b.amount_varies, is_active: b.is_active, notes: b.notes, created_at: ts() })),
+          due_day: b.due_day, amount_varies: b.amount_varies, is_active: b.is_active, notes: b.notes, created_at: restoredAt(f.transactions) })),
         preferences: [Object.assign({ user_id: uid, display_name: f.user_profile.display_name, avatar_color: f.user_profile.avatar_color || null,
           monthly_income_target: f.user_profile.monthly_income_target }, f.preferences)],
         notes: [], backups: []
       };
     }
-    // A format-3 file is already database rows; only user_id is added.
+    // A format-3 file is already database rows; only user_id is added, and a
+    // budget or bill without created_at gets the oldest transaction's date.
     function v3ToServer(f, uid) {
       const out = { backups: [] };
-      ['accounts', 'transactions', 'budgets', 'goals', 'bills', 'notes'].forEach(k => { out[k] = (f[k] || []).map(r => Object.assign({}, r, { user_id: uid })); });
+      ['accounts', 'transactions', 'budgets', 'goals', 'bills', 'notes'].forEach(k => { out[k] = (f[k] || []).map(r => Object.assign({}, r, { user_id: uid },
+        (k === 'budgets' || k === 'bills') && !r.created_at ? { created_at: restoredAt(f.transactions) } : {})); });
       out.preferences = [Object.assign({}, f.preferences || {}, { user_id: uid })];
       return out;
+    }
+    // B-10 with that restore rule: a restored budget dated at the file's
+    // oldest transaction loses the roll over into that first month (from a
+    // month before the book); every later month stays. The file's own rows
+    // say which budgets had no date. Returns how many limits moved.
+    const prevYM = ym => { let [y, m] = ym.split('-').map(Number); if (--m === 0) { m = 12; y--; } return y + '-' + String(m).padStart(2, '0'); };
+    function restoreMoves(want, budgets, rows, fallback) {
+      const from = (oldestDate(rows) || '').slice(0, 7); let n = 0;
+      if (!holds('2') || !from) return n;
+      Object.keys(want.budgets).forEach(mk => { if (prevYM(mk) >= from) return;
+        want.budgets[mk].forEach(e => { const b = (budgets || []).find(x => x.rollover && !x.created_at && x.category === e[0] && (x.currency || fallback) === e[1]);
+          if (b && Math.abs(e[3] - +b.amount) > 0.005) { e[3] = +b.amount; n++; } }); });
+      return n;
     }
     // A fresh device signed in to an account whose server holds `tables`.
     async function loadFromServer(tables) {
@@ -219,7 +239,7 @@
 
     // ── ?view=fixes ─────────────────────────────────────────────────────────
     const SEED = JSON.parse(JSON.stringify({ transactions: state.transactions, accounts: state.accounts, budgets: state.budgets, goals: state.goals,
-      bills: state.bills || [], notes: state.notes || [], currency: state.currency, language: state.language, reviewMonth: state.reviewMonth, filterMonth: state.filterMonth }));
+      bills: state.bills || [], notes: state.notes || [], currency: state.currency, language: state.language, reviewMonth: state.reviewMonth, filterMonth: state.filterMonth, fx: state.fx }));
     const M0 = localYM(), M1 = prevMonthKey(M0);
     function reset() {
       document.querySelectorAll('.modal.open, .modal-backdrop.open').forEach(m => m.classList.remove('open'));
@@ -227,6 +247,8 @@
       if (typeof _pendingUndo !== 'undefined' && _pendingUndo) { try { clearTimeout(_pendingUndo.timer); } catch (e) {} _pendingUndo = null; }
       // A fresh device each section: Data check answers kept on this device (B-37, B-41) too.
       Object.assign(state, JSON.parse(JSON.stringify(SEED)), { userId: null, userEmail: '', outbox: [], outboxRejected: [], costConfirmed: [], alertKept: [] });
+      // The rates too: B-15 sets its own, and a book without any must not inherit them.
+      state.fx = SEED.fx ? JSON.parse(JSON.stringify(SEED.fx)) : undefined;
       Object.assign(window.__sb, { failWrites: false, failWith: null, tables: {}, apply: false, without: {}, noTables: [], readDelay: 0, writeDelay: 0, onSelect: null, pg: false });
       window.__sb.calls.length = 0;
       renderAll();
@@ -247,6 +269,11 @@
     }
     const BATCH = P.get('batch') || '1';
     const runs = b => b === 'old' || BATCH === 'all' || BATCH.split(',').includes(b);
+    // The app under test holds every batch up to the newest one asked for, so
+    // the old-data gate expects that batch's moves and every earlier one's
+    // (--fixes=2 on the Batch 2 app still expects B-36's).
+    const ORDER = ['1', '1b', '2'];
+    const holds = b => BATCH === 'all' || BATCH.split(',').some(x => ORDER.indexOf(x) >= ORDER.indexOf(b));
     const section = async (id, fn, batch = '1') => {
       if (!runs(batch)) return;
       try { await fn(); } catch (e) { R.push({ ok: false, name: `${id}: the checks ran to the end`, detail: e.stack }); }
@@ -445,7 +472,8 @@
       ok(/\b3 notes?\b/i.test(toast), 'B-04: the success message names the notes count', toast);
       // Round trip: the file's rows as a fresh account's server, loaded by the app.
       await loadFromServer(v3ToServer(f, UID));
-      const d = diff(before, figures(months));
+      const restored = JSON.parse(JSON.stringify(before)); restoreMoves(restored, f.budgets, f.transactions, state.currency);
+      const d = diff(restored, figures(months));
       ok(d.length === 0, 'B-04: restored from the file, every balance, statement month, budget, bill and goal is the same', d.join(' | '));
       const notesAfter = (state.notes || []).map(n => [n.text, n.amount, n.kind, n.dueDate, !!n.doneAt, !!n.pinned]).sort().join('|');
       ok(notesAfter === notesBefore.map(n => [n.text, n.amount, n.kind, n.dueDate, !!n.doneAt, !!n.pinned]).sort().join('|'), 'B-04: ...and the notes come back too', notesAfter);
@@ -988,6 +1016,337 @@
       state.language = 'en'; applyLanguage();
     }, '1b');
 
+    // ══ Batch 2 · --fixes=2 ═════════════════════════════════════════════════
+    // PLAN.md Batch 2: B-08 to B-13, B-15, B-16, B-39 and B-40, with the PM's
+    // rulings of 2026-12-08 (B-10: the raise case waits for L-10; B-11: a
+    // matching payment wins; B-13: only a changed amount is rounded). Each B-
+    // check fails on da19fad (run.js --fixes=2 --rev=da19fad) and passes once
+    // Batch 2 is in; "(as today)" and "(control)" checks pass on both.
+    const T = localDateStr(), dayN = n => addDaysStr(T, n);
+    const monthsBack = n => { let m = M0; for (let i = 0; i < n; i++) m = prevMonthKey(m); return m; };
+    const fresh = () => {
+      Object.assign(state, { currency: 'SGD', transactions: [], budgets: [], goals: [], bills: [], notes: [], balancesMasked: false, filterMonth: M0, reviewMonth: M0 });
+      state.accounts = [{ id: uuid(1, 7), name: 'DBS Checking', type: 'Savings', institution: 'DBS', balance: 5000, currency: 'SGD', icon: '' }];
+    };
+    // The smallest shown element whose text matches re.
+    const textShown = (root, re) => $$('*', root || document.body).some(e => re.test(e.textContent) && shown(e) && ![...e.children].some(c => re.test(c.textContent)));
+    // A signed-in device loading these budgets and bills from the server, so
+    // created_at goes through the app's own load (B-10, B-11).
+    async function loadWith({ budgets = [], bills = [] }) {
+      await loadFromServer({
+        transactions: state.transactions.map((t, i) => Object.assign(asServerTxn(t), { id: uuid(i + 1, 8) })),
+        accounts: state.accounts.map(asServerAcc),
+        budgets: budgets.map((b, i) => Object.assign({ id: uuid(i + 1, 9), user_id: UID, spent: 0, alert_amount: 0, currency: 'SGD', rollover: false, period_start: null, period_end: null }, b)),
+        bills: bills.map((b, i) => Object.assign({ id: uuid(i + 1, 10), user_id: UID, currency: 'SGD', category: 'Bills', account: null, amount_varies: false, is_active: true, notes: '' }, b)),
+        goals: [], notes: [], backups: [], preferences: [] });
+    }
+
+    // ── B-08 · Next 14 days: each repeat date, and a bill-and-repeat pair once ──
+    await section('B-08', async () => {
+      fresh();
+      // Netflix 8–13 days ahead, on a day every month has.
+      const nf = [8, 9, 10, 11, 12, 13].map(dayN).find(d => +d.slice(8, 10) <= 28);
+      addTxn({ date: T, type: 'expense', category: 'Food & Drink', amount: 50, currency: 'SGD', account: 'DBS Checking', description: 'Grocery delivery',
+               isRecurring: true, recurringFrequency: 'weekly', nextRunDate: dayN(7) });
+      addTxn({ date: prevMonthKey(nf.slice(0, 7)) + nf.slice(7), type: 'expense', category: 'Entertainment', amount: 19.98, currency: 'SGD', account: 'DBS Checking',
+               description: 'Netflix', isRecurring: true, recurringFrequency: 'monthly', nextRunDate: nf });
+      state.bills = [{ id: 'qa-bill-nf', name: 'Netflix', amount: 19.98, currency: 'SGD', category: 'Entertainment', account: 'DBS Checking', dueDay: +nf.slice(8, 10),
+                       amountVaries: false, isActive: true, notes: '' }];
+      renderAll();
+      const items = upcomingItems(state.bills, state.transactions, state.notes, T, 'SGD', 14);
+      const groc = items.filter(i => i.name === 'Grocery delivery').map(i => i.date);
+      ok(JSON.stringify(groc) === JSON.stringify([dayN(7), dayN(14)]), `B-08: a weekly S$50 repeat shows on each of its dates in the 14 days (${dayN(7)} and ${dayN(14)})`, JSON.stringify(groc));
+      const nfl = items.filter(i => /Netflix/.test(i.name));
+      ok(nfl.length === 1 && nfl[0].date === nf, 'B-08: Netflix, set up as both a bill and a monthly repeat, shows once', JSON.stringify(nfl.map(i => [i.kind, i.date])));
+      ok(near(upcomingDue(items).SGD || 0, 119.98), 'B-08: Next 14 days will take out S$119.98 (S$50 + S$50 + S$19.98)', JSON.stringify(upcomingDue(items)));
+      const ins = dashboardInsights().map(i => String(i.html || '').replace(/<[^>]+>/g, '')).join(' | ');
+      ok(/S\$119\.98 due in the next 14 days/.test(ins), 'B-08: the Dashboard insight says "S$119.98 due in the next 14 days"', ins.slice(0, 300));
+      // Finance's pairing rule (handoff, Batch 2 figures gate): a bill and a
+      // repeat are one payment only when the bill has no account or the
+      // repeat's, and, for a bill whose amount varies, the names match. Hiding
+      // a real bill is worse than counting one twice. Each case on its own,
+      // "today" being the 3rd of this month.
+      const D3 = M0 + '-03', on = d => M0 + '-' + String(d).padStart(2, '0'), last = d => prevMonthKey(M0) + '-' + String(d).padStart(2, '0');
+      const bill = (name, amount, category, account, day, varies) => ({ id: 'qa-bill-' + (++qn), name, amount, currency: 'SGD', category, account, dueDay: day, amountVaries: !!varies, isActive: true, notes: '' });
+      const repeat = (description, amount, category, account, day) => ({ id: 'qa-t-' + (++qn), date: last(day), type: 'expense', category, amount, currency: 'SGD', account,
+        description, notes: '', isRecurring: true, recurringFrequency: 'monthly', nextRunDate: on(day) });
+      const up = (bills, txns) => { const it = upcomingItems(bills, txns, [], D3, 'SGD', 14); return { it, names: it.map(i => `${i.kind} ${i.name} ${i.date}`), due: upcomingDue(it).SGD || 0 }; };
+      const e = up([bill('Electricity', 120, 'Bills', 'DBS Checking', 15, true)], [repeat('Internet', 100, 'Bills', 'Citi', 13)]);
+      ok(e.it.length === 2 && near(e.due, 220), 'B-08: a varying Electricity bill (S$120, DBS) is not hidden behind an Internet repeat (S$100, Citi): both, S$220', `${e.names.join('; ')} = ${e.due}`);
+      const f = up([bill('Electricity', 120, 'Utilities', 'DBS Checking', 15, true)], [repeat('SP Electricity', 118, 'Utilities', 'DBS Checking', 12)]);
+      ok(f.it.length === 1, 'B-08: a varying bill pairs with its own repeat (same account, "SP Electricity" contains "Electricity"): shown once', f.names.join('; '));
+      const g = up([bill('Netflix', 19.98, 'Entertainment', 'DBS Checking', 16)], [repeat('Netflix', 19.98, 'Entertainment', 'Citi', 16)]);
+      ok(g.it.length === 2, 'B-08: a bill on DBS and a repeat on Citi are two payments, even with the same name and amount', g.names.join('; '));
+      const h = up([bill('Gym', 30, 'Health', 'DBS Checking', 5)], [repeat('Gym', 30, 'Health', 'DBS Checking', 20)]);
+      ok(h.it.length === 1 && h.it[0].kind === 'bill' && near(h.due, 30), 'B-08: a bill stays when its repeat\'s run that month is after the 14 days (Gym due the 5th, repeat on the 20th)', `${h.names.join('; ')} = ${h.due}`);
+    }, '2');
+
+    // ── B-09 · Analytics all-time totals equal the months added up ───────────
+    await section('B-09', async () => {
+      fresh();
+      // Two months of one year ("September" and "October"): last month and this one, or Nov and Dec in January.
+      const [A, B] = M0.slice(5) === '01' ? [prevMonthKey(M1), M1] : [M1, M0], Y = +B.slice(0, 4);
+      addTxn({ date: A + '-01', type: 'income', category: 'Salary', amount: 1000, currency: 'SGD', account: 'DBS Checking', description: 'Pay' });
+      addTxn({ date: A + '-03', type: 'expense', category: 'Food & Drink', amount: 100, currency: 'SGD', account: 'DBS Checking', description: 'Dinner' });
+      addTxn({ date: B + '-01', type: 'expense', category: 'Food & Drink', amount: 20, currency: 'SGD', account: 'DBS Checking', description: 'Lunch' });
+      addTxn({ date: B + '-01', type: 'payback', category: 'Food & Drink', amount: 60, currency: 'SGD', account: 'DBS Checking', description: 'Alex paid back' });
+      renderAll(); showView('analytics'); renderAnalytics(); await wait(20);
+      const mio = monthlyInOut([A, B]).byCur.SGD || {}, months = r2(((mio[A] || {}).exp || 0) + ((mio[B] || {}).exp || 0));
+      const yr = yearReview(state.transactions, state.accounts, Y, T, 'SGD').byCur.SGD || {};
+      const tile = txt($('#an-expense'));
+      // With B-39 the second month's Food stops at S$0 (S$20 spent, S$60 back:
+      // S$40 is a refund in Net), so the months add up to S$100. PLAN's S$120
+      // was worked out under the old payback rule (QA question to PM, Finance).
+      ok(near(months, 100) && near(yr.spent, 100), '(set-up) Monthly In & Out adds up to S$100, and Year in review says S$100', `months ${months}, year ${yr.spent}`);
+      ok(/S\$100\.00/.test(tile), 'B-09: Total Expenses (all time) is S$100.00, the months added up (today S$60.00)', tile);
+      const rate = txt($('#an-savings')), kept = yr.kept === null || yr.kept === undefined ? 'N/A' : yr.kept.toFixed(1) + '%';
+      ok(rate.indexOf(kept) === 0 && kept === '90.0%', 'B-09: the all-time savings rate equals Year in review\'s Kept (90.0%)', `${rate} vs ${kept}`);
+    }, '2');
+
+    // ── B-10 · No roll over for a month before the budget existed ────────────
+    await section('B-10', async () => {
+      fresh();
+      await loadWith({ budgets: [
+        { category: 'Food & Drink', amount: 400, rollover: true, created_at: M0 + '-01T01:00:00+00:00' },        // "Groceries, made on 1 Dec"
+        { category: 'Transport', amount: 300, rollover: true, created_at: monthsBack(13) + '-01T01:00:00+00:00' },
+        { category: 'Shopping', amount: 250, rollover: false, created_at: monthsBack(13) + '-01T01:00:00+00:00' } ] });
+      const g = state.budgets.find(b => b.category === 'Food & Drink'), tr = state.budgets.find(b => b.category === 'Transport'), sh = state.budgets.find(b => b.category === 'Shopping');
+      ok(!!(g && tr && sh), '(set-up) the three budgets load from the server', JSON.stringify(state.budgets.map(b => [b.category, b.createdAt])));
+      if (!g || !tr || !sh) return;
+      ok(near(getBudgetLimit(g, M0), 400), 'B-10: S$400 made on the 1st of this month, roll over on, nothing spent last month: the limit is S$400 (today S$800)', getBudgetLimit(g, M0));
+      ok(near(getBudgetLimit(tr, M0), 600), '(control) S$300 made a year ago, nothing spent last month: S$300 still rolls over (S$600)', getBudgetLimit(tr, M0));
+      showView('budgets'); renderBudgets(); await wait(20);
+      const card = cat => txt($$('#budget-list .budget-item').find(e => txt(e).includes(cat)));
+      ok(!/rolled over/.test(card('Food & Drink')), 'B-10: the new budget\'s card shows nothing rolled over', card('Food & Drink').slice(0, 200));
+      ok(/\+S\$300\.00 rolled over/.test(card('Transport')), '(control) the year-old one shows "+S$300.00 rolled over"', card('Transport').slice(0, 200));
+      // Alerts use the same limit: S$330 of S$400 is near (automatic 80% = S$320).
+      addTxn({ date: M0 + '-01', type: 'expense', category: 'Food & Drink', amount: 330, currency: 'SGD', account: 'DBS Checking', description: 'Groceries' });
+      const al = pfmtBudgetAlerts([g], state.transactions, M0, 'SGD')[0];
+      ok(al && al.level === 'near' && near(al.limit, 400), 'B-10: the alert works from the same S$400: S$330 spent is near', al ? `${al.level} of ${al.limit}` : 'no alert');
+      // A budget with no created_at (made on this device, not yet loaded back) rolls over as today.
+      const local = { id: 'qa-b-local', category: 'Health', currency: 'SGD', amount: 200, rollover: true, alertAmount: 0, spent: 0 };
+      state.budgets.push(local);
+      ok(near(getBudgetLimit(local, M0), 400), 'B-10: a budget with no created_at rolls over exactly as today (S$200 → S$400)', getBudgetLimit(local, M0));
+      // Edit Budget: the hint when Roll over is on and the amount changes.
+      const HINT = /Roll over works out last month[’']s unused amount with the new limit\./;
+      const setAmt = v => { const a = $('#budget-amount'); a.value = v; a.dispatchEvent(new Event('input', { bubbles: true })); };
+      openBudgetModal(tr.id); await wait(5);
+      ok(!textShown($('#budget-modal'), HINT), '(control) Edit Budget with the amount unchanged: no roll over hint');
+      setAmt('500'); await wait(5);
+      ok(textShown($('#budget-modal'), HINT), 'B-10: Edit Budget, Roll over on, amount changed: "Roll over works out last month\'s unused amount with the new limit."', txt($('#budget-modal')).slice(0, 300));
+      document.querySelectorAll('.modal.open, .modal-backdrop.open').forEach(m => m.classList.remove('open'));
+      openBudgetModal(sh.id); await wait(5); setAmt('300'); await wait(5);
+      ok(!textShown($('#budget-modal'), HINT), '(control) ...but not for a budget with Roll over off');
+    }, '2');
+
+    // ── B-11 · Bills aren't MISSED for months before they existed ────────────
+    await section('B-11', async () => {
+      fresh();
+      const J = monthsBack(6), madeNow = M0 + '-02T01:00:00+00:00', longAgo = monthsBack(18) + '-01T01:00:00+00:00';
+      addTxn({ date: J + '-12', type: 'expense', category: 'Health', amount: 30, currency: 'SGD', account: 'DBS Checking', description: 'Gym' });
+      await loadWith({ bills: [
+        { name: 'Phone', amount: 45, category: 'Bills', account: 'DBS Checking', due_day: 10, created_at: madeNow },
+        { name: 'Gym', amount: 30, category: 'Health', account: 'DBS Checking', due_day: 12, created_at: madeNow },
+        { name: 'Rent', amount: 1000, category: 'Rental', account: 'DBS Checking', due_day: 1, created_at: longAgo } ] });
+      ok(state.bills.length === 3, '(set-up) the three bills load from the server', state.bills.map(b => b.name).join(', '));
+      state.bills.push({ id: 'qa-bill-water', name: 'Water', amount: 20, currency: 'SGD', category: 'Utilities', account: 'DBS Checking', dueDay: 15, amountVaries: false, isActive: true, notes: '' });
+      state.filterMonth = J; showView('bills'); renderBills(); await wait(20);
+      const row = n => txt($$('#bills-list .bill-row').find(r => txt(r.querySelector('.bill-name') || r).includes(n)));
+      ok(/Not set up yet/i.test(row('Phone')) && !/Missed/i.test(row('Phone')), `B-11: a bill added this month reads "Not set up yet" in ${J}, not Missed`, row('Phone').slice(0, 160));
+      ok(/Paid/i.test(row('Gym')) && !/Not set up yet/i.test(row('Gym')), 'B-11: a matching payment wins: the Gym bill, added this month, reads Paid in the month it was paid', row('Gym').slice(0, 160));
+      ok(/Missed/i.test(row('Rent')), '(as today) a bill set up 18 months ago and not paid reads Missed', row('Rent').slice(0, 160));
+      ok(/Missed/i.test(row('Water')), 'B-11: a bill with no created_at reads Missed exactly as today', row('Water').slice(0, 160));
+      const ov = txt($('#bills-overview'));
+      ok(/Still to pay\s*S\$1,020\.00/.test(ov), 'B-11: Still to pay is S$1,020.00 (Rent and Water): the S$45 phone bill is not in it (today S$1,065.00)', ov.slice(0, 300));
+    }, '2');
+
+    // ── B-12 · Budgets overview "Remaining" is the sum of each budget's room ──
+    await section('B-12', async () => {
+      fresh();
+      state.budgets = [{ id: 'qa-b-food', category: 'Food & Drink', currency: 'SGD', amount: 500, rollover: false, alertAmount: 0, spent: 0 },
+                       { id: 'qa-b-tr', category: 'Transport', currency: 'SGD', amount: 300, rollover: false, alertAmount: 0, spent: 0 }];
+      addTxn({ date: M0 + '-01', type: 'expense', category: 'Food & Drink', amount: 700, currency: 'SGD', account: 'DBS Checking', description: 'Food' });
+      addTxn({ date: M0 + '-01', type: 'expense', category: 'Transport', amount: 100, currency: 'SGD', account: 'DBS Checking', description: 'Bus' });
+      showView('budgets'); renderBudgets(); await wait(20);
+      const ov = txt($('#budget-overview'));
+      ok(/Remaining\s*S\$200\.00/.test(ov), 'B-12: Food S$700 of S$500, Transport S$100 of S$300: Remaining is S$200.00 (today S$0.00)', ov.slice(0, 300));
+      ok(/S\$200(\.00)? over/i.test(ov), 'B-12: ...and "S$200 over" is shown separately', ov.slice(0, 300));
+    }, '2');
+
+    // ── B-13 · Cents: no −S$0.00, no −0.0%, amounts rounded on save ──────────
+    await section('B-13', async () => {
+      fresh();
+      addTxn({ date: M0 + '-01', type: 'income', category: 'Salary', amount: 10.10, currency: 'SGD', account: 'DBS Checking', description: 'Pay 1' });
+      addTxn({ date: M0 + '-01', type: 'income', category: 'Salary', amount: 20.20, currency: 'SGD', account: 'DBS Checking', description: 'Pay 2' });
+      addTxn({ date: M0 + '-01', type: 'expense', category: 'Food & Drink', amount: 30.30, currency: 'SGD', account: 'DBS Checking', description: 'Food' });
+      renderAll(); showView('dashboard'); renderDashboard(); await wait(10);
+      const hero = $('#hero-balance'), heroT = txt(hero);
+      ok(/S\$0\.00/.test(heroT) && !/[−-]\s*S\$0\.00/.test(heroT) && !(hero && hero.querySelector('.is-neg')), 'B-13: income S$10.10 + S$20.20, spending S$30.30: the hero shows "S$0.00", not "−S$0.00" in red', heroT.slice(0, 160));
+      const rate = txt($('#kpi-savings-rate'));
+      ok(/^0\.0%/.test(rate), 'B-13: the savings rate shows "0.0%", never "−0.0%"', rate);
+      // Rounded on save, through the form.
+      state.accounts.push({ id: uuid(2, 7), name: 'Binance', type: 'Crypto', institution: 'Binance', balance: 1000, currency: 'USDT', icon: '' },
+                          { id: uuid(3, 7), name: 'QA Wallet', type: 'Cash', institution: 'Cash', balance: 0, currency: 'SGD', icon: '' });
+      renderAll();
+      let k = 0;
+      const pickCat = v => { setSelectVal('txn-cat', v); $('#txn-cat').dispatchEvent(new Event('change', { bubbles: true })); };
+      async function saveNew(amount, acc) {
+        const before = new Set(state.transactions.map(t => t.id));
+        openTxnModal(); setType('expense', $('#tab-expense'));
+        $('#txn-account').value = acc; onTxnAccountChange();
+        $('#txn-amount').value = amount; $('#txn-date').value = T; $('#txn-desc').value = 'Rounding ' + (++k);
+        pickCat('Food & Drink'); await wait(5);
+        await saveTransaction(); await wait(10);
+        return state.transactions.find(t => !before.has(t.id)) || null;
+      }
+      const a = await saveNew('12.345', 'DBS Checking');
+      ok(a && a.amount === 12.35, 'B-13: "12.345" saves as 12.35', a && a.amount);
+      const u = await saveNew('250.4567', 'Binance');
+      ok(u && u.amount === 250.46, 'B-13: USDT "250.4567" saves as 250.46 (2 decimals)', u && u.amount);
+      // An old row with more decimals: editing only its category keeps the amount.
+      const bin = state.accounts.find(x => x.name === 'Binance');
+      const old = addTxn({ date: M1 + '-15', type: 'expense', category: 'Other', amount: 250.4567, currency: 'USDT', account: 'Binance', description: 'Card spend' });
+      saveState(); loadState(); renderAll();
+      const oldNow = () => state.transactions.find(t => t.id === old.id) || {};
+      ok(oldNow().amount === 250.4567, '(as today) a stored 250.4567 row is never rounded in place (saved and opened again)', oldNow().amount);
+      const bal0 = effectiveBal(bin);
+      openTxnModal(old.id); await wait(5); pickCat('Shopping'); await wait(5);
+      await saveTransaction(); await wait(10);
+      ok(oldNow().category === 'Shopping' && oldNow().amount === 250.4567 && near(effectiveBal(bin), bal0),
+         'B-13: changing only the category of an old 250.4567 row keeps 250.4567, and no balance moves', `${oldNow().category} ${oldNow().amount}, balance ${bal0} → ${effectiveBal(bin)}`);
+      openTxnModal(old.id); await wait(5); $('#txn-amount').value = '99.999';
+      await saveTransaction(); await wait(10);
+      ok(oldNow().amount === 100, 'B-13: an edit that changes the amount rounds it ("99.999" saves as 100.00)', oldNow().amount);
+      // 0.005 three times and 12.345: the balance equals the rows as shown, added up.
+      const wal = state.accounts.find(x => x.name === 'QA Wallet');
+      for (const v of ['0.005', '0.005', '0.005', '12.345']) await saveNew(v, 'QA Wallet');
+      const rows = state.transactions.filter(t => t.account === 'QA Wallet');
+      const shownSum = r2(rows.reduce((s, t) => s + +fmtWithCur(t.amount, 'SGD').replace(/[^\d.]/g, ''), 0));
+      ok(rows.length === 4 && near(-effectiveBal(wal), shownSum), 'B-13: rows of 0.005 ×3 and 12.345 make a balance equal to the shown rows added up',
+         `${rows.map(t => t.amount).join(' + ')}: balance ${effectiveBal(wal)}, shown ${shownSum}`);
+    }, '2');
+
+    // ── B-15 · Rates you set keep the home currency they were set against ────
+    await section('B-15', async () => {
+      const realFx = refreshFxRates;
+      refreshFxRates = () => Promise.resolve();   // no day's rates from the network here; the check sets them
+      try {
+        fresh();
+        state.accounts.push({ id: uuid(2, 7), name: 'Maybank', type: 'Savings', institution: 'Maybank', balance: 1000, currency: 'MYR', icon: '' });
+        const dayRates = (base, rates) => { state.fx = Object.assign({}, state.fx || {}, { base, date: T, rates }); };
+        const setHome = c => { const s = $('#currency-select'); s.value = c; s.dispatchEvent(new Event('change', { bubbles: true })); };
+        dayRates('SGD', { MYR: 3.45, USD: 0.74 }); renderAll();
+        openFxModal(); $('#fx-MYR').value = '3.20'; saveFxRates();
+        ok(near(fxRate('MYR'), 3.2), '(set-up) home SGD, your rate 1 SGD = 3.20 MYR', fxRate('MYR'));
+        setHome('USD'); dayRates('USD', { MYR: 4.4, SGD: 1.35 }); renderAll();
+        ok(state.currency === 'USD' && near(fxRate('MYR'), 4.4), 'B-15: switch home to USD, and MYR uses the day\'s rate (4.4), not the SGD rate 3.20', `${state.currency} ${fxRate('MYR')}`);
+        openFxModal();
+        ok(($('#fx-MYR') || {}).value === '', 'B-15: ...and the Rates window shows MYR empty until you set a new one', ($('#fx-MYR') || {}).value);
+        closeFxModal();
+        ok(/3\.2\b/.test(JSON.stringify(state.fx)), 'B-15: the SGD rate is ignored, not deleted', JSON.stringify(state.fx));
+        saveState(); loadState();
+        setHome('SGD'); dayRates('SGD', { MYR: 3.45, USD: 0.74 }); renderAll();
+        ok(state.currency === 'SGD' && near(fxRate('MYR'), 3.2), 'B-15: switching back to SGD (after a reload too) brings MYR 3.20 back', `${state.currency} ${fxRate('MYR')}`);
+        // A rate the old app saved carries no home currency: it reads as today.
+        state.fx = { base: 'SGD', date: T, rates: { MYR: 3.45 }, manual: { MYR: 3.1 } }; saveState(); loadState(); renderAll();
+        ok(state.currency === 'SGD' && near(fxRate('MYR'), 3.1), 'B-15: a rate saved before Batch 2 still reads 1 SGD = 3.10 MYR', `${state.currency} ${fxRate('MYR')}`);
+      } finally { refreshFxRates = realFx; }
+    }, '2');
+
+    // ── B-16 · Goals refuse negative amounts ─────────────────────────────────
+    await section('B-16', async () => {
+      fresh(); renderAll();
+      openGoalModal(); await wait(5);
+      ok($('#goal-current').min === '0' && $('#goal-monthly').min === '0', 'B-16: the Saved so far and Monthly boxes have min=0', `${$('#goal-current').min} ${$('#goal-monthly').min}`);
+      async function tryGoal(current, monthly) {
+        const n0 = state.goals.length;
+        document.querySelectorAll('.modal.open, .modal-backdrop.open').forEach(m => m.classList.remove('open'));
+        openGoalModal(); await wait(5);
+        $('#goal-name').value = 'QA trip'; $('#goal-target').value = '3000'; $('#goal-current').value = current; $('#goal-monthly').value = monthly;
+        $('#toast').textContent = ''; $('#toast').classList.remove('show');
+        await saveGoal(); await wait(10);
+        return { added: state.goals.length - n0, said: textShown(document.body, /Must be 0 or more/) };
+      }
+      const a = await tryGoal('-500', '100');
+      ok(a.added === 0 && a.said, 'B-16: Saved so far −500 is refused with "Must be 0 or more"', JSON.stringify(a));
+      const b = await tryGoal('0', '-50');
+      ok(b.added === 0 && b.said, 'B-16: Monthly −50 is refused with "Must be 0 or more"', JSON.stringify(b));
+      const c = await tryGoal('0', '0');
+      ok(c.added === 1, '(control) Saved so far 0 and Monthly 0 are accepted', JSON.stringify(c));
+      // A goal tracking an account takes the account's balance, which can be
+      // below zero (a card, an overdraft): the rule is for typed amounts, and
+      // the locked box can't be changed. Found by random use, gate 2026-12-08.
+      state.accounts.push({ id: uuid(4, 7), name: 'QA Card', type: 'Credit Card', institution: 'QA', balance: -200, currency: 'SGD', icon: '' });
+      renderAll();
+      const n1 = state.goals.length;
+      document.querySelectorAll('.modal.open, .modal-backdrop.open').forEach(m => m.classList.remove('open'));
+      openGoalModal(); await wait(5);
+      $('#goal-name').value = 'Pay off card'; $('#goal-target').value = '500'; $('#goal-currency').value = 'SGD';
+      populateGoalAccountOptions(''); $('#goal-account').value = 'QA Card'; onGoalAccountChange();
+      $('#toast').textContent = ''; $('#toast').classList.remove('show');
+      await saveGoal(); await wait(10);
+      ok(state.goals.length === n1 + 1 && !textShown(document.body, /Must be 0 or more/), 'B-16: a goal tracking an account below zero (QA Card, −S$200) is still accepted',
+         `added ${state.goals.length - n1}; box ${$('#goal-current').value}; toast "${txt($('#toast'))}"`);
+    }, '2');
+
+    // ── B-39 · A payback stops at zero; the extra is a refund in Net ─────────
+    await section('B-39', async () => {
+      const Y1 = +M1.slice(0, 4);
+      const book = back => {
+        fresh();
+        state.budgets = [{ id: 'qa-b-food', category: 'Food & Drink', currency: 'SGD', amount: 50, rollover: false, alertAmount: 40, spent: 0 }];
+        addTxn({ date: M1 + '-05', type: 'expense', category: 'Food & Drink', amount: 90, currency: 'SGD', account: 'DBS Checking', description: 'Team dinner' });
+        if (back) addTxn({ date: M1 + '-20', type: 'payback', category: 'Food & Drink', amount: back, currency: 'SGD', account: 'DBS Checking', description: 'Paid back' });
+        renderAll();
+        const st = curStats('SGD', state.transactions, M1);
+        return { budget: getBudgetSpent('Food & Drink', 'SGD', M1), exp: st.exp, net: r2(st.net) };
+      };
+      [[80, 10, -10, '(as today)'], [90, 0, 0, '(as today)'], [91, 0, 1, 'B-39:'], [100, 0, 10, 'B-39:']].forEach(([back, spent, net, tag]) => {
+        const r = book(back);
+        ok(near(r.budget, spent) && near(r.exp, spent) && near(r.net, net),
+           `${tag} Food S$90 spent, S$${back} back: spent S$${spent}, net ${net < 0 ? '−' : '+'}S$${Math.abs(net)}${back > 90 ? ', never S$90' : ''}`, JSON.stringify(r));
+      });
+      // Every place agrees, S$100 back.
+      book(100);
+      const sec = buildStatement(M1).sections.find(s => s.cur === 'SGD') || {};
+      const mio = ((monthlyInOut([M1]).byCur.SGD || {})[M1] || {}).exp;
+      const tr = ((trendTotals([M1], 'expense').SGD) || {})[M1] || 0;
+      const yr = (yearReview(state.transactions, state.accounts, Y1, T, 'SGD').byCur.SGD || {}).spent || 0;
+      const al = pfmtBudgetAlerts(state.budgets, state.transactions, M1, 'SGD');
+      ok(near(sumAmt(sec.spending), 0) && near(sec.net, 10), 'B-39: the statement shows Food S$0 and Net +S$10', `spending ${sumAmt(sec.spending)}, net ${sec.net}`);
+      ok(near(mio, 0) && near(tr, 0) && near(yr, 0), 'B-39: Monthly In & Out, the trend and Year in review all say S$0', `in&out ${mio}, trend ${tr}, year ${yr}`);
+      ok(al.length === 0, 'B-39: no budget alert (S$0 of S$50)', JSON.stringify(al.map(x => [x.level, x.spent])));
+      // The Dashboard chart equals the Expenses tile.
+      fresh();
+      addTxn({ date: M0 + '-01', type: 'expense', category: 'Food & Drink', amount: 40, currency: 'SGD', account: 'DBS Checking', description: 'Lunch' });
+      addTxn({ date: M0 + '-01', type: 'payback', category: 'Food & Drink', amount: 100, currency: 'SGD', account: 'DBS Checking', description: 'Paid back' });
+      addTxn({ date: M0 + '-01', type: 'expense', category: 'Transport', amount: 60, currency: 'SGD', account: 'DBS Checking', description: 'Taxi' });
+      renderAll(); showView('dashboard'); renderDashboard(); await wait(10);
+      const tile = txt($('#hero-expense')), bars = $$('#category-chart .chart-bar-val').map(e => +txt(e).replace(/[^\d.]/g, ''));
+      ok(/S\$60\.00/.test(tile) && near(bars.reduce((s, v) => s + v, 0), 60), 'B-39: Food S$40 spent and S$100 back, plus Transport S$60: the Expenses tile and the category chart both say S$60', `tile ${tile}; chart ${bars.join(' + ')}`);
+    }, '2');
+
+    // ── B-40 · Accounts show the balance today; later rows are scheduled ─────
+    await section('B-40', async () => {
+      fresh();
+      const nm = nextMonthKey(M0), D = nm + '-01';
+      const lbl = new Date(+nm.slice(0, 4), +nm.slice(5, 7) - 1, 1).toLocaleDateString('en-SG', { day: 'numeric', month: 'short' });   // "1 Jan"
+      state.goals = [{ id: 'qa-g-dbs', name: 'Emergency fund', icon: '🎯', target: 10000, current: 0, monthly: 0, date: '', remarks: '', currency: 'SGD', linkedAccount: 'DBS Checking' }];
+      const rent = addTxn({ date: D, type: 'expense', category: 'Rental', amount: 1800, currency: 'SGD', account: 'DBS Checking', description: 'Rent' });
+      renderAll(); showView('accounts'); renderAccounts(); await wait(20);
+      const acc = () => txt($$('#accounts-list .account-row').find(r => txt(r.querySelector('.account-name') || r).includes('DBS Checking')));
+      const a0 = acc();
+      ok(/S\$5,000\.00/.test(a0) && !/S\$3,200\.00/.test(a0), `B-40: Accounts shows DBS at S$5,000.00 until the rent's date (S$1,800 dated ${D})`, a0.slice(0, 200));
+      ok(new RegExp(`S\\$1,800(\\.00)? scheduled · ${lbl}`).test(a0), `B-40: ...with "S$1,800 scheduled · ${lbl}" under it`, a0.slice(0, 200));
+      ok(near(netWorthInHome().net, 5000), 'B-40: the ≈ total uses S$5,000', netWorthInHome().net);
+      ok(near(state.goals[0].current, 5000), 'B-40: the goal linked to DBS uses S$5,000', state.goals[0].current);
+      // On the day itself the row counts everywhere.
+      rent.date = T; renderAll(); renderAccounts(); await wait(20);
+      const a1 = acc();
+      ok(/S\$3,200\.00/.test(a1) && !/scheduled/.test(a1) && near(netWorthInHome().net, 3200) && near(state.goals[0].current, 3200),
+         'B-40: once its date comes, the rent counts: S$3,200.00 on Accounts, the ≈ total and the goal, and nothing scheduled', `${a1.slice(0, 160)}; total ${netWorthInHome().net}; goal ${state.goals[0].current}`);
+    }, '2');
+
     // ── OLD-1 · A book saved by the old app opens unchanged ──────────────────
     const FX = window.__FIXTURE;
     // B-36 takes market moves and balance corrections out of income and
@@ -1004,21 +1363,59 @@
         s.incomeTotal = r2((s.income || []).reduce((x, i) => x + i.amt, 0));
         s.spendingTotal = r2((s.spending || []).reduce((x, i) => x + i.amt, 0));
         s.income = (s.income || []).filter(i => !ADJ_CATS.includes(catKey(i.cat))).map(i => [catKey(i.cat), i.amt]);
-        s.spending = (s.spending || []).filter(i => !ADJ_CATS.includes(catKey(i.cat))).map(i => [catKey(i.cat), i.amt, i.spent, i.back]);
+        // By category name: a line B-39 takes to S$0 changes its place in the list, not its figures.
+        s.spending = (s.spending || []).filter(i => !ADJ_CATS.includes(catKey(i.cat))).map(i => [catKey(i.cat), i.amt, i.spent, i.back])
+          .sort((x, y) => (x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : 0));
       }));
       return f;
     }
-    // The old app's figures, moved as B-36 says they move (only with 1b).
-    function expected(figs, txns, fallback) {
+    // The old app's figures, moved as B-36 says they move (only with 1b, and
+    // only for a book made before 1b went live: da19fad already shows them).
+    const BEFORE_1B = ['4161637', '4ee10e7'];
+    // B-39 (Batch 2), written independently of the app: where a category was
+    // paid back more than was spent in a month, the old app counted all the
+    // spending, and all the payback as a refund. Now the spending stops at 0:
+    // the payback offsets exactly what was spent (out of Money in and Money
+    // out alike) and only the extra stays a refund, so Net never moves. Claims
+    // paybacks are neutral and never offset. Every book made before Batch 2.
+    const BEFORE_2 = ['4161637', '4ee10e7', 'da19fad'];
+    const nextYM = ym => { let [y, m] = ym.split('-').map(Number); if (++m === 13) { m = 1; y++; } return y + '-' + String(m).padStart(2, '0'); };
+    function paybackMoves(txns, fallback) {
+      const by = {};
+      txns.forEach(t => {
+        if (t.transferGroup || adjustKind(t) || (t.type !== 'expense' && t.type !== 'payback') || (t.type === 'payback' && t.category === 'Claims')) return;
+        const k = [t.date.slice(0, 7), t.currency || fallback, t.category].join('|'), a = by[k] = by[k] || { spent: 0, back: 0 };
+        a[t.type === 'expense' ? 'spent' : 'back'] += +t.amount;
+      });
+      return Object.entries(by).filter(([, a]) => a.spent > 0 && a.back > a.spent + 0.005)
+        .map(([k, a]) => { const [mk, cur, cat] = k.split('|'); return { mk, cur, cat, s: r2(a.spent) }; });
+    }
+    function expected(figs, txns, fallback, rev, budgets) {
       const want = canon(figs);
-      if (!runs('1b')) return want;
+      if (holds('1b') && BEFORE_1B.includes(rev)) b36Moves(want, txns, fallback);
+      if (holds('2') && BEFORE_2.includes(rev)) paybackMoves(txns, fallback).forEach(m => {
+        (want.statements[m.mk] || []).filter(s => s.cur === m.cur).forEach(s => {
+          s.moneyIn = r2(s.moneyIn - m.s); s.moneyOut = r2(s.moneyOut - m.s); s.kept = r2(s.kept + m.s); s.spendingTotal = r2(s.spendingTotal - m.s);
+          s.spending.filter(e => e[0] === catKey(m.cat)).forEach(e => { e[1] = r2(e[1] - m.s); e[3] = r2(e[3] + m.s); });
+        });
+        (want.budgets[m.mk] || []).filter(b => b[0] === m.cat && b[1] === m.cur).forEach(b => {
+          const was = b[2]; b[2] = r2(was - m.s);
+          // The month after, a roll over budget has that much more left to roll.
+          const bud = (budgets || []).find(x => x.rollover && x.category === m.cat && (x.currency || fallback) === m.cur);
+          if (!bud) return;
+          const roll = sp => Math.min(+bud.amount, Math.max(0, r2(+bud.amount - sp)));
+          (want.budgets[nextYM(m.mk)] || []).filter(n => n[0] === m.cat && n[1] === m.cur).forEach(n => { n[3] = r2(n[3] + roll(b[2]) - roll(was)); });
+        });
+      });
+      return want;
+    }
+    function b36Moves(want, txns, fallback) {
       const adj = {};
       txns.filter(adjustKind).forEach(t => { const k = t.date.slice(0, 7) + '|' + (t.currency || fallback); const a = adj[k] = adj[k] || { in: 0, out: 0, other: 0 };
         if (t.type === 'income') a.in += +t.amount; else if (t.type === 'expense') { a.out += +t.amount; if (t.category === 'Other') a.other += +t.amount; } });
       Object.keys(want.statements).forEach(mk => want.statements[mk].forEach(s => { const a = adj[mk + '|' + s.cur]; if (!a) return;
         s.kept = r2(s.kept - a.in + a.out); s.incomeTotal = r2(s.incomeTotal - a.in); s.spendingTotal = r2(s.spendingTotal - a.out); }));
       Object.keys(want.budgets).forEach(mk => want.budgets[mk].forEach(b => { const a = adj[mk + '|' + b[1]]; if (a && b[0] === 'Other') b[2] = r2(b[2] - a.other); }));
-      return want;
     }
     // Every fixture: the book and backup each live app made (4161637 wrote
     // format 2, 4ee10e7 format 3). The owner may hold either.
@@ -1026,12 +1423,14 @@
     ok(FIXES.length > 0, 'OLD: the old-book fixtures are loaded (test/e2e/fixtures/)', 'none found');
     for (const FX of FIXES) {
       const oldTxns = () => { try { return JSON.parse(FX.book).transactions || []; } catch (e) { return []; } };
-      const moved = () => runs('1b') ? ` (B-36's moves expected: ${oldTxns().filter(adjustKind).length} rows)` : '';
+      const oldBudgets = () => { try { return JSON.parse(FX.book).budgets || []; } catch (e) { return []; } };
+      const moved = () => (holds('1b') && BEFORE_1B.includes(FX.rev) ? ` (B-36's moves expected: ${oldTxns().filter(adjustKind).length} rows)` : '')
+        + (holds('2') && BEFORE_2.includes(FX.rev) ? ` (B-39's moves expected: ${paybackMoves(oldTxns(), 'SGD').map(m => `${m.mk} ${m.cur} ${m.cat} ${m.s}`).join(', ') || 'none'})` : '');
       await section(`OLD-1 ${FX.rev}`, async () => {
         localStorage.setItem(LS_KEY, FX.book);
         ok(loadState(), `OLD-1: the app reads the book the old app (${FX.rev}) saved`);
         renderAll(); await wait(30);
-        const d = diff(expected(FX.figures, oldTxns(), 'SGD'), canon(figures(FX.months)));
+        const d = diff(expected(FX.figures, oldTxns(), 'SGD', FX.rev, oldBudgets()), canon(figures(FX.months)));
         ok(d.length === 0, `OLD-1: every balance, statement month, budget, bill and goal is what the old app (${FX.rev}) showed${moved()}`, d.join(' | '));
         // Opening every page and saving again changes nothing that was there.
         PAGES.forEach(v => showView(v)); await wait(30);
@@ -1046,8 +1445,9 @@
         const old = JSON.parse(FX.backup), fmt = old.pfmt_backup && old.pfmt_backup.format_version;
         ok(fmt === 2 || fmt === 3, `OLD-2: the ${FX.rev} backup is format 2 or 3`, fmt);
         await loadFromServer(fmt === 2 ? v2ToServer(old, UID) : v3ToServer(old, UID));
-        const d = diff(expected(FX.figures, oldTxns(), 'SGD'), canon(figures(FX.months)));
-        ok(d.length === 0, `OLD-2: restored from the format-${fmt} file (${FX.rev}), every balance, statement month, budget, bill and goal is the same${moved()}`, d.join(' | '));
+        const want = expected(FX.figures, oldTxns(), 'SGD', FX.rev, oldBudgets()), rm = restoreMoves(want, old.budgets, old.transactions, 'SGD');
+        const d = diff(want, canon(figures(FX.months)));
+        ok(d.length === 0, `OLD-2: restored from the format-${fmt} file (${FX.rev}), every balance, statement month, budget, bill and goal is the same${moved()}${holds('2') ? ` (B-10's restore move expected: ${rm} limit${rm === 1 ? '' : 's'})` : ''}`, d.join(' | '));
         // What the app writes now still holds every value the old file held.
         localStorage.setItem(LS_KEY, FX.book); loadState(); renderAll();
         const now = await captureDownload(() => exportFullBackup());

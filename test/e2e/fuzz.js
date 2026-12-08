@@ -742,9 +742,14 @@
         const mine = r2(own.reduce((s, t) => s + (t.type === 'expense' ? -t.amount : ['income', 'asset', 'payback'].includes(t.type) ? t.amount : 0), +a.balance));
         check(effectiveBal(a) === mine, 'every balance is its starting balance plus its rows', () => `${a.name}: ${effectiveBal(a)} vs ${mine}`);
       });
+      // B-40: a goal tracking an account shows its balance today, its rows
+      // dated after today left out (they are scheduled), worked out here.
+      const today = localDateStr();
+      const balToday = a => r2(T.filter(t => t.account === a.name && (t.currency || state.currency) === curOf(a) && t.date <= today)
+        .reduce((s, t) => s + (t.type === 'expense' ? -t.amount : ['income', 'asset', 'payback'].includes(t.type) ? t.amount : 0), +a.balance));
       state.goals.forEach(g => {
         const a = names.get(g.linkedAccount);
-        if (a && curOf(a) === g.currency) check(g.current === effectiveBal(a), 'a goal tracking an account shows its balance', () => `${g.name}: ${g.current} vs ${effectiveBal(a)} in ${a.name}`);
+        if (a && curOf(a) === g.currency) check(g.current === balToday(a), 'a goal tracking an account shows its balance today', () => `${g.name}: ${g.current} vs ${balToday(a)} today in ${a.name} (${effectiveBal(a)} with later rows)`);
       });
       const occ = new Set(); let twice = null;
       // (A row moved by hand onto another occurrence's date is the user's doing.)

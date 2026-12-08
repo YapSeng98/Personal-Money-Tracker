@@ -54,7 +54,7 @@ const blockEnd   = HTML.lastIndexOf('\n', HTML.indexOf(END)) + 1;
 const BLOCK      = HTML.slice(blockStart, blockEnd);
 if (!BLOCK.trim()) { console.error('could not find the shared block in index.html'); process.exit(1); }
 
-const EXPORTS = ['PFMT_CLAIMS_CATEGORY', 'pfmtIsFlow', 'pfmtPaybackOffsets', 'pfmtPrevMonth',
+const EXPORTS = ['PFMT_CLAIMS_CATEGORY', 'pfmtIsFlow', 'pfmtPaybackOffsets', 'pfmtNetSpent', 'pfmtPrevMonth',
   'pfmtDaysInMonth', 'pfmtBudgetSpent', 'pfmtCategorySpentTo', 'pfmtBudgetRollover', 'pfmtBudgetLimit',
   'pfmtAlertAt', 'pfmtBudgetAlerts', 'pfmtBillDueDate', 'pfmtMatchBills', 'pfmtBillStatus',
   'pfmtDaysUntil', 'pfmtBillsToRemind'];

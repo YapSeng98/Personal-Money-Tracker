@@ -49,7 +49,7 @@ function extract(name) {
   throw new Error(`could not find ${name}() in index.html`);
 }
 
-const NAMES = ['pfmtMatchBills', 'PFMT_CLAIMS_CATEGORY', 'pfmtIsFlow', 'PFMT_MARKET_CATEGORY', 'PFMT_CORRECTION_CATEGORY', 'pfmtAdjustKind', 'pfmtIsEarnOrSpend', 'pfmtPaybackOffsets', 'pfmtPrevMonth',
+const NAMES = ['pfmtMatchBills', 'PFMT_CLAIMS_CATEGORY', 'pfmtIsFlow', 'PFMT_MARKET_CATEGORY', 'PFMT_CORRECTION_CATEGORY', 'pfmtAdjustKind', 'pfmtIsEarnOrSpend', 'pfmtPaybackOffsets', 'pfmtNetSpent', 'pfmtCategoryLabel', 'spendCatName', 'pfmtPrevMonth', 'pfmtSetUpMonth',
   'pfmtDaysInMonth', 'pfmtBudgetSpent', 'pfmtCategorySpentTo', 'pfmtBudgetRollover', 'pfmtBudgetLimit',
   'CLAIMS_CATEGORY', 'paybackOffsets', 'trendTotals', 'monthlyInOut', 'summaryMonthKeys', 'isFlow', 'legsByGroup', 'transferPartner', 'isCrossCurrencyLeg', 'isAssetGroup', 'sortTxnsDesc', 'getMonthTxns',
   'localYM', 'localDateStr', 'daysInMonth', 'daysSoFarIn', 'countEvents', 'curStats',
@@ -134,13 +134,20 @@ checkBudget('payback settles the month exactly', {
   rows: [txn({ amount: 50 }), txn({ type: 'payback', amount: 50 })],
   amount: 440, expectSpent: 0,
 });
-// The regression: an old claim arriving this month must not cancel this
-// month's real spending, nor drive the budget below zero.
-checkBudget('claim for an earlier month exceeds this month\'s spend', {
+// The regression: a payback bigger than this month's spend must never drive
+// the budget below zero. Filed under Other (not Claims), it clears the month's
+// S$40.84 and the extra is a refund in net (B-39: 0, was 40.84). A real claim
+// filed under Claims stays neutral and never touches a budget.
+checkBudget('payback for an earlier month exceeds this month\'s spend', {
   rows: [txn({ amount: 30.84, description: 'CLAUDE Monthly' }),
          txn({ amount: 10, description: 'Income tax charge' }),
          txn({ type: 'payback', amount: 128.20, description: 'Claim for Jun' })],
-  amount: 440, expectSpent: 40.84,
+  amount: 440, expectSpent: 0,
+});
+checkBudget('a claim (Claims) never lowers a budget', {
+  rows: [txn({ amount: 30.84, description: 'CLAUDE Monthly' }),
+         txn({ type: 'payback', category: 'Claims', amount: 128.20, description: 'Claim for Jun' })],
+  amount: 440, expectSpent: 30.84,
 });
 checkBudget('payback with no spending at all', {
   rows: [txn({ type: 'payback', amount: 300 })], amount: 440, expectSpent: 0,
@@ -355,25 +362,22 @@ group('Cross-surface agreement — one month, every page');
 }
 
 // ── The payback-outweighs-the-month regression, on every surface at once ───
-// pfmtBudgetSpent clamps a category's payback against that category's OWN
-// spend — and once the payback exceeds that spend, it stops offsetting
-// ENTIRELY rather than flooring at zero (see pfmtBudgetSpent's own comment:
-// it's read as settling something outside this month, so the category keeps
-// reporting what actually went out). curStats/monthlyInOut/trendTotals used
-// to skip that per-category clamp and net every payback straight into one
-// running total instead, so a payback bigger than its category — or bigger
-// than everything spent that month — could drive the reported total
-// negative. fmtWithCur()'s Math.abs() then rendered that negative "gain" as
-// an ordinary-looking positive expense: the dashboard tile read "−S$87.36"
-// for a month that only ever spent S$40.84.
+// A category's paybacks come off that category's OWN spend, never below zero
+// (pfmtNetSpent, B-39): what is paid back beyond the spend is a refund in net,
+// not negative spending. Before B-39 a payback bigger than the spend stopped
+// offsetting entirely (the category reported the full spend and the whole
+// payback was a refund); Finance's ruling moves both by the spend, and net is
+// the same either way. Long before that, curStats/monthlyInOut/trendTotals
+// netted every payback into one running total, so the dashboard tile read
+// "−S$87.36" for a month that only ever spent S$40.84: no surface may ever go
+// negative, and every surface must agree with the budget card.
 group('Cross-surface agreement — a payback bigger than its own category, or the whole month');
 {
   const month = '2026-09';
 
   // A: single category, payback bigger than that category's spend — the
-  // exact regression (S$40.84 spent, S$128.20 paid back). Per
-  // pfmtBudgetSpent, that stops the offset entirely: the category reports
-  // the full 40.84, not 0.
+  // exact regression (S$40.84 spent, S$128.20 paid back). B-39: the category
+  // reports 0 (was 40.84), and the extra S$87.36 is a refund (was 128.20).
   {
     const rows = [
       txn({ type: 'expense', amount: 40.84,  category: 'Other', date: '2026-09-03' }),
@@ -391,7 +395,9 @@ group('Cross-surface agreement — a payback bigger than its own category, or th
     ok(tile  >= 0, 'dashboard Expenses tile never goes negative',   `got ${tile}`);
     ok(trend >= 0, 'Analytics spending trend never goes negative',  `got ${trend}`);
     ok(ioExp >= 0, 'Monthly In/Out table never goes negative',      `got ${ioExp}`);
-    ok(near(budget, 40.84), 'sanity: the budget card itself reports the un-netted 40.84', `got ${budget}`);
+    ok(near(budget, 0), 'sanity: the budget card reports 0, never below (B-39; was 40.84)', `got ${budget}`);
+    const st = API.curStats('SGD', rows, month);
+    ok(near(st.back, 87.36) && near(st.net, 87.36), 'the extra S$87.36 is a refund, and net is +S$87.36 as before (B-39; refund was 128.20)', `back=${st.back} net=${st.net}`);
     ok(near(tile, budget) && near(trend, budget) && near(ioExp, budget),
        'all four surfaces agree with the budget card',
        `tile=${tile} trend=${trend} io=${ioExp} budget=${budget}`);
@@ -399,10 +405,9 @@ group('Cross-surface agreement — a payback bigger than its own category, or th
 
   // B: two categories, payback tagged to the LIGHT one exceeds only that
   // category — real spend in the OTHER category must survive untouched, and
-  // the exceeded category must keep reporting its own real spend (50), not
-  // 0 and not some fraction of the payback. A fix that just floors the grand
-  // total at zero, or subtracts the payback from a shared running total,
-  // would get both of these wrong.
+  // the exceeded category reports 0 (B-39; was 50). A fix that just floors the
+  // grand total at zero, or subtracts the payback from a shared running total,
+  // would eat into Food's 200.
   {
     const rows = [
       txn({ type: 'expense', amount: 200, category: 'Food & Drink', date: '2026-09-02' }),
@@ -420,11 +425,13 @@ group('Cross-surface agreement — a payback bigger than its own category, or th
     const foodSpent       = API.getBudgetSpent('Food & Drink', 'SGD', month);
     const transportSpent  = API.getBudgetSpent('Transport', 'SGD', month);
 
-    ok(near(transportSpent, 50), 'a payback bigger than its category reports that category\'s real spend, not 0', `got ${transportSpent}`);
+    ok(near(transportSpent, 0), 'a payback bigger than its category takes that category to 0, never below (B-39; was 50)', `got ${transportSpent}`);
     ok(near(foodSpent, 200),     "an unrelated category's real spend survives untouched",                          `got ${foodSpent}`);
-    ok(near(tile, 250) && near(trend, 250),
-       'the month total is the SUM of the two categories (250), not corrupted by the oversized payback',
-       `tile=${tile} trend=${trend}, expected 250`);
+    ok(near(tile, 200) && near(trend, 200),
+       'the month total is the SUM of the two categories (200 + 0), not corrupted by the oversized payback (B-39; was 250)',
+       `tile=${tile} trend=${trend}, expected 200`);
+    const st = API.curStats('SGD', rows, month);
+    ok(near(st.back, 250) && near(st.net, 50), 'the extra S$250 is a refund and net stays +S$50 (B-39; refund was 300)', `back=${st.back} net=${st.net}`);
   }
 }
 
@@ -476,7 +483,7 @@ group('Net equals the change in the accounts');
       txn({ type: 'income',  amount: 4002.06, account: 'A', category: 'Salary', date: on }),
       txn({ type: 'expense', amount: 40.75,   account: 'A', category: 'Bills', date: on }),
       txn({ type: 'payback', amount: 134.68,  account: 'A', category: 'Bills', date: on }),
-    ], 134.68],
+    ], 93.93],   // B-39: only the extra over S$40.75 is a refund (was 134.68)
     ['a payback with no spend in its category', [
       txn({ type: 'payback', amount: 50, account: 'A', category: 'Shopping', date: on }),
     ], 50],
@@ -570,7 +577,7 @@ group('Statement — balances carry through and agree with Monthly In & Out');
     txn({ account: 'DBS', category: 'Food & Drink', amount: 120, date: '2026-09-03' }),
     txn({ account: 'DBS', type: 'payback', category: 'Food & Drink', amount: 50, date: '2026-09-04' }),
     txn({ account: 'DBS', category: 'Entertainment', amount: 20, date: '2026-09-04' }),
-    // bigger than the category's spend, so it stops offsetting and counts as a refund
+    // bigger than the category's spend: Entertainment S$0; the extra S$30 is a refund (B-39)
     txn({ account: 'DBS', type: 'payback', category: 'Entertainment', amount: 50, date: '2026-09-05' }),
     txn({ account: 'DBS', type: 'payback', category: 'Claims', amount: 80, date: '2026-09-05' }),
     txn({ account: 'DBS', category: 'Transfer', amount: 400, date: '2026-09-06', transferGroup: 'tg_9' }),
@@ -601,7 +608,10 @@ group('Statement — balances carry through and agree with Monthly In & Out');
   ok(near(dbs.opening, 3800), 'opening balance carries August forward', `got ${dbs.opening}`);
   ok(near(dbs.closing, 5440), 'closing balance leaves out rows after the month', `got ${dbs.closing}`);
   ok(near(API.effectiveBal(state.accounts[0]), 5440 - 999), 'effectiveBal agrees once the October row is applied');
-  ok(near(sgd.flow.back, 130), 'the claim and the oversized payback both land in refunds', `got ${sgd.flow.back}`);
+  // B-39 (was 130): the S$50 Entertainment payback clears its S$20 spend and only
+// the extra S$30 is a refund; with the S$80 claim, refunds are S$110. Spending
+// drops by the same S$20, so net is unchanged.
+ok(near(sgd.flow.back, 110), 'the claim and the extra over the spend land in refunds', `got ${sgd.flow.back}`);
   ok(sgd.unlinked.length === 1 && sgd.unlinked[0].account === 'Cash', 'a row booked to no account is listed, not lost');
   ok(near(sgd.gap, 15), 'the balance-vs-flow gap is exactly that unbooked row', `got ${sgd.gap}`);
   const myr = sections.find(s => s.cur === 'MYR');
@@ -651,8 +661,8 @@ group('Statement — balances carry through and agree with Monthly In & Out');
   const donut = cats.reduce((t, c) => t + API.getBudgetSpent(c, 'SGD', '2026-09'), 0);
   ok(near(donut, API.curStats('SGD', monthTxns, '2026-09').exp), 'Monthly Review donut total equals the Expenses tile',
      `donut ${donut} vs tile ${API.curStats('SGD', monthTxns, '2026-09').exp}`);
-  ok(cats.includes('Entertainment') && near(API.getBudgetSpent('Entertainment', 'SGD', '2026-09'), 20),
-     'a category whose payback outgrew it stays on the donut at what was spent');
+  ok(cats.includes('Entertainment') && near(API.getBudgetSpent('Entertainment', 'SGD', '2026-09'), 0),
+     'a category whose payback outgrew it stays on the donut at S$0, marked paid back (B-39; was S$20)');
 }
 
 console.log(`\n${failed === 0 ? 'PASS' : 'FAIL'} — ${passed} checks passed, ${failed} failed\n`);

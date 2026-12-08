@@ -215,8 +215,8 @@ async function runForUser(pref: Pref, mode: string, today: string, month: string
     // to …") from real spending by its note, as the page does (B-36).
     dbGetAll(`transactions?user_id=eq.${pref.user_id}&date=gte.${from}` +
              `&select=id,type,amount,description,category,account,date,currency,transfer_group,recurring_source,notes&order=date.desc,id.asc`),
-    dbGet(`budgets?user_id=eq.${pref.user_id}&select=id,category,amount,alert_amount,currency,rollover`),
-    dbGet(`bills?user_id=eq.${pref.user_id}&select=id,name,amount,currency,category,account,due_day,amount_varies,is_active`)
+    dbGet(`budgets?user_id=eq.${pref.user_id}&select=id,category,amount,alert_amount,currency,rollover,created_at`),
+    dbGet(`bills?user_id=eq.${pref.user_id}&select=id,name,amount,currency,category,account,due_day,amount_varies,is_active,created_at`)
   ]);
 
   // Into the shape the shared rules expect — the same shape the page holds in
@@ -227,16 +227,26 @@ async function runForUser(pref: Pref, mode: string, today: string, month: string
     date: t.date as string, currency: t.currency, transferGroup: t.transfer_group || '',
     recurringSource: t.recurring_source || '', notes: t.notes || ''
   }));
+  // When a budget or bill was set up, as the day it was in Singapore: the
+  // shared rules give no roll over from, and no "missed" bill in, a month
+  // before that (B-10, B-11). The runtime's clock is UTC, so the stored time
+  // is turned into the Singapore date here, the form pfmtSetUpMonth takes as
+  // is; 00:30 on 1 Sep in Singapore is still 31 Aug in UTC.
+  const setUp = (at: unknown) => {
+    const ms = Date.parse(String(at ?? ''));
+    return Number.isFinite(ms) ? new Date(ms + TZ_OFFSET_MIN * 60000).toISOString().slice(0, 10) : '';
+  };
   const budgets = (budgetRows as Record<string, unknown>[]).map(b => ({
     id: b.id, category: b.category, amount: +(b.amount as number),
     // An amount in the budget's own currency, not a percentage — see
     // pfmtAlertAt() in _shared/shared-money-rules.js.
-    alertAmount: +(b.alert_amount as number) || 0, currency: b.currency, rollover: !!b.rollover
+    alertAmount: +(b.alert_amount as number) || 0, currency: b.currency, rollover: !!b.rollover,
+    createdAt: setUp(b.created_at)
   }));
   const bills = (billRows as Record<string, unknown>[]).map(b => ({
     id: b.id, name: b.name, amount: +(b.amount as number), currency: b.currency,
     category: b.category, account: b.account || '', dueDay: (b.due_day as number) || 1,
-    amountVaries: !!b.amount_varies, isActive: b.is_active !== false
+    amountVaries: !!b.amount_varies, isActive: b.is_active !== false, createdAt: setUp(b.created_at)
   }));
 
   // Claim first, send after: anything claimed here is in the message, and if the

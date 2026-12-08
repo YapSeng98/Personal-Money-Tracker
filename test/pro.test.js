@@ -45,7 +45,7 @@ function extract(name) {
   throw new Error(`could not find ${name} in index.html`);
 }
 const RULES = HTML.slice(HTML.indexOf('/* ═══════════════ PFMT SHARED MONEY RULES — v1 — BEGIN'), HTML.indexOf('/* ═══════════════ PFMT SHARED MONEY RULES — v1 — END'));
-const NAMES = ['CUR_SYM', 'nextMonthKey', 'monthsEndingAt', 'shortMoney', 'budgetPace', 'proMovers', 'upcomingItems', 'upcomingDue', 'spendVsLastMonth', 'goalPace'];
+const NAMES = ['CUR_SYM', 'nextMonthKey', 'monthsEndingAt', 'shortMoney', 'budgetPace', 'proMovers', 'addDaysStr', 'recurDate', 'recurNextAfter', 'upcomingItems', 'upcomingDue', 'spendVsLastMonth', 'goalPace'];
 const API = new Function(RULES + NAMES.map(extract).join('\n') + `; return {${NAMES.join(',')}, pfmtDaysInMonth, pfmtPrevMonth};`)();
 const { budgetPace, proMovers, upcomingItems, upcomingDue, monthsEndingAt, shortMoney, spendVsLastMonth, goalPace, pfmtDaysInMonth, pfmtPrevMonth } = API;
 
@@ -88,7 +88,7 @@ for (let run = 0; run < 40; run++) {
     const rows = txns.filter(t => t.date.slice(0, 7) === month && t.category === c && (t.currency || 'SGD') === cur && +t.date.slice(8) <= d);
     const out = rows.filter(t => t.type === 'expense' && !t.transferGroup).reduce((a, t) => a + t.amount, 0);
     const back = rows.filter(t => t.type === 'payback' && t.category !== 'Claims').reduce((a, t) => a + t.amount, 0);
-    return s + (back > out ? r2(out) : r2(out - back));
+    return s + (r2(Math.max(0, out - back)));
   }, 0));
   const want = Array.from({ length: lastDay }, (_, i) => spentTo(i + 1));
   const got = p.days.map(d => d.spent);
@@ -107,7 +107,7 @@ for (let run = 0; run < 30; run++) {
     const rows = txns.filter(t => t.date.slice(0, 7) === mk && t.category === c && (t.currency || 'SGD') === cur && +t.date.slice(8) <= d);
     const out = rows.filter(t => t.type === 'expense' && !t.transferGroup).reduce((a, t) => a + t.amount, 0);
     const back = rows.filter(t => t.type === 'payback' && t.category !== 'Claims').reduce((a, t) => a + t.amount, 0);
-    return back > out ? r2(out) : r2(out - back);
+    return r2(Math.max(0, out - back));
   };
   const want = [];
   CATS.forEach(c => {
@@ -183,7 +183,7 @@ for (let run = 0; run < 40; run++) {
       const rows = txns.filter(t => t.date.slice(0, 7) === m && t.category === c && (t.currency || 'SGD') === cur && +t.date.slice(8) <= d);
       const out = rows.filter(t => t.type === 'expense' && !t.transferGroup).reduce((a, t) => a + t.amount, 0);
       const back = rows.filter(t => t.type === 'payback' && t.category !== 'Claims').reduce((a, t) => a + t.amount, 0);
-      return s + (back > out ? r2(out) : r2(out - back));
+      return s + (r2(Math.max(0, out - back)));
     }, 0));
   };
   const now = spentTo(month, day), prev = spentTo(prevM, prevDay);

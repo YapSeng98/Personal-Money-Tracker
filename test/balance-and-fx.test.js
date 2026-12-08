@@ -40,8 +40,8 @@ function extract(name) {
   }
   throw new Error(`could not find ${name} in index.html`);
 }
-const NAMES = ['txnBalanceEffect', 'effectiveBal', 'PFMT_MARKET_CATEGORY', 'PFMT_CORRECTION_CATEGORY', 'pfmtIsFlow', 'pfmtAdjustKind', 'pfmtIsEarnOrSpend', 'GAIN_LOSS_CATEGORY', 'isMarketAccount', 'balanceOn', 'balanceUpdateRow',
-  'CUR_SYM', 'fmtWithCur', 'fmtSigned', 'FX_KNOWN', 'fxCode', 'fxRate', 'fxCurrencies', 'netWorthInHome'];
+const NAMES = ['txnBalanceEffect', 'effectiveBal', 'PFMT_MARKET_CATEGORY', 'PFMT_CORRECTION_CATEGORY', 'pfmtIsFlow', 'pfmtAdjustKind', 'pfmtIsEarnOrSpend', 'GAIN_LOSS_CATEGORY', 'isMarketAccount', 'localDateStr', 'balanceOn', 'balanceToday', 'CUR_DECIMALS', 'curDecimals', 'roundAmount', 'balanceUpdateRow',
+  'CUR_SYM', 'fmtWithCur', 'fmtSigned', 'FX_KNOWN', 'fxCode', 'fxManualSets', 'fxManual', 'fxRate', 'fxCurrencies', 'netWorthInHome'];
 const state = { currency: 'SGD', transactions: [], accounts: [] };
 const API = new Function('state', NAMES.map(extract).join('\n') + `; return {${NAMES.join(',')}};`)(state);
 

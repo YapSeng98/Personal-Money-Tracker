@@ -377,7 +377,8 @@ html[data-theme="dark"]{color-scheme:dark;}
 .review-row[role="button"]:focus-visible{outline:2px solid var(--indigo);outline-offset:-2px;}
 .review-ic{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font-size:14px;background:color-mix(in srgb,var(--c) 22%,transparent);}
 .review-nm{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-.review-nm small{font-size:11px;font-weight:500;color:var(--muted);margin-left:6px;}
+/* "paid back" on its own line under the name: beside it, "Entertainment paid back" didn't fit a phone held sideways (QA, B-39) */
+.review-nm small{display:block;font-size:11px;font-weight:500;line-height:1.25;color:var(--muted);margin-left:0;overflow:hidden;text-overflow:ellipsis;}
 .review-bud{display:flex;align-items:center;gap:7px;min-width:0;}
 .review-bud em{font-style:normal;font-size:11px;color:var(--muted);}
 .review-bud b{width:38px;flex-shrink:0;text-align:right;font-size:11px;font-variant-numeric:tabular-nums;}
@@ -1286,6 +1287,10 @@ html[data-skin="command"] .hero-cur-net{text-shadow:0 0 22px rgba(120,190,255,.3
 .settle-note[hidden]{display:none;}
 .inv-ask{padding:10px 12px;border-radius:10px;background:var(--sky-s);color:var(--ink);margin:-4px 0 14px;}
 .inv-ask[hidden]{display:none;}
+/* B-40: rows dated after today, under the account's balance today */
+.account-sched{display:block;font-size:10px;font-weight:600;color:var(--muted);margin-top:2px;text-align:right;white-space:nowrap;}
+/* B-12: the overspend beside Remaining, on its own so it never comes off another budget's room */
+.bo-over{color:var(--coral-t);font-weight:600;white-space:nowrap;}
 .inv-ask-q{font-size:13px;font-weight:700;}
 .inv-ask .owed-hint{margin-top:2px;}
 .inv-ask-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;}
@@ -2875,7 +2880,7 @@ html[data-skin="ai"][data-theme="light"] .l-blob{opacity:.5;}
             <div class="profile-stat"><div class="profile-stat-val" id="prof-stat-goals">—</div><div class="profile-stat-lbl">Active Goals</div></div>
           </div>
           <!-- Editable preferences -->
-          <div class="setting-row"><div><div class="setting-label">Currency</div></div><select class="form-input" style="width:104px;padding:6px 30px 6px 12px;font-size:13px;" aria-label="Currency" id="currency-select" onchange="state.currency=this.value;saveState();renderAll();syncPreferencesToSN();"><option>SGD</option><option>USD</option><option>AUD</option><option>MYR</option><option>USDT</option></select></div>
+          <div class="setting-row"><div><div class="setting-label">Currency</div></div><select class="form-input" style="width:104px;padding:6px 30px 6px 12px;font-size:13px;" aria-label="Currency" id="currency-select" onchange="setHomeCurrency(this.value);saveState();renderAll();syncPreferencesToSN();"><option>SGD</option><option>USD</option><option>AUD</option><option>MYR</option><option>USDT</option></select></div>
           <div class="setting-row"><div><div class="setting-label">Language / 语言</div></div><select class="form-input" style="width:120px;padding:6px 30px 6px 12px;font-size:13px;" aria-label="Language" id="language-select" onchange="changeLanguage(this.value)"><option value="en">English</option><option value="zh">中文</option></select></div>
           <div class="setting-row"><div><div class="setting-label">Budget Alerts</div><div class="setting-sub">Warn me when a budget is nearly used up</div></div><div class="toggle on" id="toggle-budget-alerts" onclick="toggleSetting('budgetAlerts',this)"></div></div>
           <div class="setting-row"><div><div class="setting-label">AI assistant</div><div class="setting-sub">The AI coach cards and spend analysis</div></div><div class="toggle on" id="toggle-now-assist" onclick="toggleSetting('nowAssist',this)"></div></div>
@@ -3461,6 +3466,7 @@ html[data-skin="ai"][data-theme="light"] .l-blob{opacity:.5;}
         <span class="amount-prefix">$</span>
         <input class="form-input" type="number" id="budget-amount" placeholder="0.00" step="0.01" oninput="refreshAlertPlaceholder()">
       </div>
+      <div id="budget-roll-hint" hidden style="font-size:11px;color:var(--muted);margin-top:4px;"></div>
       <div id="budget-suggest" class="bsug-wrap"></div>
     </div>
     <div class="form-group">
@@ -3575,16 +3581,16 @@ html[data-skin="ai"][data-theme="light"] .l-blob{opacity:.5;}
     <div class="form-row">
       <div class="form-group">
         <label class="form-label">Target Amount</label>
-        <div class="amount-input-wrap"><span class="amount-prefix">$</span><input class="form-input" type="number" id="goal-target" placeholder="5000"></div>
+        <div class="amount-input-wrap"><span class="amount-prefix">$</span><input class="form-input" type="number" id="goal-target" min="0" placeholder="5000"></div>
       </div>
       <div class="form-group">
         <label class="form-label">Current Saved</label>
-        <div class="amount-input-wrap"><span class="amount-prefix">$</span><input class="form-input" type="number" id="goal-current" placeholder="0" value="0"></div>
+        <div class="amount-input-wrap"><span class="amount-prefix">$</span><input class="form-input" type="number" id="goal-current" min="0" placeholder="0" value="0"></div>
       </div>
     </div>
     <div class="form-group">
       <label class="form-label">Monthly Contribution</label>
-      <div class="amount-input-wrap"><span class="amount-prefix">$</span><input class="form-input" type="number" id="goal-monthly" placeholder="e.g. 500"></div>
+      <div class="amount-input-wrap"><span class="amount-prefix">$</span><input class="form-input" type="number" id="goal-monthly" min="0" placeholder="e.g. 500"></div>
     </div>
     <div class="form-row">
       <div class="form-group">
@@ -3759,7 +3765,7 @@ const TRANSLATIONS = {
     bills_empty_hint:'Rent, phone, insurance, subscriptions. The app ticks each one off when a matching transaction appears.',
     bills_paid:'Paid', bills_outstanding:'Still to pay', bills_committed:'Committed',
     bills_status_paid:'Paid', bills_status_due:'Due', bills_status_overdue:'Overdue',
-    bills_status_upcoming:'Upcoming', bills_status_missed:'Missed',
+    bills_status_upcoming:'Upcoming', bills_status_missed:'Missed', bills_status_notyet:'Not set up yet', bills_added_in:'Added in {month}',
     bills_due_on:'Due', bills_matched_by:'Matched to', bills_varies:'varies',
     bills_log:'Log payment', bills_of:'of',
     bills_inactive:'Paused', bills_count_paid:'bills paid', bills_count_paid_one:'bill paid',
@@ -3788,12 +3794,12 @@ const TRANSLATIONS = {
     panel_monthly_overview:'Monthly Overview', ai_title_budget:'Budget Coach',
     ai_placeholder_budget:'Suggestions for each budget, from how this month is going.', ai_btn_budget:'Analyse my budgets',
     empty_no_budgets:'No budgets yet. Add one!', empty_no_budgets_overview:'Add budgets to see overview',
-    budget_total:'Total Monthly Budget', budget_remaining:'Remaining', budget_over_lbl:'Over Budget',
+    budget_total:'Total Monthly Budget', budget_remaining:'Remaining', budget_over_lbl:'Over Budget', budget_over_amt:'{amt} over',
     budget_used:'used', budget_spent_of:'spent of', budget_left:'left',
     review_over:'over', review_of:'of', review_no_budget:'No budget', review_vs:'vs', review_paid_back:'paid back',
     review_col_category:'Category', review_col_budget:'Budget', review_col_share:'Share', review_col_spent:'Spent',
     review_category:'category', review_categories:'categories',
-    budget_paid_back:'paid back — more than was spent here this month, so it does not reduce this budget',
+    budget_paid_back:'{back} paid back: {used} cleared this month\'s spending, {extra} counts as money back in Net',
     budget_alert_off:'Warns only at {amt} — above the limit',
     budget_alert_off_hint:'This budget warns at an amount higher than its own limit, so going over budget will always happen first. Lower it if you want warning beforehand.',
     badge_over:'OVER', badge_near:'NEAR', budget_cats:'categories', budget_cat_one:'category',
@@ -3826,6 +3832,7 @@ const TRANSLATIONS = {
     ai_btn_accounts:'Analyse my accounts', empty_add_accounts:'Add accounts to see insights',
     empty_no_accounts:'No accounts yet. Add one to start tracking balances.',
     acc_total_assets:'Total Assets', acc_total_debt:'Total Debt', acc_net_worth:'Net Worth',
+    acc_scheduled:'{amt} scheduled · {date}', acc_scheduled_many:'{amt} scheduled · {n} from {date}', acc_scheduled_masked:'Scheduled rows to come',
     acc_asset_allocation:'Asset Allocation', acc_debt_ratio:'Debt Ratio', acc_accounts:'Accounts',
     acc_no_pos_bal:'No positive balances',
     acc_risk_high:'High', acc_risk_moderate:'Moderate', acc_risk_low:'Low', acc_risk_suffix:'risk',
@@ -3900,8 +3907,9 @@ const TRANSLATIONS = {
     dc_alert_why:'{category}: alert set to {alert} on a {limit} budget, probably from an old bug.', dc_alert_auto:'Set to automatic ({amt})', dc_alert_keep:'Keep {amt}',
     banner_topup_head_one:'{n} expense may be a top-up.', banner_topup_head_many:'{n} expenses may be top-ups.', banner_topup_body:'If the money went into your own investment account, it\'s a transfer, not spending.', banner_pairs_head_one:'{p} transfer needs attention.', banner_pairs_head_many:'{p} transfers need attention.', banner_pairs_body_one:'It doesn\'t form a proper pair, so account balances may be off.', banner_pairs_body_many:'They don\'t form a proper pair, so account balances may be off.', banner_pairs_part_one:'{p} transfer needs attention', banner_pairs_part_many:'{p} transfers need attention', banner_topup_part_one:'{n} expense may be a top-up', banner_topup_part_many:'{n} expenses may be top-ups', banner_both:'{pairs} and {topups}.', banner_both_body:'Balances or spending may be off.', banner_review:'Review',
     set_dc_label:'Data check', set_dc_sub:'Transfers that don\'t pair up, expenses that may be top-ups, and budget alerts that look wrong', set_dc_btn:'Check now', set_dc_count:' · {n} to look at', set_backup_sub:'Accounts, transactions, budgets, bills, goals, categories, your notes and your profile, in one file',
+    hint_roll_new_limit:'Roll over works out last month\'s unused amount with the new limit.',
     hint_alert_roll:'Leave blank for automatic: 80% of the limit, {amt} this month with roll over. Or type an amount.', hint_alert_month:'Leave blank for automatic: 80% of the limit, {amt} this month. Or type an amount.',
-    toast_enter_goal_name:'Enter a goal name', toast_enter_goal_target:'Enter a valid target amount',
+    toast_enter_goal_name:'Enter a goal name', toast_enter_goal_target:'Enter a valid target amount', toast_goal_min_zero:'Must be 0 or more',
     toast_enter_account_name:'Enter an account name', toast_enter_api_key:'Enter an API key',
     ai_no_key:'⚠️ Add your free Groq API key in <strong>Settings → AI Configuration</strong> to enable insights.',
     ai_need_txns:'📭 No transactions yet. Insights are generated from your own data — add a transaction first.',
@@ -3923,7 +3931,7 @@ const TRANSLATIONS = {
     bills_empty_hint:'房租、电话费、保险、订阅。出现匹配的交易时，应用会自动勾选。',
     bills_paid:'已付', bills_outstanding:'待付', bills_committed:'每月固定支出',
     bills_status_paid:'已付', bills_status_due:'待付', bills_status_overdue:'逾期',
-    bills_status_upcoming:'即将到期', bills_status_missed:'未付',
+    bills_status_upcoming:'即将到期', bills_status_missed:'未付', bills_status_notyet:'尚未设立', bills_added_in:'于 {month} 添加',
     bills_due_on:'到期', bills_matched_by:'匹配交易', bills_varies:'金额浮动',
     bills_log:'记录付款', bills_of:'共',
     bills_inactive:'已暂停', bills_count_paid:'笔账单已付', bills_count_paid_one:'笔账单已付',
@@ -3952,12 +3960,12 @@ const TRANSLATIONS = {
     panel_monthly_overview:'月度概览', ai_title_budget:'预算顾问',
     ai_placeholder_budget:'点击下方获取 AI 预算建议。', ai_btn_budget:'分析我的预算',
     empty_no_budgets:'暂无预算，请添加！', empty_no_budgets_overview:'添加预算以查看概览',
-    budget_total:'月度预算总额', budget_remaining:'剩余', budget_over_lbl:'超支',
+    budget_total:'月度预算总额', budget_remaining:'剩余', budget_over_lbl:'超支', budget_over_amt:'超支 {amt}',
     budget_used:'已使用', budget_spent_of:'已花费，共', budget_left:'剩余',
     review_over:'超支', review_of:'/', review_no_budget:'未设预算', review_vs:'较', review_paid_back:'已全额退回',
     review_col_category:'类别', review_col_budget:'预算', review_col_share:'占比', review_col_spent:'支出',
     review_category:'个类别', review_categories:'个类别',
-    budget_paid_back:'已退回 — 超过本月该类别的支出，因此不抵扣本月预算',
+    budget_paid_back:'已还款 {back}：其中 {used} 抵消本月支出，{extra} 计入净额的退款',
     budget_alert_off:'提醒金额 {amt} — 高于预算上限',
     budget_alert_off_hint:'此预算的提醒金额高于预算上限，因此总会先超支再提醒。如需提前收到提醒，请调低该金额。',
     badge_over:'超支', badge_near:'接近', budget_cats:'个类别', budget_cat_one:'个类别',
@@ -3990,6 +3998,7 @@ const TRANSLATIONS = {
     ai_btn_accounts:'分析我的账户', empty_add_accounts:'添加账户以查看洞察',
     empty_no_accounts:'暂无账户。添加一个以开始追踪余额。',
     acc_total_assets:'总资产', acc_total_debt:'总负债', acc_net_worth:'净资产',
+    acc_scheduled:'{amt} 已排期 · {date}', acc_scheduled_many:'{amt} 已排期 · {n} 笔，自 {date} 起', acc_scheduled_masked:'有待入账的排期',
     acc_asset_allocation:'资产配置', acc_debt_ratio:'负债比率', acc_accounts:'账户数',
     acc_no_pos_bal:'无正余额',
     acc_risk_high:'高', acc_risk_moderate:'中', acc_risk_low:'低', acc_risk_suffix:'风险',
@@ -4064,8 +4073,9 @@ const TRANSLATIONS = {
     dc_alert_why:'{category}：{limit} 的预算，提醒设为 {alert}，可能是旧错误造成的。', dc_alert_auto:'设为自动（{amt}）', dc_alert_keep:'保留 {amt}',
     banner_topup_head_one:'有 {n} 笔支出可能是充值。', banner_topup_head_many:'有 {n} 笔支出可能是充值。', banner_topup_body:'如果钱转入了你自己的投资账户，那是转账，不是支出。', banner_pairs_head_one:'有 {p} 笔转账需要处理。', banner_pairs_head_many:'有 {p} 笔转账需要处理。', banner_pairs_body_one:'它们没有正确配对，账户余额可能有误。', banner_pairs_body_many:'它们没有正确配对，账户余额可能有误。', banner_pairs_part_one:'{p} 笔转账需要处理', banner_pairs_part_many:'{p} 笔转账需要处理', banner_topup_part_one:'{n} 笔支出可能是充值', banner_topup_part_many:'{n} 笔支出可能是充值', banner_both:'{pairs}，{topups}。', banner_both_body:'余额或支出可能有误。', banner_review:'查看',
     set_dc_label:'数据检查', set_dc_sub:'未配对的转账、可能是充值的支出，以及看起来不对的预算提醒', set_dc_btn:'立即检查', set_dc_count:' · {n} 项待查看', set_backup_sub:'账户、交易、预算、账单、目标、类别、你的备注和个人资料，合在一个文件里',
+    hint_roll_new_limit:'结转会按新的限额计算上月未用的金额。',
     hint_alert_roll:'留空即为自动：限额的 80%，本月含结转为 {amt}。也可以输入金额。', hint_alert_month:'留空即为自动：限额的 80%，本月为 {amt}。也可以输入金额。',
-    toast_enter_goal_name:'请输入目标名称', toast_enter_goal_target:'请输入有效目标金额',
+    toast_enter_goal_name:'请输入目标名称', toast_enter_goal_target:'请输入有效目标金额', toast_goal_min_zero:'必须为 0 或以上',
     toast_enter_account_name:'请输入账户名称', toast_enter_api_key:'请输入 API 密钥',
     ai_no_key:'⚠️ 请在 <strong>设置 → AI 配置</strong> 中添加免费 Groq API 密钥以启用洞察。',
     ai_need_txns:'📭 尚无交易记录。洞察基于您的实际数据生成 — 请先添加一笔交易。',
@@ -4320,6 +4330,15 @@ function pfmtCategoryLabel(category, type, transferGroup) {
 function pfmtPaybackOffsets(t) {
   return t.type === 'payback' && t.category !== PFMT_CLAIMS_CATEGORY;
 }
+// What a category cost in a month once its paybacks come off, and what was paid
+// back beyond that (B-39). A payback lowers its category's spending but never
+// below zero: S$91 back on S$90 of Food means Food cost nothing this month, and
+// the extra S$1 is money back, a refund in net. Every place that nets paybacks
+// against spending goes through this, so they cannot disagree.
+function pfmtNetSpent(spent, back) {
+  const s = Number(spent) || 0, b = Number(back) || 0;
+  return { spent: Math.round(Math.max(0, s - b) * 100) / 100, refund: Math.round(Math.max(0, b - s) * 100) / 100 };
+}
 
 // 'YYYY-MM' arithmetic done on the string, never through a Date — a Date built
 // from a month key is midnight UTC, which is the previous day in Singapore and
@@ -4328,6 +4347,22 @@ function pfmtPrevMonth(ym) {
   const y = Number(ym.slice(0, 4)), m = Number(ym.slice(5, 7));
   const py = m === 1 ? y - 1 : y, pm = m === 1 ? 12 : m - 1;
   return py + '-' + String(pm).padStart(2, '0');
+}
+// The month (YYYY-MM) a budget or bill was set up, from its createdAt, or ''
+// when that isn't known: a row from before created_at was loaded, or one made
+// on this device that hasn't come back from the server yet. '' always means
+// "as before" (B-10, B-11). A plain date is taken as already local: a server
+// whose clock is UTC passes created_at as its own local date (pfmt-notify sends
+// the Singapore date, so 01:30 on 1 Dec there is 1 Dec, not 30 Nov). A full
+// timestamp (the app keeps the server's own, for the backup file) is read on
+// this runtime's clock, which in the app is the phone's, as its "today" is.
+function pfmtSetUpMonth(x) {
+  const s = x && x.createdAt ? String(x.createdAt) : '';
+  if (!s) return '';
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s.slice(0, 7);
+  const d = new Date(s);
+  if (isNaN(d.getTime())) return '';
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
 }
 function pfmtDaysInMonth(ym) {
   return new Date(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)), 0).getDate();
@@ -4354,11 +4389,9 @@ function pfmtCategorySpentTo(txns, category, currency, month, lastDay, fallbackC
   // PFMT_CLAIMS_CATEGORY), so they never reduce a budget.
   const back = mine.filter(pfmtPaybackOffsets)
                    .reduce(function (s, t) { return s + t.amount; }, 0);
-  // But only so much of it can be settling this month: a payback bigger than
-  // everything spent in the category is covering something outside this month.
-  // Past what was spent it stops offsetting, and the budget shows what went out.
-  if (back > spent) return Math.round(spent * 100) / 100;
-  return Math.round((spent - back) * 100) / 100;
+  // Never below zero: anything paid back beyond the spending is a refund in
+  // net, not negative spending (pfmtNetSpent).
+  return pfmtNetSpent(spent, back).spent;
 }
 
 // Categories running well above their usual: a month's spending (to `lastDay`)
@@ -4401,6 +4434,10 @@ function pfmtSpendTrends(txns, month, lastDay, fallbackCur) {
 // above what was set.
 function pfmtBudgetRollover(b, txns, month, fallbackCur) {
   if (!b.rollover) return 0;
+  // Nothing rolls over from a month before the budget existed (B-10): a
+  // Groceries budget made on 1 Dec had no November to leave unused.
+  const made = pfmtSetUpMonth(b);
+  if (made && pfmtPrevMonth(month) < made) return 0;
   const prev   = pfmtBudgetSpent(txns, b.category, b.currency, pfmtPrevMonth(month), fallbackCur);
   const unused = Math.round((b.amount - prev) * 100) / 100;
   return Math.min(b.amount, Math.max(0, unused));
@@ -4497,12 +4534,18 @@ function pfmtMatchBills(bills, txns, month, fallbackCur) {
   return out;
 }
 
-// 'paid' | 'overdue' | 'due' | 'upcoming' | 'missed'.
+// 'paid' | 'overdue' | 'due' | 'upcoming' | 'missed' | 'notyet'.
 // A month that has already ended and never got a matching transaction reads as
 // 'missed' when you page back to it; the month in progress always starts clean,
-// because nothing about a bill is carried forward.
+// because nothing about a bill is carried forward. A month before the bill was
+// set up, with no payment for it, is 'notyet' (B-11): a phone bill added in
+// December was never missed in June. A matching payment still wins: created_at
+// can be later than the real start (an import or a restore), and the book is
+// the evidence.
 function pfmtBillStatus(bill, matched, month, today) {
   if (matched) return 'paid';
+  const made = pfmtSetUpMonth(bill);
+  if (made && month < made) return 'notyet';
   const thisMonth = today.slice(0, 7);
   if (month < thisMonth) return 'missed';
   if (month > thisMonth) return 'upcoming';
@@ -4663,6 +4706,8 @@ function openTxnModal(id = null) {
   document.getElementById('txn-edit-id').value            = id !== null ? id : '';
   document.getElementById('txn-date').value               = localDateStr();
   document.getElementById('txn-amount').value             = '';
+  delete document.getElementById('txn-amount').dataset.orig;
+  delete document.getElementById('txn-amount-recv').dataset.orig;
   document.getElementById('txn-desc').value                = '';
   document.getElementById('txn-notes').value               = '';
   resetTxnExtras();
@@ -4706,7 +4751,7 @@ function openTxnModal(id = null) {
         setSelectVal('txn-cat', assetLeg.category, goneCategoryLabel(assetLeg.category));
         setSelectVal('txn-account', assetLeg.account, goneAccountLabel(assetLeg.account));
         document.getElementById('txn-currency').value = assetLeg.currency || state.currency;
-        document.getElementById('txn-amount').value   = assetLeg.amount;
+        fillAmountBox('txn-amount', assetLeg.amount);
         const fundLeg = legs.find(x => x !== assetLeg);
         populateFundAccounts(fundLeg ? fundLeg.account : '');
         updateAssetUI();
@@ -4725,10 +4770,10 @@ function openTxnModal(id = null) {
       setSelectVal('txn-cat', out.category, goneCategoryLabel(out.category));
       setSelectVal('txn-account', out.account, goneAccountLabel(out.account));
       document.getElementById('txn-currency').value = out.currency || state.currency;
-      document.getElementById('txn-amount').value   = out.amount;
+      fillAmountBox('txn-amount', out.amount);
       populateToAccounts(inc ? inc.account : '');
       updateTransferUI();
-      if (inc) document.getElementById('txn-amount-recv').value = inc.amount;
+      if (inc) fillAmountBox('txn-amount-recv', inc.amount);
       document.getElementById('save-txn-btn').textContent = t('modal_update_txn');
       document.getElementById('save-txn-btn').className   = 'btn btn-amber';
       document.getElementById('txn-modal').classList.add('open');
@@ -4736,7 +4781,7 @@ function openTxnModal(id = null) {
     }
 
     setType(txn.type, document.getElementById(`tab-${txn.type}`));
-    document.getElementById('txn-amount').value  = txn.amount;
+    fillAmountBox('txn-amount', txn.amount);
     document.getElementById('txn-desc').value    = txn.description;
     document.getElementById('txn-date').value    = txn.date;
     document.getElementById('txn-notes').value   = txn.notes || '';
@@ -5085,6 +5130,21 @@ function calcAmount(text) {
   return { value: sum ? Math.round(+(v * 100).toFixed(6)) / 100 : v, sum };
 }
 const amountIn = id => calcAmount(document.getElementById(id).value).value;
+// The amount a save stores (B-13): to the currency's cents on a new row, and on
+// an edit only when the box was changed. An old 250.4567 left as it was is kept
+// exactly, so changing its category never moves a balance. The edit form notes
+// what it filled the box with in data-orig (fillAmountBox).
+function amountSaved(id, cur) {
+  const box = document.getElementById(id), v = calcAmount(box.value).value;
+  const editing = document.getElementById('txn-edit-id').value !== '';
+  if (editing && box.dataset.orig !== undefined && box.value === box.dataset.orig) return v;
+  return roundAmount(v, cur);
+}
+function fillAmountBox(id, v) {
+  const box = document.getElementById(id);
+  box.value = v;
+  box.dataset.orig = box.value;
+}
 
 // What a transfer between currencies got. market is how many of the currency
 // received one of the currency sent buys, or null when there is no rate.
@@ -5100,7 +5160,7 @@ function transferRate(sent, recv, market) {
 function marketRateFor(from, to, date) {
   const a = fxRate(from), b = fxRate(to), fx = state.fx || {};
   if (from === to || !a || !b) return null;
-  const own = (fx.manual || {})[from] > 0 || (fx.manual || {})[to] > 0;
+  const mine = fxManual(), own = mine[from] > 0 || mine[to] > 0;
   const day = own ? localDateStr() : fx.fetchedOn;
   if (!day || !date || Math.abs(pfmtDaysUntil(date, day)) > 7) return null;
   return { rate: b / a, own, date: fx.date || day };
@@ -5120,7 +5180,10 @@ function txnAfter(d) {
     : d.type === 'asset' && d.fund ? [row('expense', d.amt, d.fund, d.currency), row('asset', d.amt, d.account, d.currency)]
     : [row(d.type, d.amt, d.account, d.currency)];
   const next = state.transactions.filter(x => !was.includes(x)).concat(now);
-  const balance = (a, txns) => Math.round(txns.filter(x => x.account === a.name && curOf(x) === curOf(a)).reduce((sum, x) => sum + txnBalanceEffect(x), +a.balance || 0) * 100) / 100;
+  // As Accounts shows it (B-40): the balance today, or on the row's own date
+  // when that is later, so a row for 1 Jan says what the account reads then.
+  const today = localDateStr(), asOf = d.date && d.date > today ? d.date : today;
+  const balance = (a, txns) => Math.round(txns.filter(x => x.account === a.name && curOf(x) === curOf(a) && !(x.date > asOf)).reduce((sum, x) => sum + txnBalanceEffect(x), +a.balance || 0) * 100) / 100;
   const accounts = [...new Set(now.concat(was).map(x => x.account))].map(name => state.accounts.find(a => a.name === name)).filter(Boolean)
     .map(a => ({ name: a.name, cur: curOf(a), before: balance(a, state.transactions), after: balance(a, next) })).filter(a => a.before !== a.after);
   let budget = null;
@@ -5129,7 +5192,7 @@ function txnAfter(d) {
     const month = d.date.slice(0, 7), limit = pfmtBudgetLimit(b, next, month, home), spent = pfmtBudgetSpent(next, b.category, b.currency, month, home);
     if (limit > 0) budget = { cat: b.category, cur: d.currency, month, limit, left: Math.round((limit - spent) * 100) / 100, level: spent > limit ? 'over' : spent >= pfmtAlertAt(b, limit) ? 'near' : '' };
   }
-  return { accounts, budget };
+  return { accounts, budget, asOf: asOf > today ? asOf : '' };
 }
 
 // The amount received stays an estimate until it is typed over: it follows the
@@ -5214,7 +5277,8 @@ function refreshTxnCalc() {
   const after = sent.value > 0 ? txnAfter({ type, amt: sent.value, recv: recvAmt, cat: val('txn-cat'), account: val('txn-account'), to, toCur, fund: type === 'asset' ? val('txn-fund-account') : '',
     currency: cur, date, editId: val('txn-edit-id') }) : { accounts: [], budget: null };
   // Hidden balances stay hidden here too; a budget's figures are never hidden.
-  const rows = (state.balancesMasked ? [] : after.accounts).map(a => `<div class="ta-row"><span>${esc(a.name)}</span><span class="ta-v">${esc(fmtSigned(a.before, a.cur))} → <b>${esc(fmtSigned(a.after, a.cur))}</b></span></div>`);
+  const onDay = after.asOf ? ' · ' + new Date(after.asOf + 'T12:00:00').toLocaleDateString('en-SG', { day: 'numeric', month: 'short' }) : '';
+  const rows = (state.balancesMasked ? [] : after.accounts).map(a => `<div class="ta-row"><span>${esc(a.name)}${esc(onDay)}</span><span class="ta-v">${esc(fmtSigned(a.before, a.cur))} → <b>${esc(fmtSigned(a.after, a.cur))}</b></span></div>`);
   if (after.budget) {
     const b = after.budget, limit = fmtWithCur(b.limit, b.cur), money = `<b>${esc(fmtWithCur(Math.abs(b.left), b.cur))}</b>`;
     rows.push(`<div class="ta-row"><span>${esc(calcFill('after_budget', { cat: spendCatName(b.cat) }))}${b.month !== localYM() ? ' · ' + esc(getMonthLabel(b.month)) : ''}</span><span class="ta-v ${b.level}">${calcFill(b.left < 0 ? 'after_over' : 'after_left', { left: money, over: money, limit: esc(limit) })}</span></div>`);
@@ -5935,7 +5999,7 @@ async function saveTransaction() {
   try { await saveTransactionNow(); } finally { _savingTxn = false; }
 }
 async function saveTransactionNow() {
-  const amt   = amountIn('txn-amount');
+  const amt   = amountSaved('txn-amount', document.getElementById('txn-currency').value);
   const desc  = document.getElementById('txn-desc').value.trim();
   const cat   = document.getElementById('txn-cat').value;
   const acct  = document.getElementById('txn-account').value;
@@ -5978,7 +6042,7 @@ async function saveTransactionNow() {
     if (toAcct === acct)  { showToast('From and To must be different accounts', 'error'); return; }
     const toCur    = transferToCur(toAcct, currency);
     const differs  = transferAsksReceived(toAcct, currency);
-    const recvRaw  = amountIn('txn-amount-recv');
+    const recvRaw  = amountSaved('txn-amount-recv', toCur);
     const recvAmt  = differs ? recvRaw : amt;
     if (differs && (!recvAmt || recvAmt <= 0)) {
       showToast(`Enter the amount received in ${toCur}`, 'error'); return;
@@ -6391,7 +6455,7 @@ function parseImportAmount(s) {
   else t = t.replace(/,/g, '');
   const n = parseFloat(t);
   if (!isFinite(n)) return null;
-  return Math.round((neg ? -n : n) * 100) / 100;
+  return roundAmount(neg ? -n : n);
 }
 
 // Finds the table: the longest run of rows with the same width in which most
@@ -6469,7 +6533,7 @@ function readImportRows(table, cols, opts) {
       const o = cols.out !== -1 ? parseImportAmount(r[cols.out]) : null;
       const n = cols.in !== -1 ? parseImportAmount(r[cols.in]) : null;
       if (o === null && n === null) return;
-      amt = Math.round(((n ? Math.abs(n) : 0) - (o ? Math.abs(o) : 0)) * 100) / 100;
+      amt = roundAmount((n ? Math.abs(n) : 0) - (o ? Math.abs(o) : 0));
     } else if (cols.amount !== -1) {
       amt = parseImportAmount(r[cols.amount]);
       if (amt === null) return;
@@ -6617,7 +6681,7 @@ function importItems() {
   return rows.map((r, i) => {
     const pick = _imp.picks[r.line] || {};
     const sug = suggestImportCategory(model, r);
-    return Object.assign({}, r, { dup: dups[i], include: pick.include !== undefined ? pick.include : !dups[i],
+    return Object.assign({}, r, { amount: roundAmount(r.amount, currency), dup: dups[i], include: pick.include !== undefined ? pick.include : !dups[i],
       category: pick.category || sug.category, why: pick.category ? '' : sug.why });
   });
 }
@@ -7043,6 +7107,7 @@ function openBudgetModal(id = null) {
 function refreshAlertPlaceholder() {
   const el = id => document.getElementById(id), box = el('budget-alert'), hint = el('budget-alert-hint');
   if (!box) return;
+  refreshRollHint();
   const amt = parseFloat(el('budget-amount').value);
   if (!(amt > 0)) {
     box.placeholder = t('ph_alert_default');
@@ -7068,6 +7133,18 @@ function placeholderFits(box, text) {
   const ctx = placeholderFits.ctx || (placeholderFits.ctx = document.createElement('canvas').getContext('2d'));
   ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
   return ctx.measureText(text).width <= box.offsetWidth - px('borderLeftWidth') - px('borderRightWidth') - px('paddingLeft') - px('paddingRight');
+}
+// Roll over is worked out from today's amount (B-10; last month's amount isn't
+// stored until L-10), so changing the limit of a budget that rolls over says so.
+function refreshRollHint() {
+  const hint = document.getElementById('budget-roll-hint');
+  if (!hint) return;
+  const editId = document.getElementById('budget-edit-id').value;
+  const was = editId !== '' ? state.budgets.find(b => b.id == editId) : null;
+  const amt = parseFloat(document.getElementById('budget-amount').value);
+  const show = !!(was && was.rollover && amt > 0 && Math.abs(amt - was.amount) > 0.005);
+  hint.hidden = !show;
+  hint.textContent = show ? t('hint_roll_new_limit') : '';
 }
 // The box changes width with the window (a phone turned sideways).
 window.addEventListener('resize', () => { const m = document.getElementById('budget-modal'); if (m && m.classList.contains('open')) refreshAlertPlaceholder(); });
@@ -7145,7 +7222,10 @@ async function saveBudget() {
     }
   } else {
     if (state.budgets.find(b => b.category === cat && (b.currency || state.currency) === currency)) { showToast(t('toast_budget_exists'), 'error'); return; }
-    const bgt = { id: newId(), category: cat, amount: amt, spent, alertAmount: alert, currency };
+    // createdAt here as well as on the server, so a budget made this month has
+    // no roll over from last month straight away, not only after a reload (B-10).
+    // Never sent: the server sets its own.
+    const bgt = { id: newId(), category: cat, amount: amt, spent, alertAmount: alert, currency, createdAt: new Date().toISOString() };
     state.budgets.push(bgt);
     saveState();
     if (state.userId) {
@@ -7244,7 +7324,7 @@ function onGoalAccountChange() {
   if (contribSection) contribSection.style.display = (editing && !linked) ? 'block' : 'none';
   if (linked) {
     const acc = state.accounts.find(a => a.name === accName && (a.currency||state.currency) === document.getElementById('goal-currency').value);
-    if (acc) curInput.value = effectiveBal(acc).toFixed(2);
+    if (acc) curInput.value = balanceToday(acc).toFixed(2);   // today's, as the goal will show (B-40)
   }
 }
 
@@ -7252,6 +7332,13 @@ function quickContrib(amount) {
   const cur = parseFloat(document.getElementById('goal-current').value) || 0;
   document.getElementById('goal-current').value = (cur + amount).toFixed(2);
   showToast(`+$${amount} added to goal`, 'info');
+}
+
+// Which goal box, if any, holds an amount below 0 (B-16). Only what you type:
+// a goal linked to an account shows that account's balance in a locked Saved so
+// far box, and a card or an overdraft below zero is a true figure, not a typo.
+function goalNegativeBox(current, monthly, linked) {
+  return !linked && current < 0 ? 'goal-current' : monthly < 0 ? 'goal-monthly' : null;
 }
 
 async function saveGoal() {
@@ -7268,6 +7355,10 @@ async function saveGoal() {
 
   if (!name)                { showToast(t('toast_enter_goal_name'), 'error');   return; }
   if (!target || target<=0) { showToast(t('toast_enter_goal_target'), 'error'); return; }
+  // Saved so far and Monthly can be 0 but never below it (B-16): a negative
+  // either one turned the progress bar and the months-to-go into nonsense.
+  const negBox = goalNegativeBox(current, monthly, !!linkedAccount);
+  if (negBox) { showToast(t('toast_goal_min_zero'), 'error'); document.getElementById(negBox).focus(); return; }
 
   // A cleared date is null: the column is a date, and Postgres refuses ''.
   const dbPayload = { name, icon, target, current, monthly, target_date: date || null, remarks, currency,
@@ -7545,11 +7636,40 @@ function balanceOn(acc, date) {
     .reduce((s, t) => s + txnBalanceEffect(t), +acc.balance || 0);
   return Math.round(sum * 100) / 100;
 }
+// What an account holds today (B-40). A row dated after today — January's rent
+// entered on 7 Dec — is scheduled, not money that has moved: Accounts, the ≈
+// total and a goal linked to the account show today's balance, as the wall
+// display, the net worth line and Year in review already did, and the rows
+// still to come are listed under the account (scheduledOf). On 1 Jan they all
+// move together. The Statement and the backup still count every row.
+const balanceToday = acc => balanceOn(acc, localDateStr());
+// The rows booked to an account after `today`: their effect on the balance
+// added up, the first date and how many.
+function scheduledOf(acc, today) {
+  const cur = acc.currency || state.currency;
+  let sum = 0, first = '', n = 0;
+  state.transactions.forEach(t => {
+    if (t.account !== acc.name || (t.currency || state.currency) !== cur || !(t.date > today)) return;
+    sum += txnBalanceEffect(t); n++;
+    if (!first || t.date < first) first = t.date;
+  });
+  const amount = Math.round(sum * 100) / 100;
+  return { amount: amount === 0 ? 0 : amount, first, n };
+}
+// "−S$1,800 scheduled · 1 Jan" under an account, or '' with nothing to come.
+function scheduledLine(acc, today) {
+  const s = scheduledOf(acc, today);
+  if (!s.n || !s.amount) return '';
+  const cur = acc.currency || state.currency;
+  const amt = (s.amount < 0 ? '−' : '+') + fmtWithCur(Math.abs(s.amount), cur);
+  const date = new Date(s.first + 'T12:00:00').toLocaleDateString('en-SG', { day: 'numeric', month: 'short' });
+  return tFill(s.n === 1 ? 'acc_scheduled' : 'acc_scheduled_many', { amt, date, n: s.n });
+}
 // The row that takes the account from what the app has to what it holds, or
 // null when they already agree to the cent.
 function balanceUpdateRow(acc, actual, date) {
   const cur = acc.currency || state.currency;
-  const diff = Math.round((actual - balanceOn(acc, date)) * 100) / 100;
+  const diff = roundAmount(actual - balanceOn(acc, date), cur);
   if (!diff) return null;
   const market = isMarketAccount(acc);
   return { type: diff > 0 ? 'income' : 'expense', amount: Math.abs(diff),
@@ -7727,11 +7847,37 @@ const FX_KNOWN = ['AUD','BGN','BRL','CAD','CHF','CNY','CZK','DKK','EUR','GBP','H
 const fxCode = c => (c === 'USDT' ? 'USD' : c);
 
 // Units of cur per one of the home currency, or null when there is none yet.
+// Your own rates, one set per home currency they were typed against (B-15):
+// "1 SGD = 3.20 MYR" means nothing once the home is USD, so it is set aside, not
+// deleted, and comes back when the home is SGD again. fx.manualBy holds the
+// sets; a book from before B-15 has one set in fx.manual with no home on it,
+// which belongs to fx.manualHome or else the home in use, exactly as before.
+function fxManualSets(fx, homeNow) {
+  fx = fx || {};
+  if (fx.manualBy) return { ...fx.manualBy };
+  const old = fx.manual || {};
+  return Object.keys(old).length ? { [fx.manualHome || homeNow]: { ...old } } : {};
+}
+const fxManual = () => fxManualSets(state.fx, state.currency)[state.currency] || {};
+// fx.manual stays a copy of the home's own set, for anything that still reads it.
+function fxStoreManual(by) {
+  Object.keys(by).forEach(h => { if (!Object.keys(by[h] || {}).length) delete by[h]; });
+  state.fx = { ...(state.fx || {}), manualBy: by, manual: { ...(by[state.currency] || {}) } };
+}
+// Every change of home currency goes through here, so your rates are pinned to
+// the home they were set against before it changes.
+function setHomeCurrency(cur) {
+  if (!cur || cur === state.currency) return;
+  const by = fxManualSets(state.fx, state.currency);
+  state.currency = cur;
+  if (Object.keys(by).length) fxStoreManual(by);
+}
+
 function fxRate(cur) {
   const home = state.currency;
   if (fxCode(cur) === fxCode(home)) return 1;
   const fx = state.fx || {};
-  const manual = (fx.manual || {})[cur];
+  const manual = fxManual()[cur];
   if (manual > 0) return manual;
   if (fx.base !== fxCode(home)) return null;
   const r = (fx.rates || {})[fxCode(cur)];
@@ -7746,7 +7892,7 @@ function netWorthInHome() {
   const out = { assets: 0, debt: 0, net: 0, missing: [] };
   const per = {};
   state.accounts.forEach(a => {
-    const c = a.currency || state.currency, b = effectiveBal(a);
+    const c = a.currency || state.currency, b = balanceToday(a);   // the ≈ total is today's (B-40)
     per[c] = per[c] || { assets: 0, debt: 0 };
     if (b > 0) per[c].assets += b; else per[c].debt += -b;
   });
@@ -7798,7 +7944,7 @@ function netWorthTotalRow(money) {
 function netWorthRatesNote() {
   const home = state.currency, tot = netWorthInHome(), fx = state.fx || {};
   const curs = fxCurrencies();
-  const manual = curs.filter(c => ((fx.manual || {})[c] || 0) > 0);
+  const manual = curs.filter(c => (fxManual()[c] || 0) > 0);
   const where = tot.missing.length
     ? `<span class="fx-warn">Leaves out ${esc(tot.missing.join(', '))}: no exchange rate yet.</span>`
     : `<span>${esc(t('fx_total').replace('{cur}', home))} at ${fx.date && manual.length < curs.length ? 'rates of ' + esc(fmtDate(fx.date)) : 'your rates'}${curs.includes('USDT') && !manual.includes('USDT') ? ' · USDT at the US dollar rate' : ''}${manual.length && manual.length < curs.length ? ' · ' + esc(manual.join(', ')) + ' set by you' : ''}</span>`;
@@ -7813,7 +7959,7 @@ function openFxModal() {
   document.getElementById('fx-intro').textContent = `Used only for the ≈ ${home} total on Accounts. Leave a box empty to use the day's European Central Bank rate.`;
   document.getElementById('fx-rows').innerHTML = fxCurrencies().map(c => {
     const auto = fx.base === fxCode(home) ? (fx.rates || {})[fxCode(c)] : null;
-    const mine = (fx.manual || {})[c];
+    const mine = fxManual()[c];
     return `<div class="fx-row"><label for="fx-${esc(c)}">1 ${esc(home)} =</label>
       <input class="form-input" type="number" step="any" min="0" id="fx-${esc(c)}" data-cur="${esc(c)}" value="${mine > 0 ? mine : ''}" placeholder="${auto ? auto : 'rate'}">
       <span class="fx-was">${esc(c)}</span></div>`;
@@ -7827,13 +7973,18 @@ function saveFxRates() {
     const v = parseFloat(inp.value);
     if (v > 0) manual[inp.dataset.cur] = v;
   });
-  state.fx = { ...(state.fx || {}), manual };
+  // Only the set for this home changes; any set for another home is kept.
+  const by = fxManualSets(state.fx, state.currency);
+  by[state.currency] = manual;
+  fxStoreManual(by);
   saveState();
   closeFxModal();
   renderAccounts();
 }
 function useTodaysRates() {
-  state.fx = { ...(state.fx || {}), manual: {} };
+  const by = fxManualSets(state.fx, state.currency);
+  delete by[state.currency];
+  fxStoreManual(by);
   saveState();
   closeFxModal();
   refreshFxRates(true).then(() => renderAccounts());
@@ -7867,11 +8018,25 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&l
 // currency: its own accounts and balances, never converted.
 const CURRENCIES = ['SGD', 'USD', 'AUD', 'MYR', 'USDT'];
 const CUR_SYM = { SGD:'S$', USD:'$', AUD:'A$', MYR:'RM', USDT:'USDT ' };
+// How many decimals an amount keeps in each currency (B-13, Finance): all five
+// to the cent. USDT tracks US$1 and is valued at the US dollar rate, so 0.01
+// USDT is a cent. A coin that isn't a stablecoin needs only its own entry here.
+const CUR_DECIMALS = { SGD:2, USD:2, AUD:2, MYR:2, USDT:2 };
+const curDecimals = cur => CUR_DECIMALS[cur] ?? 2;
+// An amount to its currency's decimals, half away from zero. toFixed(6) first,
+// because 12.345 × 100 is 1234.4999… in floating point and would round down.
+function roundAmount(v, cur) {
+  if (!Number.isFinite(v)) return v;
+  const f = 10 ** curDecimals(cur);
+  const r = Math.sign(v) * Math.round(+(Math.abs(v) * f).toFixed(6)) / f;
+  return r === 0 ? 0 : r;
+}
 const fmtWithCur = (n, cur) => { const s = CUR_SYM[cur || state.currency] || (cur ? cur + ' ' : '$'); return s + Math.abs(n).toLocaleString('en-SG', { minimumFractionDigits:2, maximumFractionDigits:2 }); };
 // fmtWithCur() strips the sign via Math.abs(), which suits callers that supply
 // their own +/- prefix but silently turns a negative balance positive. Use this
 // wherever a bare, possibly-negative figure is shown or sent to the model.
-const fmtSigned = (n, cur) => (n < 0 ? '-' : '') + fmtWithCur(n, cur);
+// Signed only when the shown cents are below zero: −0.004 shows as S$0.00 (B-13).
+const fmtSigned = (n, cur) => (Math.round(n * 100) < 0 ? '-' : '') + fmtWithCur(n, cur);
 // The name of a market move or a balance correction (pfmtAdjustKind) on a Net line.
 const adjLabel = (kind, inflow) => t(kind === 'market' ? (inflow ? 'hero_market_gain' : 'hero_market_loss') : 'hero_correction');
 // A category as it reads on screen (B-37, pfmtCategoryLabel): a row by its own
@@ -8170,7 +8335,7 @@ function curStats(cur, txns, month) {
     // month's spending does not. Every other payback still comes off what you
     // spent, which is what makes a friend's share of this month's dinner stop
     // counting as your cost. It's tallied per category rather than netted
-    // straight into the running total — see the clamp below.
+    // straight into the running total — see pfmtNetSpent below.
     if (t.type === 'payback') {
       if (paybackOffsets(t)) backByCat[t.category] = (backByCat[t.category] || 0) + t.amount;
       else back += t.amount;
@@ -8198,35 +8363,29 @@ function curStats(cur, txns, month) {
     // no money in or out of this currency, so they contribute nothing.
   });
   // Net each category's paybacks against that category's OWN spend before
-  // summing — mirrors pfmtBudgetSpent exactly (its comment tells the story:
-  // the "-S$87.36 spent" regression), including that a payback bigger than
-  // the category's own spend stops offsetting entirely rather than flooring
-  // at zero — it's read as settling something outside this month, so the
-  // category reports what actually went out. Summing the raw per-category
-  // clamp afterward, rather than clamping the grand total, also means a
-  // payback in one category can never erase real spending in another.
+  // summing, exactly as pfmtBudgetSpent does (pfmtNetSpent): never below zero,
+  // so a payback in one category can never erase real spending in another.
   let exp = 0;
-  Object.keys(spentByCat).forEach(cat => {
-    const spent = spentByCat[cat];
-    const b     = backByCat[cat] || 0;
-    exp += b > spent ? spent : spent - b;
-  });
+  Object.keys(spentByCat).forEach(cat => { exp += pfmtNetSpent(spentByCat[cat], backByCat[cat]).spent; });
   exp = Math.round(exp * 100) / 100;
-  // A payback that didn't come off spending — a claim, or one bigger than its
-  // category's spend — still landed in an account. It is kept out of income and
-  // spending but counted in net, or net drifts from the balances by exactly it.
-  Object.keys(backByCat).forEach(cat => {
-    if (backByCat[cat] > (spentByCat[cat] || 0)) back += backByCat[cat];
-  });
+  // What was paid back beyond a category's spend, and any claim, still landed
+  // in an account. It is kept out of income and spending but counted in net,
+  // or net drifts from the balances by exactly it.
+  Object.keys(backByCat).forEach(cat => { back += pfmtNetSpent(spentByCat[cat], backByCat[cat]).refund; });
   back = Math.round(back * 100) / 100;
-  const r2 = v => Math.round(v * 100) / 100;
+  // Every figure is in cents (B-13): S$10.10 + S$20.20 − S$30.30 is 0 in cents
+  // but −3.6e-15 in floating point, which drew "−S$0.00" in red. A result of −0
+  // is turned into 0, so nothing below can read it as negative.
+  const r2 = v => { const r = Math.round(v * 100) / 100; return r === 0 ? 0 : r; };
+  inc = r2(inc); xIn = r2(xIn); xOut = r2(xOut);
   mktIn = r2(mktIn); mktOut = r2(mktOut); corIn = r2(corIn); corOut = r2(corOut);
   const market = r2(mktIn - mktOut), corr = r2(corIn - corOut);
+  const earned = r2(inc - exp);
   return {
     inc, exp, xIn, xOut, back, mktIn, mktOut, corIn, corOut, market, corr,
-    net        : inc - exp + xIn - xOut + back + market + corr,
-    earned     : inc - exp,
-    savingsRate: inc > 0 ? ((inc - exp) / inc * 100) : null,
+    net        : r2(inc - exp + xIn - xOut + back + market + corr),
+    earned,
+    savingsRate: inc > 0 ? (earned / inc * 100) : null,
     avgDaily   : (exp > 0 && month) ? exp / daysSoFarIn(month) : 0,
     hasExchange: xIn > 0 || xOut > 0
   };
@@ -8243,13 +8402,16 @@ const SAVINGS_RATE_MAX_MULTIPLE = 2;
 // never read −47392.5% on one page and N/A on the other. Previously only
 // Analytics guarded the case, and only when the money arrived by currency
 // exchange — which missed a currency funded out of savings instead.
+// A rate to one decimal place, never "−0.0%" (B-13): a rate that rounds to
+// zero from below is zero. Everything else reads exactly as toFixed gave it.
+const pctText = r => { const s = Number(r).toFixed(1); return (s === '-0.0' ? '0.0' : s) + '%'; };
 function savingsRateDisplay(st) {
   if (st.inc > 0 && st.exp > st.inc * SAVINGS_RATE_MAX_MULTIPLE) {
     return { text:'N/A', note:`spent ${Math.round(st.exp / st.inc)}× income`, tone:'bad' };
   }
   if (st.inc > 0) {
     const r = st.savingsRate;
-    return { text:r.toFixed(1) + '%', note:'',
+    return { text:pctText(r), note:'',
              tone: r >= 20 ? 'good' : r >= 10 ? 'warn' : 'bad' };
   }
   if (st.exp > 0) return { text:'N/A', note:'no income recorded', tone:'muted' };
@@ -8283,13 +8445,15 @@ function getBudgetSpent(category, currency, month) {
                          month || state.filterMonth, state.currency);
 }
 
-// The paybacks behind the figure above, so a card can say why a budget did not
-// move when money clearly came back.
+// The paybacks behind the figure above, so a card can say where money paid back
+// beyond the month's spending went: { back, used, extra } (pfmtNetSpent).
 function getBudgetPayback(category, currency, month) {
   const cur  = currency || state.currency;
-  return Math.round(getMonthTxns(month)
-    .filter(t => t.category===category && (t.currency||state.currency) === cur && t.type==='payback')
-    .reduce((s,t)=>s+t.amount, 0) * 100) / 100;
+  const mine = getMonthTxns(month).filter(t => t.category === category && (t.currency || state.currency) === cur);
+  const sum  = list => Math.round(list.reduce((s, t) => s + t.amount, 0) * 100) / 100;
+  const back = sum(mine.filter(pfmtPaybackOffsets)), spent = sum(mine.filter(t => t.type === 'expense' && pfmtIsEarnOrSpend(t)));
+  const n = pfmtNetSpent(spent, back);
+  return { back, used: Math.round((back - n.refund) * 100) / 100, extra: n.refund };
 }
 
 function prevMonthKey(ym) {
@@ -8524,11 +8688,56 @@ function proMovers(txns, cur, month, today, fallbackCur) {
 }
 
 // What is coming up in the next `horizon` days: unpaid bills (and any already
-// late), notes with a date not yet done, and the next run of each repeating
-// transaction. Soonest first.
+// late), notes with a date not yet done, and every run of each repeating
+// transaction in the window. Soonest first.
+//
+// B-08 (FIN-07): a weekly repeat comes up on each of its dates, not only the
+// next one, and a payment set up as both a bill and a repeat counts once. On
+// 7 Dec, a weekly S$50 grocery repeat (next on 14 Dec) and Netflix S$19.98 on
+// the 15th as a bill and a repeat list 14 Dec, 21 Dec and Netflix once:
+// S$119.98, not S$89.96. The repeat is the one kept, because it walks its own
+// dates; the bill goes when a listed run of an outgoing repeat with the same
+// category and currency falls in its month, on the bill's account (or the bill
+// has none, as pfmtMatchBills reads it), for an amount within the bill's own
+// matching tolerance (2%, at least 1). A bill whose amount varies pairs only
+// within 25%, and only when the repeat's description and the bill's name match
+// (one contains the other, any case): a S$120 Electricity bill on DBS never
+// vanishes behind a S$100 Internet repeat on Citi in the same category
+// (Finance). Each run pairs with one bill at most.
 function upcomingItems(bills, txns, notes, today, fallbackCur, horizon = 14) {
-  const m0 = today.slice(0, 7), out = [];
+  const m0 = today.slice(0, 7), out = [], end = addDaysStr(today, horizon);
+  const repeats = [], seen = new Set();
+  txns.forEach(t => {
+    if (!t.isRecurring || !t.nextRunDate || t.transferGroup) return;
+    const freq = t.recurringFrequency || 'monthly';
+    // Every date from the next run to the end of the window, on the row's own
+    // schedule (recurDate keeps a 31st on the last day of a shorter month).
+    let d = t.nextRunDate, guard = 0;
+    while (d <= end && guard++ < 400) {
+      if (d >= today) {
+        const key = [t.description, t.amount, t.account, d].join('|');
+        if (!seen.has(key)) {
+          seen.add(key);
+          repeats.push({ t, item: { kind: 'repeat', name: t.description || t.category, amount: Number(t.amount) || 0,
+            currency: t.currency || fallbackCur, date: d, days: pfmtDaysUntil(d, today), out: t.type === 'expense', in: t.type === 'income' } });
+        }
+      }
+      d = recurNextAfter(t.date || t.nextRunDate, freq, d);
+    }
+  });
+  const claimed = new Set();
+  const sameName = (a, b) => { a = String(a || '').trim().toLowerCase(); b = String(b || '').trim().toLowerCase(); return !!a && !!b && (a.includes(b) || b.includes(a)); };
+  const pairedRepeat = (bill, due) => {
+    const cur = bill.currency || fallbackCur, amt = Number(bill.amount) || 0;
+    const tol = bill.amountVaries ? Math.abs(amt) * 0.25 : Math.max(1, Math.abs(amt) * 0.02);
+    return repeats.find(r => !claimed.has(r) && r.item.out && r.t.category === bill.category && r.item.currency === cur &&
+      (!bill.account || r.t.account === bill.account) &&
+      (!bill.amountVaries || sameName(r.t.description, bill.name)) &&
+      r.item.date.slice(0, 7) === due.slice(0, 7) && Math.abs(r.item.amount - amt) <= tol);
+  };
   [m0, nextMonthKey(m0)].forEach(m => pfmtBillsToRemind(bills, txns, m, today, horizon, fallbackCur).forEach(r => {
+    const twin = pairedRepeat(r.bill, r.due);
+    if (twin) { claimed.add(twin); return; }
     out.push({ kind: 'bill', name: r.bill.name, amount: Number(r.bill.amount) || 0, currency: r.bill.currency || fallbackCur,
                date: r.due, days: r.days, out: true, varies: !!r.bill.amountVaries });
   }));
@@ -8540,17 +8749,7 @@ function upcomingItems(bills, txns, notes, today, fallbackCur, horizon = 14) {
     out.push({ kind: 'note', name: n.text || 'Note', amount: Number(n.amount) || 0, currency: n.currency || fallbackCur,
                date: n.dueDate, days, out: n.kind === 'expense', in: n.kind === 'income' });
   });
-  const seen = new Set();
-  txns.forEach(t => {
-    if (!t.isRecurring || !t.nextRunDate || t.transferGroup) return;
-    const days = pfmtDaysUntil(t.nextRunDate, today);
-    if (days < 0 || days > horizon) return;
-    const key = [t.description, t.amount, t.account, t.nextRunDate].join('|');
-    if (seen.has(key)) return;
-    seen.add(key);
-    out.push({ kind: 'repeat', name: t.description || t.category, amount: Number(t.amount) || 0, currency: t.currency || fallbackCur,
-               date: t.nextRunDate, days, out: t.type === 'expense', in: t.type === 'income' });
-  });
+  repeats.forEach(r => out.push(r.item));
   return out.sort((a, b) => a.days - b.days || String(a.name).localeCompare(String(b.name)));
 }
 // What the upcoming items will take out, per currency.
@@ -9091,20 +9290,20 @@ function renderDashboard() {
   // Net of paybacks, like the budget cards and the Monthly Review breakdown —
   // counting gross here showed Food & Drink at S$1,000 on the dashboard while
   // the budget for that same category, on the same month, read S$200.
-  const expByCur = {};
+  const expByCur = {}, gross = {}, backs = {};
   monthTxns.forEach(t => {
     if ((t.type !== 'expense' && t.type !== 'payback') || !pfmtIsEarnOrSpend(t)) return;
     // Neutral here too, so this breakdown keeps adding up to the Expenses tile.
     if (t.type === 'payback' && !paybackOffsets(t)) return;
-    const c = t.currency || state.currency;
-    if (!expByCur[c]) expByCur[c] = {};
-    expByCur[c][t.category] = Math.round(((expByCur[c][t.category]||0) + (t.type === 'payback' ? -t.amount : t.amount)) * 100) / 100;
+    const c = t.currency || state.currency, m = t.type === 'payback' ? backs : gross;
+    (m[c] = m[c] || {})[t.category] = (m[c][t.category] || 0) + t.amount;
   });
-  // A category a payback fully repaid cost nothing this month, so it earns no bar.
-  Object.keys(expByCur).forEach(c => {
-    Object.keys(expByCur[c]).forEach(cat => { if (expByCur[c][cat] <= 0) delete expByCur[c][cat]; });
-    if (!Object.keys(expByCur[c]).length) delete expByCur[c];
-  });
+  // The same rule as the tile (pfmtNetSpent): a category a payback fully
+  // repaid cost nothing this month, so it earns no bar.
+  Object.keys(gross).forEach(c => Object.keys(gross[c]).forEach(cat => {
+    const v = pfmtNetSpent(gross[c][cat], (backs[c] || {})[cat]).spent;
+    if (v > 0) (expByCur[c] = expByCur[c] || {})[cat] = v;
+  }));
   if (!Object.keys(expByCur).length) {
     document.getElementById('category-chart').innerHTML = `<div class="empty"><div class="icon">📊</div><p>${t('empty_add_expenses_chart')}</p></div>`;
   } else {
@@ -10758,7 +10957,7 @@ async function applySalaryPlanToBudgets() {
       }
       updated++;
     } else {
-      const bgt = { id: newId(), category: cat, amount, spent: 0, alertAmount: Math.round(amount * 0.8 * 100) / 100, currency: cur };
+      const bgt = { id: newId(), category: cat, amount, spent: 0, alertAmount: Math.round(amount * 0.8 * 100) / 100, currency: cur, createdAt: new Date().toISOString() };
       state.budgets.push(bgt);
       if (state.userId) {
         dbInsert('budgets', { id: bgt.id, user_id: state.userId, category: cat, amount, spent: 0, alert_amount: bgt.alertAmount, currency: cur })
@@ -10797,6 +10996,25 @@ function toggleBudgetRollover(id, checked) {
   renderBudgets();
 }
 
+// The Budgets overview, per currency (B-12). Remaining is what each budget
+// still has, added up, so one budget's overspend never eats another's room:
+// Food S$700 of S$500 and Transport S$100 of S$300 leave S$200, with S$200
+// over shown on its own. Rollover counts, as on the cards beside it.
+function budgetOverviewByCur(budgets) {
+  const out = {};
+  const r2 = v => Math.round(v * 100) / 100;
+  budgets.forEach(b => {
+    const c = b.currency || state.currency;
+    const d = out[c] || (out[c] = { total: 0, spent: 0, room: 0, over: 0 });
+    const limit = getBudgetLimit(b), spent = getBudgetSpent(b.category, b.currency);
+    d.total = r2(d.total + limit);
+    d.spent = r2(d.spent + spent);
+    d.room  = r2(d.room + Math.max(0, limit - spent));
+    d.over  = r2(d.over + Math.max(0, spent - limit));
+  });
+  return out;
+}
+
 function renderBudgets() {
   if (!state.budgets.length) {
     document.getElementById('budget-list').innerHTML    = `<div class="empty"><div class="icon">📊</div><p>${t('empty_no_budgets')}</p></div>`;
@@ -10816,10 +11034,9 @@ function renderBudgets() {
     const spent    = getBudgetSpent(b.category, b.currency);
     const rollover = getBudgetRollover(b);
     const effAmt   = getBudgetLimit(b);
-    // Shown when a payback outran the month's spending, so a budget that did
-    // not move still explains where the money went.
-    const back     = getBudgetPayback(b.category, b.currency);
-    const backNote = back > spent ? back : 0;
+    // Shown when a payback outran the month's spending, so a budget at S$0
+    // still explains where the rest of the money went.
+    const paid     = getBudgetPayback(b.category, b.currency);
     const pctReal  = effAmt > 0 ? (spent/effAmt)*100 : 0;
     // Net spend goes negative when a payback in this category is bigger than
     // the month's spending. Everything derived for display has to floor at
@@ -10860,7 +11077,7 @@ function renderBudgets() {
         <span class="budget-pct" style="color:${textTone(color)}">${pctShown.toFixed(0)}%${over ? ' (−'+fmtWithCur(spent-effAmt, b.currency)+' over)' : ' ('+fmtWithCur(left, b.currency)+' '+t('budget_left')+')'}</span>
       </div>
       ${rollover > 0 ? `<div class="budget-rollover-badge">${t('rollover_badge').replace('{amt}', fmtWithCur(rollover, b.currency))}</div>` : ''}
-      ${backNote > 0 ? `<div class="budget-rollover-badge">↩ ${fmtWithCur(backNote, b.currency)} ${t('budget_paid_back')}</div>` : ''}
+      ${paid.extra > 0 ? `<div class="budget-rollover-badge">↩ ${esc(tFill('budget_paid_back', { back: fmtWithCur(paid.back, b.currency), used: fmtWithCur(paid.used, b.currency), extra: fmtWithCur(paid.extra, b.currency) }))}</div>` : ''}
       ${badPct ? `<div class="budget-badpct-badge" title="${esc(t('budget_alert_off_hint'))}">⚠️ ${t('budget_alert_off').replace('{amt}', fmtWithCur(b.alertAmount, b.currency))}</div>` : ''}
       <label class="rollover-toggle" onclick="event.stopPropagation()" title="${esc(t('rollover_hint'))}">
         <input type="checkbox" ${b.rollover ? 'checked' : ''} onchange="toggleBudgetRollover('${b.id}', this.checked)">
@@ -10887,17 +11104,7 @@ function renderBudgets() {
   document.getElementById('budget-list').innerHTML =
     tabsHTML + (budgetsByCur[activeCur] || []).map(budgetCardHTML).join('');
 
-  // Group budgets by currency for overview
-  const budgetByCur = {};
-  state.budgets.forEach(b => {
-    const c = b.currency || state.currency;
-    if (!budgetByCur[c]) budgetByCur[c] = { total: 0, spent: 0 };
-    // Rollover counts here too, or this panel's "spent of total" contradicts
-    // the per-budget cards it sits beside.
-    budgetByCur[c].total += getBudgetLimit(b);
-    budgetByCur[c].spent += getBudgetSpent(b.category, b.currency);
-  });
-  const budgetCurEntries = Object.entries(budgetByCur);
+  const budgetCurEntries = Object.entries(budgetOverviewByCur(state.budgets));
   const overBudgetCount  = state.budgets.filter(b => isBudgetOver(b)).length;
 
   const budgetTotalHTML = budgetCurEntries.map(([cur, d]) => {
@@ -10923,7 +11130,8 @@ function renderBudgets() {
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
       <div style="background:var(--jade-s);border-radius:10px;padding:12px;">
         <div style="font-size:10px;color:var(--jade-t);font-weight:700;text-transform:uppercase;letter-spacing:.8px;margin-bottom:4px;">${t('budget_remaining')}</div>
-        <div style="font-size:12px;color:var(--jade-t);font-weight:700;">${budgetCurEntries.map(([c,d])=>fmtWithCur(Math.min(d.total, Math.max(0, d.total-d.spent)),c)).join('<br>')}</div>
+        <div style="font-size:12px;color:var(--jade-t);font-weight:700;">${budgetCurEntries.map(([c,d]) => fmtWithCur(d.room, c) + (d.over > 0
+          ? ` <span class="bo-over">· ${esc(tFill('budget_over_amt', { amt: fmtWithCur(d.over, c) }))}</span>` : '')).join('<br>')}</div>
       </div>
       <div style="background:var(--coral-s);border-radius:10px;padding:12px;">
         <div style="font-size:10px;color:var(--coral-t);font-weight:700;text-transform:uppercase;letter-spacing:.8px;margin-bottom:4px;">${t('budget_over_lbl')}</div>
@@ -10945,7 +11153,8 @@ const BILL_CHIP = {
   due     : { key:'bills_status_due',      bg:'var(--sky-s)',   fg:'var(--sky-t)'  },
   overdue : { key:'bills_status_overdue',  bg:'var(--coral-s)', fg:'var(--coral-t)'},
   upcoming: { key:'bills_status_upcoming', bg:'var(--surface)', fg:'var(--muted)'  },
-  missed  : { key:'bills_status_missed',   bg:'var(--coral-s)', fg:'var(--coral-t)'}
+  missed  : { key:'bills_status_missed',   bg:'var(--coral-s)', fg:'var(--coral-t)'},
+  notyet  : { key:'bills_status_notyet',   bg:'var(--surface)', fg:'var(--muted)'  }
 };
 
 function renderBills() {
@@ -10977,7 +11186,7 @@ function renderBills() {
 
   // Unpaid and late first, then unpaid, then what's already settled — the page
   // is a to-do list, so anything still needing money belongs at the top.
-  const ORDER = { overdue:0, missed:1, due:2, upcoming:3, paid:4 };
+  const ORDER = { overdue:0, missed:1, due:2, upcoming:3, paid:4, notyet:5 };
   const rows = state.bills.map(b => {
     const m  = b.isActive === false ? null : matched[b.id];
     const st = b.isActive === false ? 'upcoming' : pfmtBillStatus(b, m, month, today);
@@ -10995,14 +11204,17 @@ function renderBills() {
     const late  = r.status === 'overdue' || r.status === 'missed';
     const chip  = BILL_CHIP[r.status];
     const paused= b.isActive === false;
+    const notyet= r.status === 'notyet';
     // The amount shown is what actually left the account once a payment is
     // matched; until then it is the bill's own typical figure.
     const amt   = paid ? r.match.amount : b.amount;
     const dueDay= Number(r.due.slice(8, 10));
-    const sub   = paid
+    const sub   = notyet
+      ? esc(tFill('bills_added_in', { month: getMonthLabel(pfmtSetUpMonth(b)) }))
+      : paid
       ? `${t('bills_matched_by')} “${esc(r.match.description)}” · ${fmtDate(r.match.date)}`
       : `${t('bills_due_on')} ${dueDay} ${getMonthLabel(month)}${b.account ? ' · ' + esc(b.account) : ''}${b.amountVaries ? ' · ' + t('bills_varies') : ''}`;
-    return `<div class="bill-row${paid ? ' is-paid' : ''}${paused ? ' is-paused' : ''}">
+    return `<div class="bill-row${paid ? ' is-paid' : ''}${paused ? ' is-paused' : ''}${notyet ? ' is-notyet' : ''}">
       <div class="bill-tick${paid ? ' on' : late ? ' late' : ''}">${paid ? '✓' : late ? '!' : ''}</div>
       <div class="bill-main">
         <div class="bill-name">
@@ -11013,7 +11225,7 @@ function renderBills() {
       </div>
       <div class="bill-amt">${fmtWithCur(amt, cur)}</div>
       <div class="bill-actions">
-        ${!paid && !paused ? `<button type="button" class="btn btn-ghost btn-sm bill-log" onclick="logBillPayment('${b.id}')" aria-label="${esc(t('bills_log'))}: ${esc(b.name)}">${lineIcon('plus', 14)}<span>${esc(t('bills_log'))}</span></button>` : ''}
+        ${!paid && !paused && !notyet ? `<button type="button" class="btn btn-ghost btn-sm bill-log" onclick="logBillPayment('${b.id}')" aria-label="${esc(t('bills_log'))}: ${esc(b.name)}">${lineIcon('plus', 14)}<span>${esc(t('bills_log'))}</span></button>` : ''}
         <button class="icon-btn edit" onclick="openBillModal('${b.id}')" title="Edit bill" aria-label="Edit ${esc(b.name)}">${lineIcon('edit', 16)}</button>
         <button class="icon-btn del"  onclick="deleteBill('${b.id}')"    title="Delete bill" aria-label="Delete ${esc(b.name)}">${lineIcon('trash', 16)}</button>
       </div>
@@ -11024,7 +11236,8 @@ function renderBills() {
   // the same rule the rest of the app follows.
   const byCur = {};
   rows.forEach(r => {
-    if (r.bill.isActive === false) return;
+    // A bill not set up yet in this month is in neither Paid nor Still to pay (B-11).
+    if (r.bill.isActive === false || r.status === 'notyet') return;
     const cur = r.bill.currency || state.currency;
     const d = byCur[cur] || (byCur[cur] = { due: 0, paid: 0, n: 0, nPaid: 0 });
     d.n++;
@@ -11152,7 +11365,9 @@ async function saveBill() {
     if (idx >= 0) state.bills[idx] = { ...state.bills[idx], ...local };
     if (state.userId) dbUpdate('bills', editId, row).catch(e => showToast('Sync: ' + e.message, 'warning'));
   } else {
-    const bill = { id: newId(), ...local };
+    // Months before today's read "Not set up yet" straight away (B-11); the
+    // server sets its own created_at, so this is never sent.
+    const bill = { id: newId(), ...local, createdAt: new Date().toISOString() };
     state.bills.push(bill);
     if (state.userId) {
       dbInsert('bills', { id: bill.id, user_id: state.userId, ...row })
@@ -11354,6 +11569,27 @@ function renderGoals() {
 }
 
 /* ── ANALYTICS ── */
+// Every figure curStats gives, for all time: each month's, added up per
+// currency (B-09), so this page equals Monthly In & Out and Year in review.
+function allTimeStats(txns, currencies) {
+  const byMonth = {};
+  txns.forEach(t => { const mk = String(t.date || '').slice(0, 7); (byMonth[mk] = byMonth[mk] || []).push(t); });
+  const r2 = v => { const r = Math.round(v * 100) / 100; return r === 0 ? 0 : r; };
+  const keys = ['inc', 'exp', 'xIn', 'xOut', 'back', 'mktIn', 'mktOut', 'corIn', 'corOut', 'market', 'corr', 'net', 'earned'];
+  const out = {};
+  currencies.forEach(cur => {
+    const sum = Object.fromEntries(keys.map(k => [k, 0]));
+    Object.keys(byMonth).forEach(mk => {
+      const st = curStats(cur, byMonth[mk]);
+      keys.forEach(k => { sum[k] += st[k]; });
+    });
+    keys.forEach(k => { sum[k] = r2(sum[k]); });
+    out[cur] = { ...sum, savingsRate: sum.inc > 0 ? sum.earned / sum.inc * 100 : null, avgDaily: 0,
+                 hasExchange: sum.xIn > 0 || sum.xOut > 0 };
+  });
+  return out;
+}
+
 function renderAnalytics() {
   // Independent of everything below — the category-breakdown panel further
   // down has an early return when the CURRENT month has no expenses, which
@@ -11376,8 +11612,12 @@ function renderAnalytics() {
   // exactly those rows. The two disagreed on screen: MYR income read RM4,523
   // in one card and produced a −479% savings rate in the next, because the
   // rate was dividing by the much smaller genuine income.
-  const statsByCur = {};
-  currencies.forEach(cur => { statsByCur[cur] = curStats(cur, allTxns); });
+  //
+  // All time is the months added up (B-09), not one pass over the whole book: a
+  // payback only comes off its own month's spending (pfmtNetSpent), so netting
+  // October's S$60 back against September's Food made all time read less than
+  // Monthly In & Out and Year in review added up.
+  const statsByCur = allTimeStats(allTxns, currencies);
 
   const curStatRows = (pick, color, prefix='') => currencies.map(cur => {
     const val = pick(statsByCur[cur], cur);
@@ -11910,29 +12150,23 @@ function monthlyInOut(only) {
   });
   // Net each category's paybacks against that category's OWN spend before
   // folding into the month total — see curStats' matching comment for why
-  // (mirrors pfmtBudgetSpent exactly, including the "stops offsetting past
-  // what was spent" cliff, and why the clamp has to happen per category).
+  // (the same rule as pfmtBudgetSpent, pfmtNetSpent, per category).
   Object.keys(spentByCat).forEach(cur => Object.keys(spentByCat[cur]).forEach(mk => {
     const spentCats = spentByCat[cur][mk];
     const backCats  = (backByCat[cur] && backByCat[cur][mk]) || {};
     let exp = 0;
-    Object.keys(spentCats).forEach(cat => {
-      const spent = spentCats[cat];
-      const back  = backCats[cat] || 0;
-      exp += back > spent ? spent : spent - back;
-    });
+    Object.keys(spentCats).forEach(cat => { exp += pfmtNetSpent(spentCats[cat], backCats[cat]).spent; });
     row(cur, mk).exp = Math.round(exp * 100) / 100;
   }));
-  // Paybacks that didn't offset spending still reached an account — the same
-  // rule as curStats, including a month with paybacks and no spend at all.
+  // What was paid back beyond a category's spend still reached an account:
+  // a refund in net, as in curStats, including a month with no spend at all.
   Object.keys(backByCat).forEach(cur => Object.keys(backByCat[cur]).forEach(mk => {
     const spentCats = (spentByCat[cur] && spentByCat[cur][mk]) || {};
-    Object.entries(backByCat[cur][mk]).forEach(([cat, b]) => {
-      if (b > (spentCats[cat] || 0)) row(cur, mk).back += b;
-    });
+    Object.entries(backByCat[cur][mk]).forEach(([cat, b]) => { row(cur, mk).back += pfmtNetSpent(spentCats[cat], b).refund; });
   }));
   Object.values(byCur).forEach(ms => Object.values(ms).forEach(r => {
-    ['back', 'mktIn', 'mktOut', 'corIn', 'corOut'].forEach(k => { r[k] = Math.round(r[k] * 100) / 100; });
+    // In cents, as curStats (B-13), and never −0.
+    ['inc', 'xIn', 'xOut', 'back', 'mktIn', 'mktOut', 'corIn', 'corOut'].forEach(k => { r[k] = Math.round(r[k] * 100) / 100 || 0; });
   }));
   return { months, byCur };
 }
@@ -11978,14 +12212,16 @@ function monthFlowData(cur, mk) {
     if (t.type === 'income') add(incByCat, t.category, t.amount);
     else if (t.type === 'expense') add(spentByCat, t.category, t.amount);
   });
-  // A payback bigger than its category's spend doesn't offset it — it lands in
-  // Refunds & Claims instead, exactly as the row's figures treat it.
+  // A payback bigger than its category's spend clears that spend, and the
+  // extra lands in Refunds & Claims, exactly as the row's figures treat it
+  // (pfmtNetSpent): S$91 back on S$90 of Food is S$90 paid back in Food and
+  // S$1 in Refunds. The line carries the latest of those paybacks' date.
   Object.entries(backByCat).forEach(([cat, b]) => {
-    if (b > (spentByCat[cat] || 0)) {
-      txns.filter(t => t.type === 'payback' && t.category === cat)
-          .forEach(t => refunds.push({ t, why: 'more than ' + cat + ' spending' }));
-      delete backByCat[cat];
-    }
+    const spent = spentByCat[cat] || 0, n = pfmtNetSpent(spent, b);
+    if (!n.refund) return;
+    const last = txns.filter(t => pfmtPaybackOffsets(t) && t.category === cat).sort((p, q) => q.date.localeCompare(p.date))[0];
+    refunds.push({ t: last, amt: n.refund, why: 'more than ' + spendCatName(cat) + ' spending' });
+    if (spent > 0) backByCat[cat] = spent; else delete backByCat[cat];
   });
   return { incByCat, spentByCat, backByCat, exchanges, refunds, adjusts, moved, movedN };
 }
@@ -12012,8 +12248,8 @@ function monthFlowDetail(cur, mk) {
     return line(`${fmtDate(t.date)} · ${inflow ? other + ' → ' + esc(t.account) : esc(t.account) + ' → ' + other}`,
                 (inflow ? '+' : '−') + money(t.amount), 'msum-x', rateTxt);
   }).join('');
-  const refHTML = refunds.map(({ t, why }) =>
-    line(`${fmtDate(t.date)} · ${esc(t.description)}`, '+' + money(t.amount), 'msum-in', esc(why))).join('');
+  const refHTML = refunds.map(({ t, why, amt }) =>
+    line(`${fmtDate(t.date)} · ${esc(t.description)}`, '+' + money(amt === undefined ? t.amount : amt), 'msum-in', esc(why))).join('');
   const adjHTML = adjusts.sort((a, b) => a.t.date.localeCompare(b.t.date)).map(({ t: row, kind, inflow }) =>
     line(`${esc(row.account)} · ${esc(adjLabel(kind, inflow))}`, (inflow ? '+' : '−') + money(row.amount), 'msum-adj',
          fmtDate(row.date))).join('');
@@ -12831,7 +13067,7 @@ function trendTotals(months, metric) {
     const spentCats = spentByCat[cur][mk];
     const backCats  = (backByCat[cur] && backByCat[cur][mk]) || {};
     let total = 0;
-    Object.keys(spentCats).forEach(cat => { const spent = spentCats[cat]; const back = backCats[cat] || 0; total += back > spent ? spent : spent - back; });
+    Object.keys(spentCats).forEach(cat => { total += pfmtNetSpent(spentCats[cat], backCats[cat]).spent; });
     byMonthCur[cur] = byMonthCur[cur] || {};
     byMonthCur[cur][mk] = Math.round(total * 100) / 100;
   }));
@@ -12932,12 +13168,18 @@ function syncLinkedGoals() {
     if (!g.linkedAccount) return;
     const acc = state.accounts.find(a => a.name === g.linkedAccount && (a.currency || state.currency) === (g.currency || state.currency));
     if (!acc) return;
-    const newCurrent = effectiveBal(acc);
+    // Today's balance (B-40), as Accounts shows it.
+    const newCurrent = balanceToday(acc);
     if (newCurrent === g.current) return;
+    // A goal saved under the old rule holds the balance with every row counted.
+    // When that is all that differs (rows dated after today), the goal shows
+    // today's figure here without a write, so no stored row is re-saved just
+    // because this rule changed; the next real change saves today's figure.
+    const onlyScheduled = g.current === effectiveBal(acc);
     g.current = newCurrent;
     g.status = g.current >= g.target ? 'achieved' : 'in_progress';
     const rid = _snId(g);
-    if (state.userId && rid) {
+    if (state.userId && rid && !onlyScheduled) {
       dbUpdate('goals', rid, { current: g.current })
         .catch(e => console.warn('goal sync:', e.message));
     }
@@ -13107,7 +13349,7 @@ function renderAccounts() {
   state.accounts.forEach(a => {
     const c = a.currency || state.currency;
     if (!byCur[c]) byCur[c] = { assets: 0, debt: 0 };
-    const b = effectiveBal(a);
+    const b = balanceToday(a);
     if (b > 0) byCur[c].assets += b; else byCur[c].debt += Math.abs(b);
   });
   // Every figure here is per currency and exact. The one total across them is
@@ -13144,10 +13386,12 @@ function renderAccounts() {
       </div>${netWorthRatesNote()}`;
 
   const isMultiCurAcc = curEntries.length > 1;
+  const today = localDateStr();
   const accountRowHTML = a => {
     const cur = a.currency || state.currency;
-    const bal = effectiveBal(a);
+    const bal = balanceToday(a);
     const isNeg = bal < 0;
+    const later = scheduledLine(a, today);
     return `<div class="account-row">
         <div class="account-ico" style="background:${isNeg?'var(--coral-s)':'var(--jade-s)'};">${a.icon||accountIcon(a.type)}</div>
         <div class="account-body">
@@ -13155,7 +13399,7 @@ function renderAccounts() {
           <div class="account-type">${esc(a.institution)} · ${esc(a.type)}</div>
         </div>
         <div class="account-side">
-        <div class="account-bal" style="color:${isNeg?'var(--coral-t)':'var(--ink)'}">${maskAmt((isNeg?'-':'')+fmtWithCur(Math.abs(bal),cur))}</div>
+        <div class="account-bal" style="color:${isNeg?'var(--coral-t)':'var(--ink)'}">${maskAmt((isNeg?'-':'')+fmtWithCur(Math.abs(bal),cur))}${later ? `<span class="account-sched">${state.balancesMasked ? esc(t('acc_scheduled_masked')) : esc(later)}</span>` : ''}</div>
         ${_arrangingAccounts ? arrangeButtonsHTML(a) : `<div style="display:flex;gap:4px;flex-shrink:0;margin-left:6px;">
           <button onclick="openBalanceModal('${a.id}')" style="background:none;border:none;cursor:pointer;padding:4px 6px;border-radius:6px;color:var(--muted);font-size:14px;" title="${t('bal_action')}" aria-label="${t('bal_action')}">⚖️</button>
           <button onclick="openAccountModal('${a.id}')" style="background:none;border:none;cursor:pointer;padding:4px 6px;border-radius:6px;color:var(--muted);font-size:14px;" title="Edit">${lineIcon('edit', 16)}</button>
@@ -13174,7 +13418,7 @@ function renderAccounts() {
   });
   const rowsHTML = isMultiCurAcc
     ? Object.entries(accountsByCur).sort(([a], [b]) => byHomeCurrency(a, b)).map(([cur, accs], i) => {
-        const net = accs.reduce((s,a)=>s+effectiveBal(a),0);
+        const net = accs.reduce((s,a)=>s+balanceToday(a),0);
         return `<div style="display:flex;align-items:center;gap:10px;margin:${i>0?'18px':'4px'} 0 8px;">
           <span style="font-size:11px;font-weight:700;color:var(--sky-t);letter-spacing:.8px;">${cur}</span>
           <div style="flex:1;height:1px;background:var(--border);"></div>
@@ -13211,7 +13455,7 @@ function renderAccounts() {
   const byTypePerCur = {};
   state.accounts.forEach(a => {
     const cur = a.currency || state.currency;
-    const b = Math.max(0, effectiveBal(a));
+    const b = Math.max(0, balanceToday(a));
     if (!byTypePerCur[cur]) byTypePerCur[cur] = {};
     if (!byTypePerCur[cur][a.type]) byTypePerCur[cur][a.type] = 0;
     byTypePerCur[cur][a.type] += b;
@@ -13268,7 +13512,7 @@ function renderAccounts() {
       <div>
         <div style="font-size:10px;color:var(--muted);font-weight:700;text-transform:uppercase;margin-bottom:4px;">${t('acc_accounts')}</div>
         <div style="font-family:var(--fd);font-size:18px;font-weight:700;">${state.accounts.length}</div>
-        <div style="font-size:10px;color:var(--muted);margin-top:2px;">${state.accounts.filter(a=>effectiveBal(a)<0).length} with debt</div>
+        <div style="font-size:10px;color:var(--muted);margin-top:2px;">${state.accounts.filter(a=>balanceToday(a)<0).length} with debt</div>
       </div>
     </div>`;
 }
@@ -13282,14 +13526,15 @@ async function getAccountsAI() {
   state.accounts.forEach(a => {
     const c = a.currency || state.currency;
     if (!byCur[c]) byCur[c] = { assets: 0, debt: 0 };
-    const b = effectiveBal(a);
+    const b = balanceToday(a);
     if (b > 0) byCur[c].assets += b; else byCur[c].debt += Math.abs(b);
   });
   const totalsLine = Object.entries(byCur).map(([cur, d]) =>
     `${cur} — Assets: ${fmtWithCur(d.assets,cur)}, Debt: ${fmtWithCur(d.debt,cur)}, Net: ${fmtSigned(d.assets-d.debt,cur)}`).join('\n');
   const accLines = state.accounts.map(a => {
     const cur = a.currency || state.currency;
-    return `- ${a.name} (${a.institution}, ${a.type}, ${cur}): ${fmtSigned(effectiveBal(a), cur)}`;
+    const later = scheduledOf(a, localDateStr());
+    return `- ${a.name} (${a.institution}, ${a.type}, ${cur}): ${fmtSigned(balanceToday(a), cur)}${later.n && later.amount ? ` today, ${fmtSigned(later.amount, cur)} scheduled from ${later.first}` : ''}`;
   }).join('\n');
   const prompt = `You are a personal finance advisor. Analyse these accounts and give 3-4 concise, actionable tips to optimise their finances.\n\nIMPORTANT: balances are in multiple currencies. Never add different currencies together; advise per currency.\n\nAccounts:\n${accLines}\n\nTotals per currency:\n${totalsLine}\n\nFocus on: emergency fund adequacy, debt reduction priority, savings diversification. Keep it practical and brief.`;
   await callAI(prompt, 'accounts-ai-output', { ok: true });
@@ -13475,10 +13720,10 @@ function buildSummary() {
   // figures on screen and then advised against its own version of them.
   const perCur = curs.map(cur => {
     const st   = curStats(cur, monthTxns, state.filterMonth);
-    const rate = st.savingsRate === null ? 'N/A' : st.savingsRate.toFixed(1) + '%';
+    const rate = st.savingsRate === null ? 'N/A' : pctText(st.savingsRate);
     const cats = {};
-    monthTxns.filter(t => (t.currency||state.currency)===cur && pfmtIsEarnOrSpend(t) && (t.type==='expense' || paybackOffsets(t)))
-      .forEach(t => { cats[t.category] = (cats[t.category]||0) + (t.type==='payback' ? -t.amount : t.amount); });
+    [...new Set(monthTxns.filter(t => (t.currency||state.currency)===cur && t.type==='expense' && pfmtIsEarnOrSpend(t)).map(t => t.category))]
+      .forEach(c => { cats[c] = pfmtBudgetSpent(monthTxns, c, cur, state.filterMonth, state.currency); });
     const topCats = Object.entries(cats).filter(([,a])=>a>0).sort((a,b)=>b[1]-a[1]).slice(0,5)
       .map(([c,a])=>`${c} ${fmtWithCur(a,cur)}`).join(', ') || 'none';
     const exch = st.hasExchange
@@ -13685,7 +13930,8 @@ async function exportFullBackup() {
     device: {
       account_order: state.accountOrder || [],
       import_prefs: state.importPrefs || {},
-      fx_rates_own: (state.fx && state.fx.manual) || {},
+      fx_rates_own: fxManual(),
+      fx_rates_own_by: fxManualSets(state.fx, state.currency),
       repeat_dismissed: state.repeatDismissed || [],
       // Data check answers (B-37, B-41), on this device until L-09.
       cost_confirmed: state.costConfirmed || [],
@@ -14791,7 +15037,9 @@ async function snLoadAll({ quiet = false } = {}) {
       rollover : !!b.rollover,
       periodStart: b.period_start || '',
       periodEnd  : b.period_end   || '',
-      createdAt  : b.created_at   || ''   // for the backup file only; never sent
+      // When the budget was set up: no roll over from before it (B-10), and the
+      // backup file keeps it. Never sent: the server sets it.
+      createdAt  : b.created_at   || ''
     }));
     state.goals = goals.map(g => ({
       id       : g.id,
@@ -14818,7 +15066,9 @@ async function snLoadAll({ quiet = false } = {}) {
         amountVaries: !!b.amount_varies,
         isActive    : b.is_active !== false,
         notes       : b.notes || '',
-        createdAt   : b.created_at || ''   // for the backup file only; never sent
+        // When the bill was set up: months before it read "Not set up yet" (B-11),
+        // and the backup file keeps it. Never sent: the server sets it.
+        createdAt   : b.created_at || ''
       }));
     }
     state.accounts = accounts.map(a => ({
@@ -14839,7 +15089,7 @@ async function snLoadAll({ quiet = false } = {}) {
     if (accounts.length) state.accountOrderSynced = Object.prototype.hasOwnProperty.call(accounts[0], 'sort_order');
 
     if (pref) {
-      state.currency            = pref.currency || state.currency;
+      setHomeCurrency(pref.currency || state.currency);   // your rates stay with their home (B-15)
       state.language            = pref.language || state.language;
       state.theme               = pref.theme || state.theme;
       state.budgetAlerts        = pref.budget_alerts !== false;
@@ -14921,7 +15171,7 @@ async function refreshProfileView() {
       state.displayName         = pref.display_name || state.displayName;
       state.avatarColor         = pref.avatar_color || state.avatarColor;
       state.monthlyIncomeTarget = pref.monthly_income_target || 0;
-      if (pref.currency) state.currency = pref.currency;
+      if (pref.currency) setHomeCurrency(pref.currency);
       if (pref.language) state.language = pref.language;
       saveState();
     }

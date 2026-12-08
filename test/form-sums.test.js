@@ -39,9 +39,9 @@ function extract(name) {
 }
 const RULES = HTML.slice(HTML.indexOf('/* ═══════════════ PFMT SHARED MONEY RULES — v1 — BEGIN'), HTML.indexOf('/* ═══════════════ PFMT SHARED MONEY RULES — v1 — END'));
 const state = { currency: 'SGD', transactions: [], accounts: [], budgets: [], fx: {} };
-const NAMES = ['fxCode', 'fxRate', 'txnBalanceEffect', 'effectiveBal', 'calcAmount', 'transferRate', 'marketRateFor', 'rateText', 'txnAfter'];
+const NAMES = ['fxCode', 'fxManualSets', 'fxManual', 'fxRate', 'txnBalanceEffect', 'effectiveBal', 'calcAmount', 'transferRate', 'marketRateFor', 'rateText', 'txnAfter'];
 let today = '2026-12-03';
-const { calcAmount, transferRate, marketRateFor, rateText, txnAfter, effectiveBal, pfmtBudgetSpent, pfmtBudgetLimit, pfmtAlertAt } =
+const { calcAmount, transferRate, marketRateFor, rateText, txnAfter, effectiveBal, txnBalanceEffect, pfmtBudgetSpent, pfmtBudgetLimit, pfmtAlertAt } =
   new Function('state', 'localDateStr', RULES + NAMES.map(extract).join('\n') + `; return {${NAMES.join(',')}, pfmtBudgetSpent, pfmtBudgetLimit, pfmtAlertAt};`)(state, () => today);
 
 let seed = Number(process.env.SEED) || 20261203;
@@ -109,7 +109,12 @@ for (let run = 0; run < 1500; run++) {
   const [account, currency] = kind === 'transfer' ? pick([ACC[0], ACC[2]]) : kind === 'asset' ? ACC[3] : pick(ACC);
   const [to, toCur] = account === 'Bank' ? ACC[2] : ACC[0], amt = r2(1 + rnd() * 600);
   const d = { type: kind === 'single' ? pick(['expense', 'income', 'payback']) : kind, amt, recv: r2(amt * 3.2), cat: pick(CATS), account, currency, to, toCur, fund: kind === 'asset' && rnd() < 0.7 ? 'Bank' : '', date: date(), editId: old ? old.id : '' };
-  const got = txnAfter(d), before = Object.fromEntries(state.accounts.map(a => [a.name, effectiveBal(a)]));
+  // B-40: the balance as Accounts shows it, today, or on the row's own date when
+  // that is later; rows after that date are scheduled and not counted yet.
+  const asOf = d.date > today ? d.date : today;
+  const balAsOf = a => r2(state.transactions.filter(t => t.account === a.name && t.currency === a.currency && !(t.date > asOf)).reduce((s, t) => s + txnBalanceEffect(t), +a.balance || 0));
+  const got = txnAfter(d), before = Object.fromEntries(state.accounts.map(a => [a.name, balAsOf(a)]));
+  ok(got.asOf === (asOf > today ? asOf : ''), 'after: a row dated after today says the date its balances are for', `${got.asOf} vs ${asOf}`);
   // Really save it, as saveTransaction() would.
   const gone = old ? (old.transferGroup ? t => t.transferGroup === old.transferGroup : t => t === old) : () => false;
   const base = { category: d.cat, date: d.date };
@@ -117,7 +122,7 @@ for (let run = 0; run < 1500; run++) {
     d.type === 'transfer' ? [{ ...base, type: 'expense', amount: amt, account, currency, transferGroup: 'n' }, { ...base, type: 'income', amount: d.recv, account: to, currency: toCur, transferGroup: 'n' }]
       : d.type === 'asset' && d.fund ? [{ ...base, type: 'expense', amount: amt, account: d.fund, currency, transferGroup: 'n' }, { ...base, type: 'asset', amount: amt, account, currency, transferGroup: 'n' }]
         : [{ ...base, type: d.type, amount: amt, account, currency }]);
-  const changed = state.accounts.map(a => ({ name: a.name, before: before[a.name], after: effectiveBal(a) })).filter(a => a.before !== a.after);
+  const changed = state.accounts.map(a => ({ name: a.name, before: before[a.name], after: balAsOf(a) })).filter(a => a.before !== a.after);
   const key = list => JSON.stringify(list.map(a => [a.name, a.before, a.after]).sort());
   ok(key(got.accounts) === key(changed), 'after: every account that changes, and only those, with the balance it really ends on', `run ${run} ${JSON.stringify(d)}: ${key(got.accounts)} vs ${key(changed)}`);
   const b = (d.type === 'expense' || d.type === 'payback') && state.budgets.find(x => x.category === d.cat && x.currency === currency);

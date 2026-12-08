@@ -26,6 +26,7 @@ const SUITES = [
   'pro.test.js',                 // Pro overview: budget pace, movers, next 14 days
   'form-sums.test.js',           // sums, exchange rates and "After this" in the form
   'data-check.test.js',          // Data check: possible top-ups, S$80 alerts; Year in review's N/A
+  'batch2.test.js',              // Batch 2: next 14 days, all-time totals, roll over, bills, cents, rates, goals, paybacks, balances today
   'pfmt-notify.test.mjs',        // the alerts Edge Function, under a stubbed Deno
   'pfmt-telegram.test.mjs'       // quick add from Telegram: reading a message, the webhook, undo, setup
 ];
