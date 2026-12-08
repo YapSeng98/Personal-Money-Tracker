@@ -11,8 +11,9 @@
   // as it is now, and every figure must come out the same as the old app
   // showed. The files are in test/e2e/fixtures/, made by --make-fixtures.
   //
-  // &batch=1 (default), 1b or all picks the plan items (run.js --fixes=1b).
-  // The old-data gate runs every time; with 1b it expects B-36's moves.
+  // &batch=1 (default), 1b, 2, 3 or all picks the plan items (run.js --fixes=3).
+  // The old-data gate (OLD-1, OLD-2, and OLD-3 for B-20's sign-in on an old
+  // book) runs every time, expecting the moves of the batches the app holds.
   //
   // ?view=fixture runs in the OLD app instead: it builds the rich test book,
   // saves it the way the app saves, exports a complete backup, and reports the
@@ -249,8 +250,16 @@
       Object.assign(state, JSON.parse(JSON.stringify(SEED)), { userId: null, userEmail: '', outbox: [], outboxRejected: [], costConfirmed: [], alertKept: [] });
       // The rates too: B-15 sets its own, and a book without any must not inherit them.
       state.fx = SEED.fx ? JSON.parse(JSON.stringify(SEED.fx)) : undefined;
-      Object.assign(window.__sb, { failWrites: false, failWith: null, tables: {}, apply: false, without: {}, noTables: [], readDelay: 0, writeDelay: 0, onSelect: null, pg: false });
+      Object.assign(window.__sb, { failWrites: false, failWith: null, tables: {}, apply: false, without: {}, noTables: [], readDelay: 0, writeDelay: 0, onSelect: null, pg: false,
+                                   failSelect: {}, failIf: null, rls: false, users: {}, session: null, files: {} });
       window.__sb.calls.length = 0;
+      // Batch 3: whose book and PIN this device holds, and what it keeps for whom (B-20).
+      Object.assign(state, { bookUser: null, appLockUser: null, heldPrefs: {}, heldDevice: {}, appLockEnabled: false, appLockPinHash: '', prefsUser: null, prefsPending: {},
+                             samplesLoaded: false, geminiKey: '', savedSearches: [], telegramChatId: '', importPrefs: {}, nowAssist: true, notesSynced: false });
+      try { clearTimeout(_idleTimer); } catch (e) {}
+      try { if (typeof applyAssist === 'function') applyAssist(); } catch (e) {}
+      const ol = document.getElementById('login-overlay'); if (ol) ol.style.display = 'none';
+      try { showAuthPanel('login'); } catch (e) {}
       renderAll();
     }
     const asServerTxn = t => ({ id: String(t.id), user_id: UID, type: t.type, amount: t.amount, description: t.description, category: t.category,
@@ -272,7 +281,7 @@
     // The app under test holds every batch up to the newest one asked for, so
     // the old-data gate expects that batch's moves and every earlier one's
     // (--fixes=2 on the Batch 2 app still expects B-36's).
-    const ORDER = ['1', '1b', '2'];
+    const ORDER = ['1', '1b', '2', '3'];
     const holds = b => BATCH === 'all' || BATCH.split(',').some(x => ORDER.indexOf(x) >= ORDER.indexOf(b));
     const section = async (id, fn, batch = '1') => {
       if (!runs(batch)) return;
@@ -1347,6 +1356,494 @@
          'B-40: once its date comes, the rent counts: S$3,200.00 on Accounts, the ≈ total and the goal, and nothing scheduled', `${a1.slice(0, 160)}; total ${netWorthInHome().net}; goal ${state.goals[0].current}`);
     }, '2');
 
+    // ══ Batch 3 · --fixes=3 ═════════════════════════════════════════════════
+    // PLAN.md Batch 3: B-17 to B-24 and B-42 (1), with the PM's B-20 rulings of
+    // 2026-12-08 (several people on one device; settings kept only on this
+    // device are held for their owner when someone else signs in, and a
+    // deliberate Sign out names them). Each B- check fails on 3d3d5ae
+    // (run.js --fixes=3 --rev=3d3d5ae) and passes once Batch 3 is in;
+    // "(control)" and "(set-up)" checks pass on both.
+    // B-20 signs two test people in and out through the app's own sign-in form,
+    // against the fake server with row-level security on (__sb.rls), so each
+    // sees only their own rows, as on the live database. No live account.
+    const UA = '00000000-0000-4999-8000-0000000000a1', UB = '00000000-0000-4999-8000-0000000000b2';
+    const EA = 'qa-person-a@example.invalid', EB = 'qa-person-b@example.invalid', PWA = 'test-pass-A1', PWB = 'test-pass-B2', PIN_A = '2468';
+    const DROPPED = { message: 'Failed to fetch', code: '' };
+    // Anything of A's, by the words only A's book holds.
+    const A_RE = /A-only|A-unsent|Alpha Bank|gsk_A_only_key|111111|qaBankA|qa-A-cost/;
+    const confirmOpen = () => !!$('#confirm-modal') && $('#confirm-modal').classList.contains('open');
+    const confirmText = () => (confirmOpen() ? txt($('#confirm-title')) + ' ' + txt($('#confirm-msg')) : '');
+    const answer = async yes => { if (confirmOpen()) (yes ? $('#confirm-ok-btn') : $('#confirm-modal .confirm-actions .btn-ghost')).click(); await wait(20); };
+    const pinAsked = () => { const ol = $('#login-overlay'); return !!ol && ol.style.display !== 'none' && shown(ol) && !!$('#panel-pinlock') && $('#panel-pinlock').classList.contains('active'); };
+    // A call this function waits on may open a question first: wait until it
+    // asks or ends, answer, and return what it asked ('' for nothing).
+    async function asking(run, yes) {
+      let done = false; const p = Promise.resolve(run()).then(() => { done = true; });
+      for (let i = 0; i < 100 && !done && !confirmOpen(); i++) await wait(10);
+      const asked = confirmText();
+      await answer(yes); await p; await wait(20);
+      return asked;
+    }
+    async function signInAs(email, password) {
+      const ol = $('#login-overlay'); if (ol) ol.style.display = 'flex';
+      showAuthPanel('login');
+      $('#sn-li-username').value = email; $('#sn-li-password').value = password;
+      if ($('#sn-li-btn')) $('#sn-li-btn').disabled = false;
+      await doSNLogin(); await wait(30);
+    }
+    async function addViaForm(desc, amount, account) {
+      openTxnModal(); setType('expense', $('#tab-expense'));
+      setSelectVal('txn-account', account); syncCurrencyToAccount(); setSelectVal('txn-cat', 'Food & Drink');
+      $('#txn-amount').value = String(amount); $('#txn-desc').value = desc; $('#txn-date').value = T;
+      await saveTransaction(); await wait(10);
+    }
+    const sendNow = async () => { (state.outbox || []).forEach(o => { o.notBefore = 0; }); await flushOutbox(); if (typeof flushPrefs === 'function') await flushPrefs(); await wait(20); };
+    // Two people with an account each on one server; A's book holds a bill, a
+    // note, an AI key, a Telegram chat and a saved search.
+    function twoPeople() {
+      fresh(); Object.assign(state, { accounts: [], userId: null, userEmail: '' });
+      const at = '2026-01-01T00:00:00Z';
+      const acc = (n, uid, name) => ({ id: uuid(n, 20), user_id: uid, name, type: 'Savings', institution: name, currency: 'SGD', starting_balance: 1000, is_active: true, icon: '', created_at: at });
+      const tx = (n, uid, description, amount, account) => ({ id: uuid(n, 21), user_id: uid, type: 'expense', amount, description, category: 'Food & Drink', account,
+        date: T, notes: '', currency: 'SGD', is_recurring: false, created_at: at });
+      const pref = (uid, extra) => Object.assign({ user_id: uid, currency: 'SGD', language: 'en', theme: state.theme || 'auto', now_assist: true, updated_at: at }, extra);
+      Object.assign(window.__sb, { apply: true, rls: true, session: null,
+        users: { [EA]: { id: UA, password: PWA }, [EB]: { id: UB, password: PWB } },
+        tables: {
+          accounts: [acc(1, UA, 'Alpha Bank'), acc(2, UB, 'Beta Bank')],
+          transactions: [tx(1, UA, 'A-only rent', 1800, 'Alpha Bank'), tx(2, UB, 'B-only coffee', 6.5, 'Beta Bank')],
+          budgets: [], goals: [], backups: [],
+          bills: [{ id: uuid(1, 22), user_id: UA, name: 'A-only phone bill', amount: 40, currency: 'SGD', category: 'Bills', account: null, due_day: 15,
+                    amount_varies: false, is_active: true, notes: '', created_at: at }],
+          notes: [{ id: uuid(1, 23), user_id: UA, body: 'A-only note', amount: null, currency: null, due_date: null, kind: null, account: null, pinned: false,
+                    done_at: null, txn_id: null, created_at: at }],
+          preferences: [pref(UA, { ai_api_key: 'gsk_A_only_key', telegram_chat_id: '111111', display_name: 'A-only Name', saved_searches: [{ id: 'ssA', name: 'A-only search', f: { q: 'rent' } }] }), pref(UB, {})]
+        } });
+    }
+    // Where A's words are in the page's text, shown or not (not the code, not the last toast).
+    // onScreen: only what is shown now.
+    const aTextIn = (root, onScreen) => $$('*', root).filter(e => !['SCRIPT', 'STYLE', 'TEMPLATE'].includes(e.tagName) && !e.closest('#toast') && !e.closest('#txn-modal')
+        && A_RE.test([...e.childNodes].filter(n => n.nodeType === 3).map(n => n.nodeValue).join('')) && (!onScreen || shown(e)))
+      .slice(0, 6).map(e => `${e.id ? '#' + e.id : (e.closest('[id]') ? '#' + e.closest('[id]').id + ' ' : '') + e.tagName.toLowerCase()} "${txt(e).slice(0, 40)}"`);
+    // What of A's this device still shows or holds for whoever is signed in.
+    const seenOfA = () => {
+      const held = { transactions: state.transactions, bills: state.bills, notes: state.notes, accounts: state.accounts, goals: state.goals, budgets: state.budgets,
+        savedSearches: state.savedSearches, telegramChatId: state.telegramChatId, geminiKey: state.geminiKey, importPrefs: state.importPrefs,
+        costConfirmed: state.costConfirmed, fx: state.fx && state.fx.manualBy };
+      const out = Object.keys(held).filter(k => A_RE.test(JSON.stringify(held[k] === undefined ? null : held[k])));
+      if (A_RE.test(txt($('.main')))) out.push('on screen');
+      // The boxes B can open: every Settings box as it stands, and the Add
+      // Transaction form once opened (a closed form is refilled when it opens).
+      const boxes = root => $$('input, textarea, select', root).filter(i => A_RE.test(i.value) || (i.tagName === 'SELECT' && [...i.options].some(o => A_RE.test(o.value + ' ' + o.textContent))))
+        .map(i => `${i.id || i.name || i.tagName} ("${String(i.value).slice(0, 30)}")`);
+      boxes($('#view-settings')).forEach(b => out.push('Settings box ' + b));
+      // Anywhere else on the page: every box (the search, filters, profile,
+      // sign-in), and any text, shown or not, except the last toast.
+      // (The Notes form's unsaved draft has its own check: the Code Checker's nit.)
+      $$('input, textarea').filter(i => A_RE.test(i.value) && !i.closest('#view-settings') && !i.closest('#txn-modal') && i.id !== 'plan-text')
+        .forEach(i => out.push(`box #${i.id || i.name || i.tagName} ("${String(i.value).slice(0, 30)}")`));
+      aTextIn(document.body).forEach(w => out.push('text in ' + w));
+      openTxnModal(); boxes($('#txn-modal')).forEach(b => out.push('Add Transaction box ' + b));
+      document.querySelectorAll('.modal-backdrop.open').forEach(m => m.classList.remove('open'));
+      return out;
+    };
+    const ownRate = () => ((state.fx || {}).manualBy || {}).SGD || {};
+
+    // ── B-17 · The AI assistant switch works; Budget Alerts is gone ──────────
+    await section('B-17', async () => {
+      const th0 = state.theme;
+      // The six ways in (PLAN B-17), found by what they open, not by the app's own classes.
+      const ENTRY = '#ai-panel, [onclick="openAI()"], [onclick="getBudgetAI()"], [onclick="getGoalsAI()"], [onclick="getAnalyticsAI()"], [onclick="getAccountsAI()"]';
+      const AI_PAGES = ['dashboard', 'budgets', 'goals', 'analytics', 'accounts'];
+      const shownEntries = async () => { const out = []; for (const v of AI_PAGES) { showView(v); await wait(5); $$(ENTRY).filter(shown).forEach(e => out.push(v + ': ' + (txt(e).slice(0, 24) || e.id))); } return out; };
+      try {
+        serverIds(); state.userId = UID; renderAll();
+        const on = await shownEntries();
+        ok(AI_PAGES.every(v => on.some(x => x.indexOf(v + ':') === 0)), '(control) with the AI assistant on, it shows on Dashboard, Budgets, Goals, Analytics and Accounts', on.join('; '));
+        showView('settings'); await wait(5);
+        $('#toggle-now-assist').click(); await wait(30);
+        if (typeof flushPrefs === 'function') await flushPrefs();
+        ok(state.nowAssist === false && /AI assistant off/.test(txt($('#toast'))), 'B-17: the switch turns the AI assistant off ("AI assistant off…")', `${state.nowAssist} "${txt($('#toast'))}"`);
+        const synced = window.__sb.calls.some(c => c.table === 'preferences' && c.op !== 'select' && /"now_assist":false/.test(JSON.stringify(c.row || c.patch || {})));
+        ok(synced, '(as before) the AI switch is sent to the account (now_assist false)', window.__sb.calls.filter(c => c.table === 'preferences').map(c => c.op + ' ' + JSON.stringify(c.row || c.patch || {}).slice(0, 80)).join(' | '));
+        const left = [];
+        for (const th of ['auto', 'light', 'dark', 'nebula', 'aurora', 'pro', 'pro-light', 'command']) {
+          state.theme = th; applyTheme(); renderAll();
+          (await shownEntries()).forEach(x => left.push(th + ' ' + x));
+        }
+        ok(left.length === 0, 'B-17: with it off, none of the six AI entry points shows on any page, in all eight looks', left.slice(0, 8).join('; '));
+        // Turned off on another device: this one follows at its next load.
+        state.nowAssist = true; if (typeof applyAssist === 'function') applyAssist(); state.theme = th0; applyTheme();
+        await loadFromServer({ transactions: state.transactions.map(asServerTxn), accounts: state.accounts.map(asServerAcc), budgets: [], goals: [], bills: [], notes: [], backups: [],
+          preferences: [{ user_id: UID, currency: 'SGD', language: 'en', theme: th0 || 'auto', now_assist: false, updated_at: '2026-01-01T00:00:00Z' }] });
+        const after = await shownEntries();
+        ok(state.nowAssist === false && after.length === 0, 'B-17: turned off on another device, the AI entry points are hidden here after the next load', after.join('; '));
+        // Budget Alerts did nothing; its row is gone, in English and Chinese.
+        // The row itself: its switch, or a setting named Budget Alerts (the Data check row's sub mentions budget alerts, and stays).
+        const alertsRow = () => !!$('#toggle-budget-alerts') || !!$('[onclick*="budgetAlerts"]') || $$('#view-settings .setting-label').some(l => /^(Budget Alerts|预算提醒)$/.test(txt(l)));
+        showView('settings'); await wait(5);
+        const en = alertsRow();
+        state.language = 'zh'; applyLanguage(); renderAll(); showView('settings'); await wait(5);
+        const zh = alertsRow();
+        state.language = 'en'; applyLanguage();
+        ok(!en && !zh, 'B-17: the Budget Alerts row is gone (English and Chinese)', `EN ${en}, ZH ${zh}`);
+      } finally { state.theme = th0; applyTheme(); }
+    }, '3');
+
+    // ── B-18 · No "Current Spent — optional override" on the budget form ─────
+    await section('B-18', async () => {
+      fresh();
+      state.budgets = [{ id: 'qa-b18', category: 'Food & Drink', amount: 400, spent: 123, alertAmount: 0, currency: 'SGD' }];
+      renderAll(); showView('budgets');
+      openBudgetModal('qa-b18'); await wait(5);
+      const form = txt($('#budget-modal'));
+      ok(!$('#budget-spent') && !/Current Spent/i.test(form), 'B-18: the budget form has no "Current Spent — optional override" field', form.slice(0, 200));
+      $('#budget-amount').value = '450'; await saveBudget(); await wait(5);
+      const b = state.budgets.find(x => x.id === 'qa-b18');
+      ok(b && b.amount === 450 && +b.spent === 123, 'B-18: an edit leaves the stored spent as it was (S$123), not 0', JSON.stringify(b));
+      const file = await captureDownload(() => exportFullBackup());
+      let f = {}; try { f = JSON.parse(file.text); } catch (e) {}
+      const row = (f.budgets || []).find(x => String(x.id) === 'qa-b18' || x.category === 'Food & Drink');
+      ok(row && 'spent' in row, '(control) a backup still holds the spent column, so old backups restore', JSON.stringify(row || null).slice(0, 200));
+    }, '3');
+
+    // ── B-19 · Sample data and Clear All Data are safe ───────────────────────
+    const emptyBook = () => Object.assign(state, { transactions: [], budgets: [], bills: [], goals: [], accounts: [], notes: [], samplesLoaded: false });
+    const SAMPLE_RE = /NTUC FairPrice|Starbucks Punggol|Zalora Shopping|Japan Trip/;
+    await section('B-19 samples', async () => {
+      const row = () => $$('#view-settings .setting-row').find(r => r.querySelector('[onclick*="loadSampleData"]'));
+      const rowShown = async () => { renderAll(); showView('settings'); setSettingsGroup('data'); await wait(5); return shown(row()); };
+      ok(!(await rowShown()), 'B-19: Load Samples is hidden when the book isn\'t empty');
+      emptyBook(); state.userId = UID;
+      ok(!(await rowShown()), 'B-19: ...and when signed in, even with an empty book');
+      state.userId = null;
+      ok(await rowShown(), '(control) signed out with an empty book, Load Samples shows');
+      const asked = await asking(() => loadSampleData(), false);
+      ok(/Load sample data\?/.test(asked), 'B-19: Load Samples asks first ("Load sample data?")', asked || 'no question');
+      ok(!['transactions', 'budgets', 'bills', 'goals', 'accounts', 'notes'].some(k => (state[k] || []).length), 'B-19: ...and Cancel changes nothing', `${state.transactions.length} rows`);
+      await asking(() => loadSampleData(), true);
+      ok(state.transactions.length > 0, '(set-up) with OK, the samples load', state.transactions.length);
+      const all = JSON.stringify([state.transactions, state.goals, state.budgets]);
+      ok(!/ServiceNow/.test(all) && state.transactions.some(t => t.notes === 'Client project'), 'B-19: the samples have no "ServiceNow" note ("Client project" instead)', (state.transactions.find(t => t.description === 'Freelance Project') || {}).notes);
+      const noCur = state.budgets.filter(b => !b.currency);
+      ok(state.budgets.length && !noCur.length, 'B-19: every sample budget has a currency', noCur.map(b => b.category).join(', '));
+      const missing = [...new Set(state.transactions.map(t => t.account).filter(a => !state.accounts.some(x => x.name === a)))];
+      ok(!missing.length, 'B-19: every sample row is on an account that exists', missing.join(', '));
+      const monthEnd = localDateStr(new Date(+M0.slice(0, 4), +M0.slice(5, 7), 0));
+      const dated = state.goals.filter(g => g.date).map(g => `${g.name} ${g.date}`), stale = state.goals.filter(g => !g.date || g.date <= monthEnd);
+      ok(state.goals.length && !stale.length, `B-19: every sample goal date counts from today (after ${monthEnd})`, dated.join('; '));
+      // Samples tried before signing in leave before the real book loads.
+      Object.assign(window.__sb, { apply: true, users: { [EA]: { id: UID, password: PWA } }, readDelay: 20,
+        tables: { transactions: [Object.assign(asServerTxn({ id: uuid(1, 24), type: 'income', amount: 4000, description: 'QA real salary', category: 'Salary', account: 'DBS Checking', date: T, currency: 'SGD' }))],
+                  accounts: [asServerAcc({ id: uuid(1, 25), name: 'DBS Checking', type: 'Savings', balance: 100, currency: 'SGD' })], budgets: [], goals: [], bills: [], notes: [], backups: [], preferences: [] } });
+      let mid = null;
+      window.__sb.onSelect = () => { if (!mid) mid = { rows: SAMPLE_RE.test(JSON.stringify([state.transactions, state.goals])), screen: SAMPLE_RE.test(txt($('.main'))) }; };
+      await signInAs(EA, PWA);
+      window.__sb.onSelect = null;
+      ok(mid && !mid.rows && !mid.screen, 'B-19: samples tried before signing in are gone before the real book loads', JSON.stringify(mid));
+      ok(state.transactions.length === 1 && state.transactions[0].description === 'QA real salary', '(control) ...and the real book is what loads', state.transactions.map(t => t.description).join(', '));
+    }, '3');
+
+    await section('B-19 fresh device', async () => {
+      // A device with nothing saved, opened with a session: an empty book while
+      // it loads, never the samples.
+      emptyBook(); state.userId = null;
+      try { _hadSavedStateAtBoot = false; } catch (e) {}
+      Object.assign(window.__sb, { apply: true, readDelay: 20, session: { access_token: 'test-token', user: { id: UID, email: EA } },
+        tables: { transactions: [], accounts: [asServerAcc({ id: uuid(1, 26), name: 'DBS Checking', type: 'Savings', balance: 100, currency: 'SGD' })], budgets: [], goals: [], bills: [], notes: [], backups: [], preferences: [] } });
+      let mid = null;
+      window.__sb.onSelect = () => { if (!mid) mid = { rows: SAMPLE_RE.test(JSON.stringify([state.transactions, state.goals])), screen: SAMPLE_RE.test(txt($('.main'))) }; };
+      await startApp(); await wait(30);
+      window.__sb.onSelect = null;
+      ok(mid && !mid.rows && !mid.screen && !SAMPLE_RE.test(JSON.stringify(state.transactions)), 'B-19: a fresh signed-in device shows an empty book while it loads, not the samples', JSON.stringify(mid));
+    }, '3');
+
+    await section('B-19 clear', async () => {
+      const tr = (typeof TRANSLATIONS !== 'undefined' && TRANSLATIONS) || {};
+      const gone = ['btn_snjson', 'toast_sn_exported'].filter(k => Object.keys(tr).some(l => tr[l] && tr[l][k] !== undefined));
+      ok(!gone.length, 'B-19: the unused btn_snjson and toast_sn_exported strings are gone', gone.join(', '));
+      state.notes = [{ id: 'qa-n19', text: 'QA note to clear', kind: '', amount: null, currency: 'SGD', dueDate: '', created: T + 'T09:00:00.000Z', doneAt: '', txnId: '', pinned: false, account: '' }];
+      renderAll();
+      const asked = await asking(() => clearData(), true);
+      ok(/Clears this device only\. Your data on the server comes back at the next sync\./.test(asked), 'B-19: Clear All Data\'s question says "Clears this device only. Your data on the server comes back at the next sync."', asked);
+      ok(!(state.notes || []).length && !state.transactions.length, 'B-19: Clear All Data also clears My notes', `${(state.notes || []).length} notes, ${state.transactions.length} rows`);
+    }, '3');
+
+    // ── B-20 · Signing out, and several people on one device ─────────────────
+    await section('B-20 sign out', async () => {
+      twoPeople();
+      await signInAs(EA, PWA);
+      ok(state.userId === UA && state.transactions.some(t => t.description === 'A-only rent') && state.bills.length === 1 && state.geminiKey === 'gsk_A_only_key',
+         '(control) A signs in through the form and A\'s book, bills and AI key load', `${state.userId} [${state.transactions.map(t => t.description)}] bills ${state.bills.length} key ${state.geminiKey}`);
+      $('#applock-pin').value = PIN_A; $('#applock-pin-confirm').value = PIN_A; await saveAppLockPin();
+      state.importPrefs = { qaBankA: { date: 0, amount: 2 } }; saveState();
+      window.__sb.failWrites = true;
+      for (const [d, a] of [['A-unsent lunch', 12], ['A-unsent taxi', 20], ['A-unsent books', 35]]) await addViaForm(d, a, 'Alpha Bank');
+      const mine = () => (state.outbox || []).filter(o => o.userId === UA).length;
+      ok(mine() === 3, '(set-up) three of A\'s changes are waiting to be sent', mine());
+      const asked = await asking(() => snLogout(), false);
+      ok(/\b3 changes haven.t reached the server/.test(asked), 'B-20: signing out with 3 changes waiting asks first ("3 changes haven\'t reached the server…")', asked || 'no question');
+      ok(state.userId === UA && mine() === 3 && state.transactions.some(t => t.description === 'A-unsent lunch') && !!window.__sb.session && !window.__sb.calls.some(c => c.op === 'signOut'),
+         'B-20: ...and Cancel keeps A signed in, with the book and the 3 changes', `${state.userId}, ${mine()} waiting, session ${!!window.__sb.session}`);
+      // A change in Sync problems counts too (Code Checker should-fix 2).
+      const queued = state.outbox; state.outbox = []; state.outboxRejected = [Object.assign({}, queued[0], { error: { code: '23514', message: 'test refusal' } })];
+      const asked1 = await asking(() => snLogout(), false);
+      ok(/\b1 change hasn.t reached the server/.test(asked1), 'B-20: one change in Sync problems and nothing queued: signing out still asks ("1 change hasn\'t reached the server…")', asked1 || 'no question');
+      // Settings this device alone holds are named, even with nothing waiting (PM, 2026-12-08).
+      state.outboxRejected = []; state.costConfirmed = ['qa-A-cost']; state.fx = Object.assign({}, state.fx, { manualBy: { SGD: { MYR: 3.2 } }, manual: { MYR: 3.2 } }); saveState();
+      const asked2 = await asking(() => snLogout(), false);
+      ok(/exchange rate/i.test(asked2) && /Data check/i.test(asked2), 'B-20: with nothing waiting, signing out still asks when this device holds A\'s own exchange rates and Data check answers, and names them', asked2 || 'no question');
+      state.outbox = queued; saveState();
+      // What A leaves typed on the page: a Transactions search, and a note not yet saved.
+      showView('transactions'); $('#search-input').value = 'A-only rent'; renderTransactions();
+      showView('notes'); if (typeof setNotesTab === 'function') setNotesTab('plan'); $('#plan-text').value = 'A-only draft note';
+      await asking(() => snLogout(), true);
+      window.__sb.failWrites = false;   // the line is back for B
+      ok(!$('#sn-li-username').value, 'B-20: after Sign out, the sign-in box doesn\'t offer A\'s email', $('#sn-li-username').value);
+      const ls = localStorage.getItem(LS_KEY) || '', b = lsBook();
+      const leftLS = ['A-only', 'A-unsent', 'Alpha Bank', 'gsk_A_only_key', '111111', 'qaBankA', 'qa-A-cost'].filter(s => ls.includes(s));
+      ok(!state.userId && !leftLS.length, 'B-20: after Sign out, the device holds none of A\'s rows, bills, notes, AI key, saved searches, Telegram chat or import settings', leftLS.join(', '));
+      ok(!(b.bills || []).length && !b.geminiKey && !(b.savedSearches || []).length && !b.telegramChatId && !Object.keys(b.importPrefs || {}).length && !(b.outbox || []).length,
+         'B-20: ...each one checked: bills, Groq key, saved searches, chat id, import settings and A\'s unsent changes', JSON.stringify({ bills: (b.bills || []).length, key: b.geminiKey, ss: (b.savedSearches || []).length, chat: b.telegramChatId, imp: b.importPrefs, out: (b.outbox || []).length }));
+      // B signs in on the same device.
+      await signInAs(EB, PWB);
+      ok(state.userId === UB && state.transactions.some(t => t.description === 'B-only coffee'), '(control) B signs in and B\'s book loads', `${state.userId} [${state.transactions.map(t => t.description)}]`);
+      ok(!pinAsked(), 'B-20: B is not asked for A\'s PIN');
+      const seen = seenOfA();
+      ok(!seen.length, 'B-20: B sees none of A\'s rows, bills, notes, saved searches, Telegram chat, AI key, import settings, name or search', seen.join(', '));
+      ok(!A_RE.test($('#plan-text').value), 'B-20 (Code Checker nit): a note A typed but didn\'t save isn\'t left in the Notes form for B', $('#plan-text').value);
+      const toB = window.__sb.calls.filter(c => c.as === UB && c.op !== 'select' && A_RE.test(JSON.stringify([c.row, c.patch])));
+      const bRows = (window.__sb.tables.transactions || []).filter(r => r.user_id === UB && A_RE.test(r.description));
+      ok(!toB.length && !bRows.length, '(as before) none of A\'s changes reach B\'s account', toB.map(c => c.table + ' ' + c.op).concat(bRows.map(r => r.description)).join(', '));
+      // What B may do next: open Settings and tap Save beside the AI key box.
+      showView('settings'); await wait(5); saveAIKey(); await sendNow();
+      const bKey = (window.__sb.tables.preferences.find(p => p.user_id === UB) || {}).ai_api_key;
+      ok(state.geminiKey !== 'gsk_A_only_key' && bKey !== 'gsk_A_only_key', 'B-20: ...and B tapping Save beside the AI key box doesn\'t make A\'s Groq key B\'s, here or on B\'s account',
+         `B's key here: ${state.geminiKey || '(none)'}; on B's account: ${bKey || '(none)'}; sent as B: ${window.__sb.calls.filter(c => c.table === 'preferences' && c.op !== 'select' && c.as === UB).map(c => c.op + ' ' + Object.keys(c.row || c.patch || {}).join('/')).join(', ') || 'nothing'}`);
+    }, '3');
+
+    await section('B-20 session ends', async () => {
+      twoPeople();
+      await signInAs(EA, PWA);
+      $('#applock-pin').value = PIN_A; $('#applock-pin-confirm').value = PIN_A; await saveAppLockPin();
+      // Settings only this device keeps, and A's changes while the line is down.
+      state.importPrefs = { qaBankA: { date: 0, amount: 2 } }; state.costConfirmed = ['qa-A-cost'];
+      state.fx = Object.assign({}, state.fx, { manualBy: { SGD: { MYR: 3.2 } }, manual: { MYR: 3.2 } }); saveState();
+      window.__sb.failWrites = true;
+      await addViaForm('A-unsent lunch', 12, 'Alpha Bank'); await addViaForm('A-unsent taxi', 20, 'Alpha Bank');
+      toggleSetting('nowAssist', $('#toggle-now-assist')); await wait(30);
+      ok((state.outbox || []).filter(o => o.userId === UA).length === 2 && state.nowAssist === false, '(set-up) A has 2 changes and the AI switch (off) not yet sent', `${(state.outbox || []).length} waiting`);
+      // A's session ends without Sign out (it ran out, or the tab was closed),
+      // and the app is opened again on this device.
+      Object.assign(window.__sb, { session: null, failWrites: false });
+      saveState(); loadState(); state.userId = null;
+      await startApp(); await wait(30);
+      let mid = null;
+      Object.assign(window.__sb, { readDelay: 20, onSelect: () => { if (!mid) mid = { held: A_RE.test(JSON.stringify([state.transactions, state.bills, state.notes, state.accounts])), screen: aTextIn(document.body, true) }; } });
+      await signInAs(EB, PWB);
+      Object.assign(window.__sb, { readDelay: 0, onSelect: null });
+      ok(mid && !mid.held && !mid.screen.length,'B-20: A\'s session ended without Sign out; when B signs in, A\'s book leaves the screen before B\'s loads', JSON.stringify(mid));
+      ok(state.userId === UB && state.transactions.some(t => t.description === 'B-only coffee'), '(control) B\'s book loads', `${state.userId} [${state.transactions.map(t => t.description)}]`);
+      ok(!pinAsked(), 'B-20: ...B is not asked for A\'s PIN');
+      const seen = seenOfA();
+      ok(!seen.length, 'B-20: ...B sees none of A\'s rows, bills, notes, saved searches, Telegram chat, AI key, import settings, Data check answers or own rates', seen.join(', '));
+      ok(state.nowAssist !== false, '(as before) A\'s AI switch isn\'t applied to B', state.nowAssist);
+      await sendNow();
+      const toB = window.__sb.calls.filter(c => c.as === UB && c.op !== 'select' && (A_RE.test(JSON.stringify([c.row, c.patch])) || /"now_assist":false/.test(JSON.stringify([c.row, c.patch]))));
+      ok(!toB.length && (window.__sb.tables.preferences.find(p => p.user_id === UB) || {}).now_assist !== false, '(as before) none of A\'s changes or settings reach B\'s account', toB.map(c => c.table + ' ' + c.op).join(', '));
+      ok((state.outbox || []).filter(o => o.userId === UA).length === 2, '(as before) A\'s 2 unsent changes stay held on this device for A', (state.outbox || []).map(o => o.userId === UA ? 'A' : o.userId === UB ? 'B' : '?').join(''));
+      // B signs out; A comes back.
+      await asking(() => snLogout(), true);
+      await signInAs(EA, PWA);
+      ok(pinAsked(), '(control) A, whose PIN it is, is asked for it');
+      if (pinAsked()) { $('#pin-lock-input').value = PIN_A; await submitPinUnlock(); await wait(30); }
+      await sendNow();
+      const aRows = (window.__sb.tables.transactions || []).filter(r => r.user_id === UA).map(r => r.description);
+      ok(aRows.includes('A-unsent lunch') && aRows.includes('A-unsent taxi'), '(as before) when A signs in again, A\'s held changes reach A\'s account', aRows.join(', '));
+      ok((window.__sb.tables.preferences.find(p => p.user_id === UA) || {}).now_assist === false && state.nowAssist === false, 'B-20: ...and A\'s AI switch (off) reaches A\'s account', JSON.stringify(window.__sb.tables.preferences.find(p => p.user_id === UA) || {}).slice(0, 160));
+      ok(state.importPrefs && state.importPrefs.qaBankA && (state.costConfirmed || []).includes('qa-A-cost') && ownRate().MYR === 3.2,
+         '(as before, 3d3d5ae never cleared them) A gets back the settings only this device kept (import settings, Data check answers, own MYR rate)', JSON.stringify({ imp: state.importPrefs, cost: state.costConfirmed, rate: ownRate() }));
+    }, '3');
+
+    // ── B-21 · A failed save on this device is never silent ──────────────────
+    await section('B-21', async () => {
+      const real = Storage.prototype.setItem;
+      const WARN = /(couldn.t|could not|not) (be )?saved on this device/i;
+      const warnings = () => $$('body *').filter(e => WARN.test(e.textContent) && shown(e) && !e.closest('#toast') && !e.closest('#sync-badge') && ![...e.children].some(c => WARN.test(c.textContent)));
+      const badge = () => { const el = $('#sync-badge'); return shown(el) ? txt(el) + ' ' + (el.getAttribute('aria-label') || '') : ''; };
+      try {
+        Storage.prototype.setItem = function (k, v) { if (k === LS_KEY) throw new DOMException('The quota has been exceeded.', 'QuotaExceededError'); return real.call(this, k, v); };
+        state.userId = null;
+        addTxn({ date: T, type: 'expense', category: 'Food & Drink', amount: 9, currency: 'SGD', account: 'DBS Checking', description: 'QA lunch' });
+        saveState(); saveState(); renderAll(); await wait(20);
+        const w = warnings();
+        ok(w.length === 1, 'B-21: a failed save on this device shows one lasting warning (not a toast that goes away)', `${w.length} shown: ${w.map(e => txt(e).slice(0, 80)).join(' | ')}`);
+        ok(/Not saved on this device/.test(badge()), 'B-21: the sync badge says "Not saved on this device", signed out', badge() || 'badge hidden');
+        state.userId = UID; renderSyncBadge(); await wait(5);
+        ok(/Not saved on this device/.test(badge()), 'B-21: ...and signed in', badge() || 'badge hidden');
+      } finally { Storage.prototype.setItem = real; }
+      saveState(); renderAll(); await wait(10);
+      ok(!warnings().length && !/Not saved on this device/.test(badge()), '(control) once a save works again, the warning and the badge clear', `${warnings().length} warnings, badge "${badge()}"`);
+    }, '3');
+
+    // ── B-22 · One failed notes request leaves notes sync as it was ──────────
+    await section('B-22', async () => {
+      fresh(); state.userId = UID; state.notesSynced = true;
+      state.notes = [1, 2].map(n => ({ id: uuid(n, 13), text: 'QA note ' + n, kind: '', amount: null, currency: 'SGD', dueDate: '', created: T + 'T09:00:00.000Z', doneAt: '', txnId: '', pinned: false, account: '' }));
+      Object.assign(window.__sb, { apply: true, tables: { transactions: [], accounts: state.accounts.map(asServerAcc), budgets: [], goals: [], bills: [], backups: [], preferences: [],
+        notes: state.notes.map(n => ({ id: n.id, user_id: UID, body: n.text, amount: null, currency: 'SGD', due_date: null, kind: null, account: null, pinned: false, done_at: null, txn_id: null, created_at: n.created })) } });
+      window.__sb.failSelect = { notes: { code: '', message: 'Internal Server Error', status: 500 } };
+      await snLoadAll({ quiet: true }); await wait(10);
+      ok(state.notesSynced === true && (state.notes || []).length === 2, 'B-22: a 500 on the notes request leaves notes sync on and both notes as they were', `notesSynced ${state.notesSynced}, ${(state.notes || []).length} notes`);
+      window.__sb.failSelect = { notes: { code: 'PGRST205', message: "Could not find the table 'public.notes' in the schema cache" } };
+      await snLoadAll({ quiet: true }); await wait(10);
+      ok(state.notesSynced === false && (state.notes || []).length === 2, '(control) a missing notes table (PGRST205) turns notes sync off and keeps the notes on this device', `notesSynced ${state.notesSynced}, ${(state.notes || []).length} notes`);
+    }, '3');
+
+    // ── B-23 · Repeats and the transfer retag write through the outbox ───────
+    const weekly = id => ({ id, type: 'expense', amount: 50, description: 'QA weekly groceries', category: 'Groceries', account: 'DBS Checking', date: dayN(-7), currency: 'SGD',
+      notes: '', created: dayN(-7) + ' 09:00:00', isRecurring: true, recurringFrequency: 'weekly', nextRunDate: T });
+    const serverOf = rows => ({ transactions: rows.map(t => Object.assign(asServerTxn(t), t.isRecurring ? { is_recurring: true, recurring_frequency: t.recurringFrequency, next_run_date: t.nextRunDate } : {})),
+      accounts: state.accounts.map(asServerAcc), budgets: [], goals: [], bills: [], notes: [], backups: [], preferences: [] });
+    const reloadBook = async () => { Object.assign(state, { transactions: [], budgets: [], goals: [], bills: [], notes: [] }); await snLoadAll({ quiet: true }); await runRecurring(); await wait(20); };
+    await section('B-23 repeats', async () => {
+      fresh(); state.userId = UID;
+      const tplId = uuid(1, 11), tpl = weekly(tplId);
+      state.transactions = [tpl];
+      Object.assign(window.__sb, { apply: true, tables: serverOf([tpl]) });
+      // The occurrence goes in; the line drops before next_run_date is saved.
+      window.__sb.failIf = q => (q.op === 'update' && q.patch && 'next_run_date' in q.patch ? DROPPED : null);
+      await runRecurring(); await wait(30);
+      const occ = () => (window.__sb.tables.transactions || []).filter(r => r.recurring_source === tplId && r.date === T);
+      ok(occ().length === 1 && tpl.nextRunDate === dayN(7), '(set-up) the weekly repeat adds today\'s S$50 and moves on to next week', `${occ().length} on the server, next ${tpl.nextRunDate}`);
+      const q = (state.outbox || []).find(o => o.table === 'transactions' && o.rowId === tplId && o.payload && o.payload.next_run_date === dayN(7));
+      ok(!!q, `B-23: when saving next_run_date (${dayN(7)}) fails, it waits in the outbox to be sent again`, JSON.stringify((state.outbox || []).map(o => [o.table, o.kind, o.rowId === tplId ? 'template' : o.rowId, o.payload && o.payload.next_run_date])));
+      // You delete today's occurrence; then the line comes back.
+      const mine = state.transactions.find(t => t.recurringSource === tplId && t.date === T);
+      if (mine) {
+        deleteTransaction(mine.id); await wait(20); $('#confirm-ok-btn').click(); await wait(20);
+        if (typeof _pendingUndo !== 'undefined' && _pendingUndo) { clearTimeout(_pendingUndo.timer); _pendingUndo.commit(); _pendingUndo = null; }
+      }
+      window.__sb.failIf = null;
+      await sendNow();
+      const srvTpl = (window.__sb.tables.transactions || []).find(r => r.id === tplId) || {};
+      ok(srvTpl.next_run_date === dayN(7) && !occ().length, `B-23: back online, the server's next_run_date is ${dayN(7)} and the deleted occurrence is gone`, `next ${srvTpl.next_run_date}, ${occ().length} occurrence(s)`);
+      await reloadBook();
+      ok(!occ().length && !state.transactions.some(t => t.recurringSource === tplId && t.date === T), 'B-23: the repeat you deleted isn\'t added back at the next load',
+         `${occ().length} on the server, ${state.transactions.filter(t => t.recurringSource === tplId).length} here`);
+    }, '3');
+
+    await section('B-23 duplicate', async () => {
+      // Another device added today's occurrence first: the insert hits 23505.
+      fresh(); state.userId = UID;
+      const tplId = uuid(2, 11), tpl = weekly(tplId);
+      state.transactions = [tpl];
+      const tables = serverOf([tpl]), occId = await recurId(tplId, T);
+      tables.transactions.push(Object.assign(asServerTxn({ id: occId, type: 'expense', amount: 50, description: 'QA weekly groceries', category: 'Groceries', account: 'DBS Checking', date: T, currency: 'SGD' }), { recurring_source: tplId }));
+      Object.assign(window.__sb, { apply: true, tables });
+      await runRecurring(); await sendNow();
+      const occ = (window.__sb.tables.transactions || []).filter(r => r.recurring_source === tplId && r.date === T);
+      const srvTpl = (window.__sb.tables.transactions || []).find(r => r.id === tplId) || {};
+      ok(occ.length === 1 && tpl.nextRunDate === dayN(7) && srvTpl.next_run_date === dayN(7), '(control) an occurrence another device already added (23505) is skipped, and the repeat still moves on to next week',
+         `${occ.length} on the server, next ${tpl.nextRunDate} here, ${srvTpl.next_run_date} there`);
+    }, '3');
+
+    await section('B-23 retag', async () => {
+      fresh(); state.userId = UID;
+      addAcc('OCBC Savings', 'Savings', 'SGD', 0);
+      const g = 'tg_qa23';
+      const out = addTxn({ id: uuid(1, 16), date: T, type: 'expense', category: 'Food & Drink', amount: 300, currency: 'SGD', account: 'DBS Checking', description: 'To savings', transferGroup: g, transferPeer: 'OCBC Savings' });
+      const inn = addTxn({ id: uuid(2, 16), date: T, type: 'income', category: 'Food & Drink', amount: 300, currency: 'SGD', account: 'OCBC Savings', description: 'To savings', transferGroup: g, transferPeer: 'DBS Checking' });
+      Object.assign(window.__sb, { apply: true, tables: serverOf([out, inn]) });
+      window.__sb.failIf = q => (q.op === 'update' && q.patch && q.patch.category === 'Transfer' ? DROPPED : null);
+      migrateTransferCategories(); await wait(30);
+      const queued = (state.outbox || []).filter(o => o.table === 'transactions' && o.payload && o.payload.category === 'Transfer').map(o => o.rowId).sort();
+      ok(out.category === 'Transfer' && JSON.stringify(queued) === JSON.stringify([out.id, inn.id].sort()), 'B-23: when the transfer retag can\'t reach the server, both rows wait in the outbox to be sent again', JSON.stringify(queued));
+      window.__sb.failIf = null;
+      await sendNow();
+      const cats = (window.__sb.tables.transactions || []).filter(r => r.transfer_group === g).map(r => r.category);
+      ok(cats.length === 2 && cats.every(c => c === 'Transfer'), 'B-23: ...and back online, both reach the server as Transfer', cats.join(', '));
+    }, '3');
+
+    // ── B-24 · New accounts keep owed, settles and receipts; "1,200" is 1200 ──
+    const emptyServer = () => ({ transactions: [], accounts: state.accounts.map(asServerAcc), budgets: [], goals: [], bills: [], notes: [], backups: [], preferences: [] });
+    await section('B-24 new account', async () => {
+      fresh(); state.txnExtrasSynced = false;
+      await loadFromServer(emptyServer());
+      ok(state.txnExtrasSynced === true, 'B-24: on an account with no rows yet, the app finds the owed, settles and receipt columns', state.txnExtrasSynced);
+      openTxnModal(); setType('expense', $('#tab-expense'));
+      setSelectVal('txn-account', 'DBS Checking'); syncCurrencyToAccount(); setSelectVal('txn-cat', 'Food & Drink');
+      $('#txn-amount').value = '90'; $('#txn-desc').value = 'QA dinner for three'; $('#txn-date').value = T;
+      $('#txn-owed').checked = true; renderOwedField(); $('#txn-owed-by').hidden = false; $('#txn-owed-by').value = 'Alex';
+      await saveTransaction(); await sendNow();
+      const row = () => (window.__sb.tables.transactions || []).find(r => r.description === 'QA dinner for three');
+      ok(row() && row().owed_by === 'Alex', 'B-24: ..."Someone will pay me back" (Alex) reaches the server from the first row', JSON.stringify(row() ? { owed_by: row().owed_by } : null));
+      const local = state.transactions.find(t => t.description === 'QA dinner for three');
+      _receiptBlob = new Blob(['qa'], { type: 'image/jpeg' }); _receiptRemove = false;
+      if (local) await attachReceipt(local.id, Promise.resolve());
+      await sendNow();
+      const file = Object.keys(window.__sb.files || {}).find(k => k.indexOf('receipts/' + UID + '/') === 0);
+      ok(!!file && row() && !!row().receipt_path, 'B-24: ...and so does a receipt photo', `file ${file || 'none'}, receipt_path ${row() && row().receipt_path}`);
+      saveState();
+      ok(lsBook().txnExtrasSynced === true, 'B-24: ...and the device remembers it, so a reload offline still sends them', lsBook().txnExtrasSynced);
+      // Where update 008 hasn't run, the probe says so.
+      state.txnExtrasSynced = false;
+      window.__sb.failSelect = { transactions: q => (q.cols === 'owed_by' ? { code: '42703', message: 'column transactions.owed_by does not exist' } : null) };
+      await loadFromServer(emptyServer());
+      ok(state.txnExtrasSynced === false, '(control) where update 008 hasn\'t run (42703), they stay on this device', state.txnExtrasSynced);
+    }, '3');
+
+    await section('B-24 offline receipt', async () => {
+      fresh(); state.userId = UID; state.txnExtrasSynced = true;
+      const t = addTxn({ id: uuid(1, 15), date: T, type: 'expense', category: 'Health', amount: 45, currency: 'SGD', account: 'DBS Checking', description: 'QA pharmacy' });
+      Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false });
+      try {
+        $('#toast').textContent = '';
+        _receiptBlob = new Blob(['qa'], { type: 'image/jpeg' }); _receiptRemove = false;
+        await attachReceipt(t.id, Promise.resolve()); await wait(20);
+        const said = txt($('#toast'));
+        ok(/offline/i.test(said) && !Object.keys(window.__sb.files || {}).length, 'B-24: a receipt attached offline says why it can\'t be kept ("…you\'re offline…")', said || 'nothing said');
+      } finally { delete navigator.onLine; }
+    }, '3');
+
+    await section('B-24 amounts', async () => {
+      fresh(); renderAll(); showView('notes'); if (typeof setNotesTab === 'function') setNotesTab('plan'); await wait(5);
+      $('#plan-text').value = 'QA road tax'; $('#plan-amount').value = '1,200'; $('#plan-kind').value = 'expense';
+      if ($('#plan-currency')) setSelectVal('plan-currency', 'SGD');
+      savePlanNote(); await wait(5);
+      const n = (state.notes || []).find(x => x.text === 'QA road tax');
+      ok(n && n.amount === 1200, 'B-24: "1,200" in the Notes amount box is saved as 1200', JSON.stringify(n ? n.amount : 'not saved'));
+      addTxn({ date: T, type: 'expense', category: 'Shopping', amount: 1500, currency: 'SGD', account: 'DBS Checking', description: 'QA big TV' });
+      addTxn({ date: T, type: 'expense', category: 'Food & Drink', amount: 50, currency: 'SGD', account: 'DBS Checking', description: 'QA small lunch' });
+      // Filters an earlier section left set would hide both rows: start from none.
+      renderAll(); showView('transactions'); clearFilters(); await wait(5);
+      const list = () => txt($('#view-transactions'));
+      const showing = () => ['QA big TV', 'QA small lunch'].filter(d => list().includes(d)).join(' + ') || 'neither row';
+      try {
+        ok(/QA big TV/.test(list()) && /QA small lunch/.test(list()), '(set-up) with no filter, both rows show', showing());
+        $('#filter-min').value = '1,200'; renderTransactions(); await wait(5);
+        ok(/QA big TV/.test(list()) && !/QA small lunch/.test(list()), 'B-24: Min "1,200" keeps the S$1,500 row and hides the S$50 one', `min box "${$('#filter-min').value}": ${showing()}`);
+        $('#filter-min').value = ''; $('#filter-max').value = '1,200'; renderTransactions(); await wait(5);
+        ok(!/QA big TV/.test(list()) && /QA small lunch/.test(list()), 'B-24: Max "1,200" keeps the S$50 row and hides the S$1,500 one', `max box "${$('#filter-max').value}": ${showing()}`);
+      } finally { $('#filter-min').value = ''; $('#filter-max').value = ''; renderTransactions(); }
+    }, '3');
+
+    // ── B-42 (1) · Removing an asset purchase's funding sends null, not '' ───
+    await section('B-42', async () => {
+      fresh(); state.userId = UID;
+      addAcc('MooMoo', 'Investment', 'SGD', 0);
+      const g = 'ag_qa42';
+      const asset = addTxn({ id: uuid(1, 14), date: T, type: 'asset', category: 'Investment', amount: 400, currency: 'SGD', account: 'MooMoo', description: 'Buy ETF', transferGroup: g, transferPeer: 'DBS Checking' });
+      const leg = addTxn({ id: uuid(2, 14), date: T, type: 'expense', category: 'Investment', amount: 400, currency: 'SGD', account: 'DBS Checking', description: 'Buy ETF', transferGroup: g, transferPeer: 'MooMoo' });
+      renderAll();
+      await updateAssetFunding(asset.id, { amt: 400, desc: 'Buy ETF', cat: 'Investment', to: 'MooMoo', currency: 'SGD', date: T, notes: '', fundFrom: '' });
+      await wait(20); await sendNow();
+      const sent = [...(state.outbox || []).filter(o => o.rowId === asset.id).map(o => o.payload),
+        ...window.__sb.calls.filter(c => c.op === 'update' && c.filters.some(f => f[0] === 'eq' && String(f[1][1]) === asset.id)).map(c => c.patch)].filter(p => p && 'transfer_group' in p);
+      ok(sent.length > 0 && sent.every(p => p.transfer_group === null), 'B-42: removing the funding from an asset purchase sends transfer_group null, not \'\'', JSON.stringify(sent.map(p => p.transfer_group)));
+      ok(!state.transactions.some(t => t.id === leg.id) && !asset.transferGroup, '(control) the funding row is gone and the purchase stands alone', `${state.transactions.length} rows, group "${asset.transferGroup || ''}"`);
+    }, '3');
+
     // ── OLD-1 · A book saved by the old app opens unchanged ──────────────────
     const FX = window.__FIXTURE;
     // B-36 takes market moves and balance corrections out of income and
@@ -1474,6 +1971,35 @@
           Object.keys(old.preferences || {}).forEach(k => { if (!same(old.preferences[k], (f.preferences || {})[k])) lost.push(`preferences.${k}`); });
         } else lost.push('the app does not write format 3 (B-04)');
         ok(lost.length === 0, `OLD-2: a backup made now holds every value the format-${fmt} file (${FX.rev}) held`, lost.slice(0, 8).join(' | '));
+      }, 'old');
+
+      // B-20 on a book from before B-20: the device says whose book it is only
+      // through prefsUser. The owner signing in to their own book clears
+      // nothing, whether prefsUser is their id or was never set (Code Checker,
+      // Batch 3 nit). Their unsent setting is sent as them.
+      for (const pu of [UID, null]) await section(`OLD-3 ${FX.rev} prefsUser ${pu ? 'same' : 'unset'}`, async () => {
+        const book = JSON.parse(FX.book);
+        book.prefsUser = pu; book.prefsPending = pu ? { trend_months: 12 } : {};   // pending settings are kept by column
+        localStorage.setItem(LS_KEY, JSON.stringify(book));
+        ok(loadState(), `OLD-3: the app reads the ${FX.rev} book`);
+        state.userId = null;
+        const old = JSON.parse(FX.backup), fmt = old.pfmt_backup && old.pfmt_backup.format_version;
+        Object.assign(window.__sb, { apply: true, tables: fmt === 2 ? v2ToServer(old, UID) : v3ToServer(old, UID) });
+        let mid = null;
+        window.__sb.onSelect = () => { if (!mid) mid = { txns: state.transactions.length, bills: (state.bills || []).length, notes: (state.notes || []).length, searches: (state.savedSearches || []).length }; };
+        await _onSNAuthSuccess({ access_token: 'test-token', user: { id: UID, email: 'qa-test@example.invalid' } });
+        window.__sb.onSelect = null;
+        const was = { txns: (book.transactions || []).length, bills: (book.bills || []).length, notes: (book.notes || []).length, searches: (book.savedSearches || []).length };
+        ok(mid && JSON.stringify(mid) === JSON.stringify(was), `OLD-3: the owner signing in to their own ${FX.rev} book (prefsUser ${pu ? 'their id' : 'never set'}) clears nothing on the device`, `${JSON.stringify(mid)} vs ${JSON.stringify(was)}`);
+        ok(!Object.keys(state.heldPrefs || {}).length && !Object.keys(state.heldDevice || {}).length, `OLD-3: ...and holds nothing aside for anyone else`, JSON.stringify({ heldPrefs: state.heldPrefs, heldDevice: Object.keys(state.heldDevice || {}) }));
+        if (pu) {
+          if (typeof flushPrefs === 'function') await flushPrefs(); await wait(20);
+          const sent = window.__sb.calls.some(c => c.table === 'preferences' && c.op !== 'select' && /"trend_months":12/.test(JSON.stringify(c.row || c.patch || {})));
+          ok(sent && state.trendMonths === 12, `OLD-3: ...and the owner's unsent setting (trend months 12) is kept and sent`, `${state.trendMonths}, sent ${sent}`);
+        }
+        const want = expected(FX.figures, oldTxns(), 'SGD', FX.rev, oldBudgets()); restoreMoves(want, old.budgets, old.transactions, 'SGD');
+        const d = diff(want, canon(figures(FX.months)));
+        ok(d.length === 0, `OLD-3: ...and every balance, statement month, budget, bill and goal is the same as OLD-2 (${FX.rev})`, d.join(' | '));
       }, 'old');
     }
 

@@ -487,9 +487,8 @@
         return `${what} a note`;
       }],
       [3, 'change a setting', async () => {
-        const which = pick(['theme', 'alerts', 'assist', 'range', 'metric']);
+        const which = pick(['theme', 'assist', 'range', 'metric']);
         if (which === 'theme') setTheme(pick(['light', 'dark', 'command', 'auto', 'pro', 'pro-light', 'nebula', 'aurora']));
-        else if (which === 'alerts') toggleSetting('budgetAlerts', document.getElementById('toggle-budget-alerts'));
         else if (which === 'assist') toggleSetting('nowAssist', document.getElementById('toggle-now-assist'));
         else if (which === 'range') setTrendRange(pick([3, 6, 12]));
         else setTrendMetric(pick(['expense', 'income']));

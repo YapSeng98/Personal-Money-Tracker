@@ -1027,16 +1027,16 @@
         const prefWrite = window.__sb.calls.find(c => c.table === 'preferences' && c.op === 'upsert');
         ok(prefWrite && prefWrite.row.theme === 'command' && prefWrite.row.user_id === 'test-user' && !Object.keys(state.prefsPending).length, 'theme: choosing it saves it to the server', JSON.stringify(prefWrite && prefWrite.row));
         window.__sb.failWrites = true;
-        setTheme('light'); toggleSetting('budgetAlerts', $('#toggle-budget-alerts')); await wait(20);
+        setTheme('light'); toggleSetting('nowAssist', $('#toggle-now-assist')); await wait(20);
         const stored = JSON.parse(localStorage.getItem(LS_KEY) || '{}');
-        ok(state.prefsPending.theme === 'light' && state.prefsPending.budget_alerts === state.budgetAlerts && stored.prefsPending && stored.prefsPending.theme === 'light' && stored.prefsUser === 'test-user',
+        ok(state.prefsPending.theme === 'light' && state.prefsPending.now_assist === state.nowAssist && stored.prefsPending && stored.prefsPending.theme === 'light' && stored.prefsUser === 'test-user',
            'theme: offline, the choice waits to be sent, kept on the device', JSON.stringify(state.prefsPending));
-        const alerts = state.budgetAlerts;
+        const assist = state.nowAssist;
         const keepT2 = state.transactions.slice(), keepA2 = state.accounts.slice();
         window.__sb.tables = { transactions: [], budgets: [], goals: [], bills: [], backups: [], accounts: [],
-          preferences: [{ user_id: 'test-user', currency: 'SGD', language: 'en', theme: 'dark', budget_alerts: !alerts, now_assist: true, trend_months: 12, trend_metric: 'expense' }] };
+          preferences: [{ user_id: 'test-user', currency: 'SGD', language: 'en', theme: 'dark', budget_alerts: true, now_assist: !assist, trend_months: 12, trend_metric: 'expense' }] };
         await snLoadAll(); await wait(10);
-        ok(state.theme === 'light' && state.budgetAlerts === alerts && document.documentElement.getAttribute('data-theme') === 'light', 'theme: a load keeps the choice made offline, not the server\'s old copy', `${state.theme} / ${state.budgetAlerts}`);
+        ok(state.theme === 'light' && state.nowAssist === assist && document.documentElement.getAttribute('data-theme') === 'light', 'theme: a load keeps the choice made offline, not the server\'s old copy', `${state.theme} / ${state.nowAssist}`);
         window.__sb.failWrites = false; window.__sb.calls.length = 0;
         await flushPrefs();
         ok(window.__sb.calls.some(c => c.table === 'preferences' && c.row && c.row.theme === 'light') && !Object.keys(state.prefsPending).length, 'theme: back online, it is sent and nothing is left waiting');
@@ -1044,7 +1044,8 @@
         window.__sb.tables.preferences = []; window.__sb.calls.length = 0;
         await snLoadAll(); await wait(10);
         const seed = window.__sb.calls.find(c => c.table === 'preferences' && c.op === 'insert');
-        ok(seed && seed.row.theme === 'light' && seed.row.budget_alerts === alerts && seed.row.trend_months === state.trendMonths, 'theme: a new account\'s settings row starts with this device\'s choices', JSON.stringify(seed && seed.row));
+        ok(seed && seed.row.theme === 'light' && seed.row.now_assist === assist && seed.row.trend_months === state.trendMonths, 'theme: a new account\'s settings row starts with this device\'s choices', JSON.stringify(seed && seed.row));
+        if (!state.nowAssist) { state.nowAssist = true; applyAssist(); }
         // Another account signing in on this device never gets them.
         window.__sb.failWrites = true;
         setTheme('dark'); await wait(20);
@@ -1906,7 +1907,11 @@
         await flushOutbox(); await wait(10);
         ok(state.notesSynced && state.notes.some(n => n.text === 'Written before the update') && window.__sb.calls.some(c => c.table === 'notes' && [].concat(c.row || []).some(r => r.body === 'Written before the update')),
            'my notes: once the notes table exists, notes written before it are sent, once');
-        applyLoadedNotes({ data: null, error: { message: "Could not find the table 'public.notes'" } }, state.notes);
+        // B-22: only a missing table (PGRST205 or 42P01) turns notes sync off;
+        // a 500 is one bad request and leaves sync and the notes as they were.
+        applyLoadedNotes({ data: null, error: { code: '500', message: 'Internal server error' } }, state.notes);
+        ok(state.notesSynced && state.notes.length === localOnly.length, 'my notes: a server error leaves notes sync on and the notes as they were');
+        applyLoadedNotes({ data: null, error: { code: 'PGRST205', message: "Could not find the table 'public.notes' in the schema cache" } }, state.notes);
         ok(!state.notesSynced && state.notes.length === localOnly.length, 'my notes: a missing notes table keeps the notes on this device rather than failing the load');
         // The other tab is still there.
         setNotesTab('txn');

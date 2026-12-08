@@ -909,6 +909,7 @@ input[type="number"].form-input::-webkit-outer-spin-button,input[type="number"].
 @keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
 .ai-btn{position:relative;z-index:1;margin-top:14px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);color:rgba(255,255,255,.75);border-radius:10px;padding:8px 14px;font-size:12px;font-weight:600;cursor:pointer;transition:all .15s;}
 .ai-btn:hover{background:rgba(255,255,255,.14);color:white;transform:translateY(-1px);}
+html[data-ai="off"] :is(.ai-panel,.ai-entry){display:none!important;}
 
 /* ── ACCOUNTS ── */
 .account-row{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;padding:13px 0;border-bottom:1px solid var(--border);}
@@ -1456,6 +1457,7 @@ button.txn-note:focus-visible{outline:2px solid var(--indigo);outline-offset:1px
 .settings-section{margin-bottom:28px;}
 .settings-section h3{font-family:var(--fd);font-size:16px;font-weight:700;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid var(--border);}
 .setting-row{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--surface);}
+.setting-row[hidden]{display:none!important;}
 .setting-label{font-size:13px;font-weight:500;}
 .setting-sub{font-size:11px;color:var(--muted);margin-top:2px;}
 .toggle{width:40px;height:22px;background:var(--border);border-radius:99px;position:relative;cursor:pointer;transition:background .2s;flex-shrink:0;}
@@ -1486,6 +1488,8 @@ html:not([data-skin="command"]) .empty-ico{display:flex;}
 .empty-cta{margin-top:16px;}
 .empty.empty-sm{padding:14px 8px;}
 .empty.empty-sm p{font-size:12.5px;line-height:1.55;}
+.store-warn{position:fixed;top:10px;left:50%;transform:translateX(-50%);width:min(560px,calc(100% - 24px));z-index:1000;background:var(--coral-s);color:var(--coral-t);border:1px solid var(--coral);border-radius:12px;padding:10px 14px;font-size:13px;font-weight:600;line-height:1.4;box-shadow:0 12px 30px -12px rgba(0,0,0,.35);}
+.store-warn[hidden]{display:none;}
 .toast{position:fixed;bottom:24px;right:24px;z-index:999;background:var(--grad-violet);color:white;padding:12px 20px;border-radius:14px;font-size:13px;font-weight:500;display:flex;align-items:center;gap:8px;box-shadow:0 16px 40px -12px rgba(0,0,0,.4);transform:translateY(80px);opacity:0;transition:all .3s cubic-bezier(.2,.8,.2,1);}
 .toast.show{transform:translateY(0);opacity:1;}
 .toast.success::before{content:'✅';}
@@ -1499,6 +1503,7 @@ html:not([data-skin="command"]) .empty-ico{display:flex;}
 .confirm-box{background:var(--card);border-radius:18px;padding:24px 28px;width:360px;max-width:95vw;box-shadow:0 32px 70px -20px rgba(0,0,0,.25);animation:fadeUp .2s ease;}
 .confirm-box h4{font-family:var(--fd);font-size:18px;font-weight:700;margin-bottom:8px;}
 .confirm-box p{font-size:13px;color:var(--muted);margin-bottom:20px;}
+#confirm-msg{white-space:pre-line;}
 .confirm-actions{display:flex;gap:10px;}
 .confirm-actions .btn{flex:1;justify-content:center;}
 
@@ -2400,7 +2405,7 @@ html[data-skin="ai"][data-theme="light"] .l-blob{opacity:.5;}
       <button class="btn btn-ghost btn-sm cmdk-trigger" id="cmdk-trigger" onclick="openCmdK()" title="Search or jump to" aria-label="Search or jump to"><svg class="line-ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="cmdk-trigger-text">Search or jump to…</span><kbd class="cmdk-trigger-kbd">⌘K</kbd></button>
       <button class="btn btn-ghost btn-sm" id="theme-toggle-btn" onclick="toggleTheme()" title="Switch theme" style="min-width:34px;">🌙</button>
       <button class="btn btn-ghost btn-sm topbar-csv" onclick="exportCSV()" title="Export transactions as CSV" aria-label="Export transactions as CSV"><span class="desktop-only">Export CSV</span><span class="mobile-only">⬇</span></button>
-      <button class="btn btn-ghost desktop-only" onclick="openAI()">AI Insights</button>
+      <button class="btn btn-ghost desktop-only ai-entry" onclick="openAI()">AI Insights</button>
       <button class="btn btn-jade" onclick="openTxnModal()" aria-label="Add transaction"><span class="desktop-only">+ Add Transaction</span><span class="mobile-only">+</span></button>
     </div>
   </div>
@@ -2520,8 +2525,8 @@ html[data-skin="ai"][data-theme="light"] .l-blob{opacity:.5;}
             <span aria-hidden="true">to</span>
             <input class="form-input" type="date" id="filter-to" aria-label="To date" onchange="renderTransactions()">
           </span>
-          <input class="form-input fx-amt" type="number" id="filter-min" min="0" step="0.01" placeholder="Min amount" aria-label="Minimum amount" oninput="renderTransactions()">
-          <input class="form-input fx-amt" type="number" id="filter-max" min="0" step="0.01" placeholder="Max amount" aria-label="Maximum amount" oninput="renderTransactions()">
+          <input class="form-input fx-amt" type="text" inputmode="decimal" autocomplete="off" id="filter-min" placeholder="Min amount" aria-label="Minimum amount" oninput="renderTransactions()">
+          <input class="form-input fx-amt" type="text" inputmode="decimal" autocomplete="off" id="filter-max" placeholder="Max amount" aria-label="Maximum amount" oninput="renderTransactions()">
           <button class="btn btn-ghost btn-sm" id="save-search-btn" onclick="startSaveSearch()" disabled>☆ Save this search</button>
           <span class="save-search-form" id="save-search-form" hidden>
             <input class="form-input" id="save-search-name" maxlength="40" placeholder="Name it, e.g. Grab this year" aria-label="Name for this search" onkeydown="if(event.key==='Enter')saveSearch()">
@@ -2554,7 +2559,7 @@ html[data-skin="ai"][data-theme="light"] .l-blob{opacity:.5;}
                 <option value="income">To receive</option>
                 <option value="transfer">To move between accounts</option>
               </select>
-              <input class="form-input" type="number" id="plan-amount" min="0" step="0.01" placeholder="Amount" aria-label="Amount (optional)">
+              <input class="form-input" type="text" inputmode="decimal" autocomplete="off" id="plan-amount" placeholder="Amount" aria-label="Amount (optional)">
               <select class="form-input" id="plan-currency" aria-label="Currency"></select>
               <input class="form-input" type="date" id="plan-date" aria-label="When (optional)">
               <button type="button" class="btn btn-jade" id="plan-save" onclick="savePlanNote()">Add note</button>
@@ -2882,8 +2887,7 @@ html[data-skin="ai"][data-theme="light"] .l-blob{opacity:.5;}
           <!-- Editable preferences -->
           <div class="setting-row"><div><div class="setting-label">Currency</div></div><select class="form-input" style="width:104px;padding:6px 30px 6px 12px;font-size:13px;" aria-label="Currency" id="currency-select" onchange="setHomeCurrency(this.value);saveState();renderAll();syncPreferencesToSN();"><option>SGD</option><option>USD</option><option>AUD</option><option>MYR</option><option>USDT</option></select></div>
           <div class="setting-row"><div><div class="setting-label">Language / 语言</div></div><select class="form-input" style="width:120px;padding:6px 30px 6px 12px;font-size:13px;" aria-label="Language" id="language-select" onchange="changeLanguage(this.value)"><option value="en">English</option><option value="zh">中文</option></select></div>
-          <div class="setting-row"><div><div class="setting-label">Budget Alerts</div><div class="setting-sub">Warn me when a budget is nearly used up</div></div><div class="toggle on" id="toggle-budget-alerts" onclick="toggleSetting('budgetAlerts',this)"></div></div>
-          <div class="setting-row"><div><div class="setting-label">AI assistant</div><div class="setting-sub">The AI coach cards and spend analysis</div></div><div class="toggle on" id="toggle-now-assist" onclick="toggleSetting('nowAssist',this)"></div></div>
+          <div class="setting-row"><div><div class="setting-label" data-lkey="set_ai_label">AI assistant</div><div class="setting-sub" data-lkey="set_ai_sub">Shows AI Insights and the AI buttons on Budgets, Goals, Analytics and Accounts. Off hides them all.</div></div><div class="toggle on" id="toggle-now-assist" onclick="toggleSetting('nowAssist',this)"></div></div>
           <!-- Read-only fields -->
           <div class="profile-field" style="margin-top:12px;"><span class="profile-field-lbl">Username</span><span class="profile-field-val" id="prof-detail-username">—</span></div>
           <div class="profile-field"><span class="profile-field-lbl">Member Since</span><span class="profile-field-val" id="prof-detail-since">—</span></div>
@@ -3068,9 +3072,9 @@ html[data-skin="ai"][data-theme="light"] .l-blob{opacity:.5;}
         <div class="settings-section">
           <h3 data-lkey="settings_data">Data</h3>
           <div class="setting-row"><div><div class="setting-label" id="dc-setting-label">Data check</div><div class="setting-sub" id="dc-setting-sub">Transfers that don't pair up, expenses that may be top-ups, and budget alerts that look wrong</div></div><button class="btn btn-ghost" id="dc-setting-btn" style="font-size:12px;padding:7px 14px;white-space:nowrap;" onclick="openDataCheck()">Check now</button></div>
-          <div class="setting-row"><div><div class="setting-label">Load Sample Data</div></div><button class="btn btn-ghost" style="font-size:12px;padding:7px 14px;" onclick="loadSampleData()">Load Samples</button></div>
+          <div class="setting-row" id="samples-row" hidden><div><div class="setting-label" data-lkey="settings_load_samples">Load Sample Data</div></div><button class="btn btn-ghost" style="font-size:12px;padding:7px 14px;" onclick="loadSampleData()" data-lkey="btn_load_samples">Load Samples</button></div>
           <div class="setting-row"><div><div class="setting-label">Retag Transfers</div><div class="setting-sub">Set older transfer rows to the Transfer category</div></div><button class="btn btn-ghost" style="font-size:12px;padding:7px 14px;" onclick="runTransferRetag()">Retag</button></div>
-          <div class="setting-row"><div><div class="setting-label">Clear All Data</div></div><button class="btn btn-coral" style="font-size:12px;padding:7px 14px;" onclick="clearData()">Clear Data</button></div>
+          <div class="setting-row"><div><div class="setting-label" data-lkey="settings_clear_data">Clear All Data</div></div><button class="btn btn-coral" style="font-size:12px;padding:7px 14px;" onclick="clearData()" data-lkey="btn_clear_data">Clear Data</button></div>
         </div>
 
         <!-- Sign Out -->
@@ -3470,13 +3474,6 @@ html[data-skin="ai"][data-theme="light"] .l-blob{opacity:.5;}
       <div id="budget-suggest" class="bsug-wrap"></div>
     </div>
     <div class="form-group">
-      <label class="form-label">Current Spent<span style="font-size:10px;font-weight:500;text-transform:none;letter-spacing:0;color:var(--muted);margin-left:4px;">— optional override</span></label>
-      <div class="amount-input-wrap">
-        <span class="amount-prefix">$</span>
-        <input class="form-input" type="number" id="budget-spent" placeholder="0.00" step="0.01" value="0">
-      </div>
-    </div>
-    <div class="form-group">
       <label class="form-label" id="lbl-budget-alert" for="budget-alert">Alert me at</label>
       <div class="amount-input-wrap">
         <span class="amount-prefix">$</span>
@@ -3746,6 +3743,7 @@ html[data-skin="ai"][data-theme="light"] .l-blob{opacity:.5;}
 
 <div class="sidebar-overlay" id="sidebar-overlay" onclick="closeSidebar()"></div>
 <div class="toast" id="toast"></div>
+<div class="store-warn" id="store-warn" role="alert" hidden></div>
 
 <script>
 // ═══════════════════════════════════════════════
@@ -3776,7 +3774,7 @@ const TRANSLATIONS = {
     hint_bill_varies:'Match on category and account only — for bills like utilities that are never the same twice.',
     toast_bill_saved:'Bill saved', toast_bill_deleted:'Bill deleted', toast_bill_name:'Give the bill a name',
     confirm_del_bill:'Delete this bill?',
-    btn_csv:'⬇ CSV', btn_snjson:'⬇ SN JSON', btn_ai:'AI Insights', btn_add_txn:'+ Add Transaction',
+    btn_csv:'⬇ CSV', btn_ai:'AI Insights', btn_add_txn:'+ Add Transaction',
     lbl_net_balance:'Net Balance', lbl_income:'Income', lbl_expenses:'Expenses',
     kpi_transactions:'Transactions', kpi_this_month:'This month', kpi_avg_daily:'Avg Daily Spend',
     kpi_based_expenses:'Based on expenses', kpi_savings_rate:'Savings Rate', kpi_of_income:'of income saved',
@@ -3865,7 +3863,8 @@ const TRANSLATIONS = {
     login_new_pin:'Enter your new PIN', login_confirm_pin:'Confirm your PIN',
     login_forgot:'Forgot PIN? Reset all data',
     confirm_clear_title:'Clear all data?',
-    confirm_clear_msg:'This removes all transactions, budgets, goals and accounts.',
+    confirm_clear_msg:'Removes every transaction, budget, bill, goal, account and note. Clears this device only. Your data on the server comes back at the next sync.',
+    samples_title:'Load sample data?', samples_msg:'Fills this empty book with example transactions, budgets, goals and accounts to try the app out. Clear All Data removes them.', samples_ok:'Load samples', toast_samples_loaded:'Sample data loaded',
     confirm_clear_ok:'Clear All',
     confirm_delete:'Delete',
     confirm_del_txn:'Delete transaction?', confirm_del_budget:'Delete budget?',
@@ -3874,7 +3873,7 @@ const TRANSLATIONS = {
     confirm_bulk_del_txn:'Delete {n} transactions?',
     toast_txn_saved:'Transaction saved', toast_txn_updated:'Transaction updated ✓',
     toast_txn_deleted:'Transaction deleted', toast_no_txns_export:'No transactions to export',
-    toast_csv_downloaded:'CSV downloaded', toast_sn_exported:'SN JSON exported',
+    toast_csv_downloaded:'CSV downloaded',
     toast_budget_saved:'Budget saved', toast_budget_updated:'Budget updated ✓',
     toast_budget_deleted:'Budget deleted', toast_budget_exists:'Budget for this category already exists',
     toast_account_exists:'You already have an account called {name}',
@@ -3906,10 +3905,23 @@ const TRANSLATIONS = {
     dc_why_a:'Mentions your account {account}.', dc_why_b:'Says “{word}” in an Investment expense.', dc_why_c:'Your next update on {account}, {when}, gained {gain}, which matches this {amount} with a {pct} market move.', dc_days_same:'the same day', dc_days_one:'1 day later', dc_days_n:'{n} days later', dc_cost:'It\'s a cost, don\'t ask again', dc_show:'Show',
     dc_alert_why:'{category}: alert set to {alert} on a {limit} budget, probably from an old bug.', dc_alert_auto:'Set to automatic ({amt})', dc_alert_keep:'Keep {amt}',
     banner_topup_head_one:'{n} expense may be a top-up.', banner_topup_head_many:'{n} expenses may be top-ups.', banner_topup_body:'If the money went into your own investment account, it\'s a transfer, not spending.', banner_pairs_head_one:'{p} transfer needs attention.', banner_pairs_head_many:'{p} transfers need attention.', banner_pairs_body_one:'It doesn\'t form a proper pair, so account balances may be off.', banner_pairs_body_many:'They don\'t form a proper pair, so account balances may be off.', banner_pairs_part_one:'{p} transfer needs attention', banner_pairs_part_many:'{p} transfers need attention', banner_topup_part_one:'{n} expense may be a top-up', banner_topup_part_many:'{n} expenses may be top-ups', banner_both:'{pairs} and {topups}.', banner_both_body:'Balances or spending may be off.', banner_review:'Review',
+    set_ai_label:'AI assistant', set_ai_sub:'Shows AI Insights and the AI buttons on Budgets, Goals, Analytics and Accounts. Off hides them all.', toast_ai_on:'AI assistant on', toast_ai_off:'AI assistant off. The AI buttons are hidden.',
     set_dc_label:'Data check', set_dc_sub:'Transfers that don\'t pair up, expenses that may be top-ups, and budget alerts that look wrong', set_dc_btn:'Check now', set_dc_count:' · {n} to look at', set_backup_sub:'Accounts, transactions, budgets, bills, goals, categories, your notes and your profile, in one file',
     hint_roll_new_limit:'Roll over works out last month\'s unused amount with the new limit.',
     hint_alert_roll:'Leave blank for automatic: 80% of the limit, {amt} this month with roll over. Or type an amount.', hint_alert_month:'Leave blank for automatic: 80% of the limit, {amt} this month. Or type an amount.',
     toast_enter_goal_name:'Enter a goal name', toast_enter_goal_target:'Enter a valid target amount', toast_goal_min_zero:'Must be 0 or more',
+    signout_title:'Sign out anyway?',
+    signout_msg_one:'1 change hasn\'t reached the server yet. Signing out now loses it. To keep it, stay signed in until it\'s sent.',
+    signout_msg_many:'{n} changes haven\'t reached the server yet. Signing out now loses them. To keep them, stay signed in until they\'re sent.',
+    signout_device_only:'Signing out removes what\'s saved only on this device: {list}.', signout_device_also:'It also removes what\'s saved only on this device: {list}.',
+    so_first:'your {item}', so_item_rates:'own exchange rates', so_item_import:'import column choices', so_item_datacheck:'Data check answers', so_item_aikey:'AI key', list_sep:', ', list_and:' and ',
+    signout_ok:'Sign out anyway', toast_signed_out:'Signed out. Your data has been removed from this device.',
+    store_warn:'Your changes couldn\'t be saved on this device: its storage is full or blocked. They stay while this page is open. Free some space, or export a backup now.',
+    sync_not_saved_device:'Not saved on this device',
+    toast_receipt_offline:'The transaction is saved, but the receipt photo isn\'t: photos go straight to the server, and you\'re offline. Attach it again when you\'re back online.',
+    toast_receipt_failed:'The transaction is saved, but the receipt isn\'t ({why}). Attach it again when you\'re online.',
+    toast_receipt_signin:'The transaction is saved, but the receipt photo isn\'t: photos are kept with your account. Sign in to attach one.',
+    toast_receipt_no008:'The transaction is saved, but the receipt photo isn\'t: the database hasn\'t had update 008 yet.',
     toast_enter_account_name:'Enter an account name', toast_enter_api_key:'Enter an API key',
     ai_no_key:'⚠️ Add your free Groq API key in <strong>Settings → AI Configuration</strong> to enable insights.',
     ai_need_txns:'📭 No transactions yet. Insights are generated from your own data — add a transaction first.',
@@ -3942,7 +3954,7 @@ const TRANSLATIONS = {
     hint_bill_varies:'仅按类别和账户匹配 — 适用于水电费等金额不固定的账单。',
     toast_bill_saved:'账单已保存', toast_bill_deleted:'账单已删除', toast_bill_name:'请输入账单名称',
     confirm_del_bill:'删除此账单？',
-    btn_csv:'⬇ CSV', btn_snjson:'⬇ SN JSON', btn_ai:'AI 洞察', btn_add_txn:'+ 添加交易',
+    btn_csv:'⬇ CSV', btn_ai:'AI 洞察', btn_add_txn:'+ 添加交易',
     lbl_net_balance:'净余额', lbl_income:'收入', lbl_expenses:'支出',
     kpi_transactions:'交易次数', kpi_this_month:'本月', kpi_avg_daily:'日均支出',
     kpi_based_expenses:'按支出计算', kpi_savings_rate:'储蓄率', kpi_of_income:'收入已储蓄',
@@ -4031,7 +4043,8 @@ const TRANSLATIONS = {
     login_new_pin:'输入新的 PIN', login_confirm_pin:'确认您的 PIN',
     login_forgot:'忘记 PIN？重置全部数据',
     confirm_clear_title:'清除全部数据？',
-    confirm_clear_msg:'这将删除所有交易、预算、目标和账户。',
+    confirm_clear_msg:'删除所有交易、预算、账单、目标、账户和笔记。只清除这台设备上的数据，服务器上的数据会在下次同步时恢复。',
+    samples_title:'加载示例数据？', samples_msg:'在这个空账本中填入示例交易、预算、目标和账户，方便试用。用“清除全部数据”可以删除它们。', samples_ok:'加载示例', toast_samples_loaded:'示例数据已加载',
     confirm_clear_ok:'全部清除',
     confirm_delete:'删除',
     confirm_del_txn:'删除交易？', confirm_del_budget:'删除预算？',
@@ -4040,7 +4053,7 @@ const TRANSLATIONS = {
     confirm_bulk_del_txn:'删除 {n} 笔交易？',
     toast_txn_saved:'交易已保存', toast_txn_updated:'交易已更新 ✓',
     toast_txn_deleted:'交易已删除', toast_no_txns_export:'没有可导出的交易',
-    toast_csv_downloaded:'CSV 已下载', toast_sn_exported:'SN JSON 已导出',
+    toast_csv_downloaded:'CSV 已下载',
     toast_budget_saved:'预算已保存', toast_budget_updated:'预算已更新 ✓',
     toast_budget_deleted:'预算已删除', toast_budget_exists:'该类别的预算已存在',
     toast_account_exists:'已有名为 {name} 的账户',
@@ -4072,10 +4085,23 @@ const TRANSLATIONS = {
     dc_why_a:'提到了你的账户 {account}。', dc_why_b:'投资支出里写着“{word}”。', dc_why_c:'{when}你在 {account} 的下一次余额更新增加了 {gain}，与这笔 {amount} 相符，市场变动为 {pct}。', dc_days_same:'当天', dc_days_one:'1 天后', dc_days_n:'{n} 天后', dc_cost:'这是费用，不再询问', dc_show:'查看',
     dc_alert_why:'{category}：{limit} 的预算，提醒设为 {alert}，可能是旧错误造成的。', dc_alert_auto:'设为自动（{amt}）', dc_alert_keep:'保留 {amt}',
     banner_topup_head_one:'有 {n} 笔支出可能是充值。', banner_topup_head_many:'有 {n} 笔支出可能是充值。', banner_topup_body:'如果钱转入了你自己的投资账户，那是转账，不是支出。', banner_pairs_head_one:'有 {p} 笔转账需要处理。', banner_pairs_head_many:'有 {p} 笔转账需要处理。', banner_pairs_body_one:'它们没有正确配对，账户余额可能有误。', banner_pairs_body_many:'它们没有正确配对，账户余额可能有误。', banner_pairs_part_one:'{p} 笔转账需要处理', banner_pairs_part_many:'{p} 笔转账需要处理', banner_topup_part_one:'{n} 笔支出可能是充值', banner_topup_part_many:'{n} 笔支出可能是充值', banner_both:'{pairs}，{topups}。', banner_both_body:'余额或支出可能有误。', banner_review:'查看',
+    set_ai_label:'AI 助手', set_ai_sub:'显示 AI 洞察，以及预算、目标、分析和账户页上的 AI 按钮。关闭后全部隐藏。', toast_ai_on:'AI 助手已开启', toast_ai_off:'AI 助手已关闭，AI 按钮已隐藏。',
     set_dc_label:'数据检查', set_dc_sub:'未配对的转账、可能是充值的支出，以及看起来不对的预算提醒', set_dc_btn:'立即检查', set_dc_count:' · {n} 项待查看', set_backup_sub:'账户、交易、预算、账单、目标、类别、你的备注和个人资料，合在一个文件里',
     hint_roll_new_limit:'结转会按新的限额计算上月未用的金额。',
     hint_alert_roll:'留空即为自动：限额的 80%，本月含结转为 {amt}。也可以输入金额。', hint_alert_month:'留空即为自动：限额的 80%，本月为 {amt}。也可以输入金额。',
     toast_enter_goal_name:'请输入目标名称', toast_enter_goal_target:'请输入有效目标金额', toast_goal_min_zero:'必须为 0 或以上',
+    signout_title:'仍要退出登录？',
+    signout_msg_one:'有 1 项更改尚未同步到服务器。现在退出会丢失这项更改。如要保留，请保持登录，等它同步完成。',
+    signout_msg_many:'有 {n} 项更改尚未同步到服务器。现在退出会丢失这些更改。如要保留，请保持登录，等它们同步完成。',
+    signout_device_only:'退出登录会移除只保存在此设备上的内容：{list}。', signout_device_also:'同时也会移除只保存在此设备上的内容：{list}。',
+    so_first:'{item}', so_item_rates:'你自己设定的汇率', so_item_import:'导入时选好的列', so_item_datacheck:'你在“数据检查”中的答复', so_item_aikey:'你的 AI 密钥', list_sep:'、', list_and:'和',
+    signout_ok:'仍然退出', toast_signed_out:'已退出登录。你的数据已从此设备移除。',
+    store_warn:'无法在此设备上保存你的更改：存储已满或被阻止。在此页面保持打开期间它们仍在。请释放一些空间，或立即导出备份。',
+    sync_not_saved_device:'未保存在此设备上',
+    toast_receipt_offline:'交易已保存，但收据照片未保存：照片直接存到服务器，而你现在离线。恢复联网后请重新附上。',
+    toast_receipt_failed:'交易已保存，但收据未保存（{why}）。联网后请重新附上。',
+    toast_receipt_signin:'交易已保存，但收据照片未保存：照片随账户保存。请登录后再附上。',
+    toast_receipt_no008:'交易已保存，但收据照片未保存：数据库尚未完成 008 更新。',
     toast_enter_account_name:'请输入账户名称', toast_enter_api_key:'请输入 API 密钥',
     ai_no_key:'⚠️ 请在 <strong>设置 → AI 配置</strong> 中添加免费 Groq API 密钥以启用洞察。',
     ai_need_txns:'📭 尚无交易记录。洞察基于您的实际数据生成 — 请先添加一笔交易。',
@@ -4157,6 +4183,18 @@ let state = {
 // LOCALSTORAGE PERSISTENCE
 // ═══════════════════════════════════════════════
 const LS_KEY = 'pfmt_state_v2';
+// Whether the last save to this device failed (B-21): storage full, blocked or
+// private mode. Never silent: one lasting warning and the sync badge say so
+// until a save works again.
+let _localSaveFailed = false;
+function setLocalSaveFailed(on) {
+  _localSaveFailed = on;
+  try {
+    const el = document.getElementById('store-warn');
+    if (el) { el.hidden = !on; el.textContent = on ? t('store_warn') : ''; }
+    renderSyncBadge();
+  } catch (e) { /* the page isn't built yet */ }
+}
 function saveState() {
   _txnVersion++;
   try {
@@ -4196,17 +4234,26 @@ function saveState() {
       prefsPending: state.prefsPending || {}, prefsUser: state.prefsUser || null,
       savedSearches: state.savedSearches || [], repeatDismissed: state.repeatDismissed || [],
       costConfirmed: state.costConfirmed || [], alertKept: state.alertKept || [],
-      notes: state.notes || [], notesSynced: !!state.notesSynced,
+      notes: state.notes || [], notesSynced: !!state.notesSynced, samplesLoaded: !!state.samplesLoaded,
       lastBackupAt: state.lastBackupAt,
       lastBackupInfo: state.lastBackupInfo,
       backupSnoozeUntil: state.backupSnoozeUntil,
       fx: state.fx,
       accountOrder: state.accountOrder,
       accountOrderSynced: state.accountOrderSynced,
+      txnExtrasSynced: !!state.txnExtrasSynced,   // kept, so a reload offline still sends owed and receipts (B-24)
+      // Whose book this is, whose App Lock, and settings held for someone who
+      // left without signing out (B-20).
+      bookUser: state.bookUser || null, appLockUser: state.appLockUser || null, heldPrefs: state.heldPrefs || {}, heldDevice: state.heldDevice || {},
       proCur: state.proCur, proRange: state.proRange
     };
     localStorage.setItem(LS_KEY, JSON.stringify(toSave));
-  } catch(e) { /* storage full or private mode */ }
+    if (_localSaveFailed) setLocalSaveFailed(false);
+  } catch(e) {
+    // Storage full, blocked or private mode (B-21): said once, and it stays.
+    console.warn('not saved on this device:', e && e.message);
+    if (!_localSaveFailed) setLocalSaveFailed(true);
+  }
 }
 function loadState() {
   try {
@@ -4670,10 +4717,7 @@ function showView(name, el) {
     _updateSNConnCard();
     _renderProfileView();
     refreshProfileView();
-    const ba = document.getElementById('toggle-budget-alerts');
-    const na = document.getElementById('toggle-now-assist');
-    if (ba) ba.classList.toggle('on', !!state.budgetAlerts);
-    if (na) na.classList.toggle('on', !!state.nowAssist);
+    applyAssist();
     renderNotifySettings();
   }
   closeSidebar();
@@ -5712,6 +5756,16 @@ function pendingRowIds(table) {
 function renderSyncBadge() {
   const el = document.getElementById('sync-badge');
   if (!el) return;
+  // Not even this device has the latest changes (B-21): that comes first,
+  // signed in or not.
+  if (_localSaveFailed) {
+    el.hidden = false;
+    el.className = 'btn btn-sm sync-badge bad';
+    el.innerHTML = `⚠<span class="sb-words"> ${esc(t('sync_not_saved_device'))}</span>`;
+    el.setAttribute('aria-label', t('sync_not_saved_device'));
+    el.title = t('store_warn');
+    return;
+  }
   const pending  = outbox().filter(o => o.userId === state.userId).length;
   const refused  = rejectedWrites().filter(o => o.userId === state.userId).length;
   if (!state.userId || (!pending && !refused)) { el.hidden = true; return; }
@@ -5726,6 +5780,11 @@ function renderSyncBadge() {
 }
 
 function onSyncBadge() {
+  if (_localSaveFailed) {
+    saveState();   // try again; the warning goes once a save works
+    if (_localSaveFailed) showToast(t('store_warn'), 'error');
+    return;
+  }
   if (rejectedWrites().some(o => o.userId === state.userId)) { openSyncProblems(); return; }
   flushOutbox().then(() => {
     const n = outbox().filter(o => o.userId === state.userId).length;
@@ -5896,7 +5955,9 @@ async function updateAssetFunding(editId, { amt, desc, cat, to, currency, date, 
     if (state.userId && rid) {
       dbDelete('transactions', rid).catch(e => showToast('Delete: ' + e.message, 'warning'));
     }
-    syncRow(assetRow, { transfer_group: '' });
+    // No group is null, not '' (B-42): the server and every reader treat null
+    // as "not a pair". The peer goes with it, as it has locally.
+    syncRow(assetRow, { transfer_group: null, transfer_peer: null });
 
   } else {
     syncRow(assetRow);
@@ -7080,7 +7141,6 @@ function openBudgetModal(id = null) {
   document.getElementById('budget-edit-badge').style.display = editing ? 'inline-flex' : 'none';
   document.getElementById('budget-edit-id').value            = id !== null ? id : '';
   document.getElementById('budget-amount').value             = '';
-  document.getElementById('budget-spent').value              = '0';
   // Blank, not "80": the box is an amount, so 80 meant S$80 on any limit. Left
   // blank, a new budget saves 80% of its limit (saveBudget).
   document.getElementById('budget-alert').value              = '';
@@ -7091,7 +7151,6 @@ function openBudgetModal(id = null) {
     if (!b) return;
     setSelectVal('budget-cat', b.category);
     document.getElementById('budget-amount').value   = b.amount;
-    document.getElementById('budget-spent').value    = getBudgetSpent(b.category, b.currency).toFixed(2);
     document.getElementById('budget-alert').value    = b.alertAmount || '';
     document.getElementById('budget-currency').value = b.currency || state.currency;
     document.getElementById('budget-cat').disabled = true; // can't change category on edit
@@ -7187,7 +7246,9 @@ function useBudgetSuggestion(btn) {
 async function saveBudget() {
   const cat      = document.getElementById('budget-cat').value;
   const amt      = parseFloat(document.getElementById('budget-amount').value);
-  const spent    = parseFloat(document.getElementById('budget-spent').value) || 0;
+  // B-18: no "Current Spent" box any more. Spending always comes from the
+  // transactions (getBudgetSpent); the spent column stays as it is on an edit,
+  // and is 0 on a new budget, so old backups still restore.
   const alertRaw = document.getElementById('budget-alert').value.trim();
   let   alert    = parseFloat(alertRaw);
   const currency = document.getElementById('budget-currency').value;
@@ -7211,7 +7272,7 @@ async function saveBudget() {
   if (editId !== '') {
     const idx = state.budgets.findIndex(b => b.id == editId);
     if (idx >= 0) {
-      state.budgets[idx] = { ...state.budgets[idx], amount: amt, spent, alertAmount: alert, currency };
+      state.budgets[idx] = { ...state.budgets[idx], amount: amt, alertAmount: alert, currency };
       saveState();
       const rid = _snId(state.budgets[idx]);
       if (state.userId && rid) {
@@ -7225,11 +7286,11 @@ async function saveBudget() {
     // createdAt here as well as on the server, so a budget made this month has
     // no roll over from last month straight away, not only after a reload (B-10).
     // Never sent: the server sets its own.
-    const bgt = { id: newId(), category: cat, amount: amt, spent, alertAmount: alert, currency, createdAt: new Date().toISOString() };
+    const bgt = { id: newId(), category: cat, amount: amt, spent: 0, alertAmount: alert, currency, createdAt: new Date().toISOString() };
     state.budgets.push(bgt);
     saveState();
     if (state.userId) {
-      dbInsert('budgets', { id: bgt.id, user_id: state.userId, category: cat, amount: amt, spent, alert_amount: alert, currency })
+      dbInsert('budgets', { id: bgt.id, user_id: state.userId, category: cat, amount: amt, spent: 0, alert_amount: alert, currency })
         .catch(e => showToast('Sync: ' + e.message, 'warning'));
     }
     showToast(t('toast_budget_saved'), 'success');
@@ -8194,7 +8255,7 @@ let _recurRunning = false;
 async function runRecurring() {
   if (_recurRunning) return 0;
   _recurRunning = true;
-  let made = 0;
+  let made = 0, moved = 0, stop = false;
   try {
     const today = localDateStr();
     const claimed = new Set();
@@ -8220,7 +8281,8 @@ async function runRecurring() {
               // 23505: another device added this one first — it's in the book already.
               if (error && error.code !== '23505') {
                 console.warn('recurring not added:', error.message);
-                return made;            // leave next_run_date alone; try again next load
+                stop = true;            // leave this next_run_date alone; try again next load
+                break;
               }
               if (error) { due = recurNextAfter(tpl.date, freq, due); continue; }
             }
@@ -8230,16 +8292,21 @@ async function runRecurring() {
         }
         due = recurNextAfter(tpl.date, freq, due);
       }
+      // A failed add stops here, but the dates already moved for earlier
+      // repeats are still saved below.
+      if (stop) break;
       // Moving next_run_date past what was just handled is also what keeps a
-      // row you deleted from being added straight back on the next load.
+      // row you deleted from being added straight back on the next load. It goes
+      // through the outbox (B-23), so a failed send is retried, not dropped; until
+      // it lands, the next load keeps this device's date (mergeWithOutbox).
       if (due !== tpl.nextRunDate) {
         tpl.nextRunDate = due;
-        if (state.userId) {
-          const { error } = await sb.from('transactions').update({ next_run_date: due }).eq('id', tpl.id);
-          if (error) console.warn('next_run_date not saved:', error.message);
-        }
+        moved++;
+        const rid = _snId(tpl);
+        if (state.userId && rid) enqueueWrite('transactions', 'update', rid, { next_run_date: due });
       }
     }
+    if (moved) { saveState(); if (state.userId) flushOutbox(); }
     if (made) {
       saveState();
       showToast(`Added ${made} recurring transaction${made > 1 ? 's' : ''} that came due`, 'info');
@@ -8563,7 +8630,7 @@ function applyLanguage() {
   // index, so inserting the App Lock section shifted everything below it:
   // "App Lock" rendered as "AI Configuration", the real AI section became
   // "Data", and App Lock became invisible to anyone looking for it.
-  document.querySelectorAll('.settings-section h3[data-lkey],.settings-section .setting-sub[data-lkey]').forEach(el => {
+  document.querySelectorAll('.settings-section h3[data-lkey],.settings-section .setting-sub[data-lkey],.settings-section .setting-label[data-lkey],.settings-section button[data-lkey]').forEach(el => {
     el.textContent = t(el.dataset.lkey);
   });
   renderDataCheckRow();
@@ -8635,6 +8702,8 @@ function renderAll() {
   renderBackupReminder();
   renderSyncBadge();
   renderProStatus();
+  refreshSampleRow();
+  applyAssist();
   saveState();
 }
 
@@ -9086,7 +9155,7 @@ document.addEventListener('keydown', e => {
 const AMOUNT_CUR_FROM = {
   'txn-amount': 'txn-currency',
   'txn-amount-recv': () => transferToCur(document.getElementById('txn-to-account').value, document.getElementById('txn-currency').value),
-  'budget-amount': 'budget-currency', 'budget-spent': 'budget-currency', 'budget-alert': 'budget-currency',
+  'budget-amount': 'budget-currency', 'budget-alert': 'budget-currency',
   'bill-amount': 'bill-currency',
   'goal-target': 'goal-currency', 'goal-current': 'goal-currency', 'goal-monthly': 'goal-currency',
   'acc-balance': 'acc-currency',
@@ -9424,12 +9493,11 @@ function migrateTransferCategories() {
     if (t.category === 'Transfer') return;
     t.category = 'Transfer';
     changed++;
-    if (state.userId && t.id) {
-      sb.from('transactions').update({ category: 'Transfer' }).eq('id', t.id)
-        .then(({error}) => { if (error) console.warn('transfer category sync:', error.message); });
-    }
+    // Through the outbox (B-23), so it is retried until it lands.
+    const rid = _snId(t);
+    if (state.userId && rid) enqueueWrite('transactions', 'update', rid, { category: 'Transfer' });
   });
-  if (changed) { saveState(); }
+  if (changed) { saveState(); if (state.userId) flushOutbox(); }
   return changed;
 }
 
@@ -9951,11 +10019,21 @@ const noteFromRow = r => ({ id: r.id, text: r.body || '', amount: r.amount == nu
 const noteToRow = n => ({ id: n.id, user_id: state.userId, body: n.text || '', amount: n.amount == null || n.amount === '' ? null : Number(n.amount),
   currency: n.currency || null, due_date: n.dueDate || null, kind: n.kind || null, account: n.account || null, pinned: !!n.pinned,
   done_at: n.doneAt || null, txn_id: n.txnId && UUID_RE.test(String(n.txnId)) ? n.txnId : null });
+// Only "the notes table isn't there" (database update 008 not run yet) means
+// notes live on this device alone (B-22). PostgREST says PGRST205, Postgres 42P01.
+const notesTableMissing = err => !!err && (err.code === 'PGRST205' || err.code === '42P01');
 function applyLoadedNotes(res, local, landed) {
   const was = !!state.notesSynced;
   if (!res || res.error) {
-    if (res && res.error) console.warn('notes kept on this device (database update 008 not run yet):', res.error.message);
-    state.notesSynced = false;
+    if (res && notesTableMissing(res.error)) {
+      console.warn('notes kept on this device (database update 008 not run yet):', res.error.message);
+      state.notesSynced = false;
+    } else {
+      // Any other failure (a 500, a dropped connection) is one bad request, not
+      // a missing table: notes sync stays as it was and the notes on this device
+      // are kept as they were; the next load tries again (B-22).
+      console.warn('notes not loaded this time:', res && res.error ? res.error.message : 'no response');
+    }
     state.notes = local || [];
     return;
   }
@@ -10038,7 +10116,8 @@ function savePlanNote() {
   const text = document.getElementById('plan-text').value.trim().slice(0, 500);
   if (!text) { showToast('Write the note first', 'warning'); document.getElementById('plan-text').focus(); return; }
   const rawAmt = document.getElementById('plan-amount').value.trim();
-  const amount = rawAmt === '' ? null : Math.round(Math.abs(Number(rawAmt)) * 100) / 100;
+  // Read like the transaction form's box (B-24): "1,200" is 1200, "12,50" is 12.50.
+  const amount = rawAmt === '' ? null : roundAmount(Math.abs(calcAmount(rawAmt).value), document.getElementById('plan-currency').value || state.currency);
   if (rawAmt !== '' && !Number.isFinite(amount)) { showToast('The amount is not a number', 'warning'); return; }
   const fields = { text, kind: document.getElementById('plan-kind').value, amount, currency: document.getElementById('plan-currency').value || state.currency,
     dueDate: document.getElementById('plan-date').value || '' };
@@ -10369,7 +10448,14 @@ async function attachReceipt(id, written) {
   const blob = _receiptBlob, remove = _receiptRemove;
   _receiptBlob = null; _receiptRemove = false;
   const txn = state.transactions.find(t => String(t.id) === String(id));
-  if (!txn || !state.userId || !state.txnExtrasSynced) return;
+  if (!txn) return;
+  // A photo that can't be kept says why, never vanishes (B-24). Receipts go
+  // straight to the server's storage, not through the outbox.
+  if (blob && !state.userId) { showToast(t('toast_receipt_signin'), 'warning'); return; }
+  if (!state.userId) return;
+  if (blob && !state.txnExtrasSynced) { showToast(t('toast_receipt_no008'), 'warning'); return; }
+  if (!state.txnExtrasSynced) return;
+  if (blob && typeof navigator !== 'undefined' && navigator.onLine === false) { showToast(t('toast_receipt_offline'), 'warning'); return; }
   try {
     await written;
     if (blob) {
@@ -10387,7 +10473,7 @@ async function attachReceipt(id, written) {
     }
     renderAll();
   } catch (e) {
-    showToast(`The transaction is saved, but the receipt isn't (${e.message || e}). Attach it again when you're online.`, 'warning');
+    showToast(tFill('toast_receipt_failed', { why: (e && e.message) || String(e) }), 'warning');
   }
 }
 async function viewReceipt(id) {
@@ -10607,7 +10693,9 @@ function renderTransactions() {
   const fromF   = periodF === 'range' ? (document.getElementById('filter-from')?.value || '') : '';
   const toF     = periodF === 'range' ? (document.getElementById('filter-to')?.value || '') : '';
   const minRaw  = (document.getElementById('filter-min')?.value || '').trim(), maxRaw = (document.getElementById('filter-max')?.value || '').trim();
-  const minF    = minRaw === '' ? null : Number(minRaw), maxF = maxRaw === '' ? null : Number(maxRaw);
+  // "1,200" is 1200 here too (B-24); something that isn't an amount filters nothing.
+  const readAmt = raw => { const v = raw === '' ? NaN : calcAmount(raw).value; return Number.isFinite(v) ? v : null; };
+  const minF    = readAmt(minRaw), maxF = readAmt(maxRaw);
   const todayStr = localDateStr();
   const since3m = pfmtPrevMonth(pfmtPrevMonth(todayStr.slice(0, 7))) + '-01';
   const rangeBox = document.getElementById('filter-range');
@@ -13606,7 +13694,8 @@ async function isModelGoneResponse(res) {
 
 async function callAI(prompt, targetId, requires) {
   const el = document.getElementById(targetId);
-  if (!el) return;
+  // Off means off, however the call was reached (B-17).
+  if (!el || !assistOn()) return;
 
   // Caller-declared precondition (e.g. "needs at least one account")
   if (requires && !requires.ok) {
@@ -14102,9 +14191,22 @@ function changeLanguage(lang) {
   showToast(lang === 'zh' ? '语言已切换为中文 ✓' : 'Language set to English ✓', 'success');
 }
 function toggleSetting(key, el) {
-  state[key] = !state[key];
+  // The AI assistant is on until turned off, even with no value saved yet.
+  state[key] = key === 'nowAssist' ? !assistOn() : !state[key];
   el.classList.toggle('on', state[key]);
+  if (key === 'nowAssist') { applyAssist(); showToast(t(state.nowAssist ? 'toast_ai_on' : 'toast_ai_off'), 'info'); }
   savePrefs([key]);
+}
+
+// The AI assistant switch (B-17). Off hides every AI entry point in every
+// look: the Dashboard card, the top bar's AI Insights, and the coach panels on
+// Budgets, Goals, Analytics and Accounts. Set on the page root, so a look's
+// own styles can't bring one back.
+const assistOn = () => state.nowAssist !== false;
+function applyAssist() {
+  document.documentElement.setAttribute('data-ai', assistOn() ? 'on' : 'off');
+  const na = document.getElementById('toggle-now-assist');
+  if (na) na.classList.toggle('on', assistOn());
 }
 
 // ═══════════════════════════════════════════════
@@ -14308,43 +14410,76 @@ function _updateSNConnCard() {
 // ═══════════════════════════════════════════════
 // SAMPLE DATA + UTILS
 // ═══════════════════════════════════════════════
-function loadSampleData() {
-  const d = n => { const dt = new Date(); dt.setDate(dt.getDate()-n); return localDateStr(dt); };
-  state.transactions = [
-    {id:1,type:'income', amount:6200,   description:'Monthly Salary',      category:'Salary',       account:'DBS Checking', date:d(10),notes:''},
-    {id:2,type:'expense',amount:84.30,  description:'NTUC FairPrice',       category:'Groceries',    account:'DBS Checking', date:d(0), notes:''},
-    {id:3,type:'expense',amount:6.80,   description:'Starbucks Punggol',    category:'Food & Drink', account:'DBS Checking', date:d(0), notes:'Oat milk latte'},
-    {id:4,type:'expense',amount:20,     description:'EZ-Link Top-Up',       category:'Transport',    account:'DBS Checking', date:d(1), notes:''},
-    {id:5,type:'expense',amount:189,    description:'Electricity Bill',     category:'Bills',        account:'DBS Checking', date:d(3), notes:'SP Group'},
-    {id:6,type:'expense',amount:45.90,  description:'Grab Food',            category:'Food & Drink', account:'Grab PayLater',date:d(2), notes:''},
-    {id:7,type:'expense',amount:120,    description:'Zalora Shopping',      category:'Shopping',     account:'DBS Checking', date:d(4), notes:''},
-    {id:8,type:'expense',amount:35,     description:'Clinic Visit',         category:'Health',       account:'DBS Checking', date:d(5), notes:'GP'},
-    {id:9,type:'income', amount:850,    description:'Freelance Project',    category:'Freelance',    account:'OCBC Savings', date:d(6), notes:'ServiceNow'},
-    {id:10,type:'expense',amount:250,   description:'Uniqlo',               category:'Shopping',     account:'DBS Checking', date:d(7), notes:''},
-    {id:11,type:'expense',amount:38.50, description:'Cold Storage',         category:'Groceries',    account:'DBS Checking', date:d(8), notes:''},
-    {id:12,type:'expense',amount:15,    description:'Netflix',              category:'Entertainment',account:'DBS Checking', date:d(9), notes:'Monthly subscription'},
-  ];
-  state.budgets = [
-    {id:20,category:'Food & Drink',  amount:500, spent:52.70,  alertAmount:400},
-    {id:21,category:'Transport',     amount:150, spent:20,     alertAmount:120},
-    {id:22,category:'Groceries',     amount:300, spent:122.80, alertAmount:240},
-    {id:23,category:'Shopping',      amount:200, spent:370,    alertAmount:160},
-    {id:24,category:'Bills',         amount:400, spent:189,    alertAmount:320},
-  ];
-  state.goals = [
-    {id:30,name:'Japan Trip',          icon:'✈️',target:5000,  current:3200,  monthly:500,  date:'2026-12-31'},
-    {id:31,name:'House Down Payment',  icon:'🏠',target:80000, current:18500, monthly:1000, date:'2028-06-30'},
-    {id:32,name:'Emergency Fund',      icon:'🚨',target:10000, current:9800,  monthly:200,  date:'2026-12-31'},
-  ];
-  state.nextId = 200;
-  renderAll();
-  showToast('Sample data loaded!', 'success');
+// Nothing on this device in any list a person would miss (B-19).
+function bookEmpty() {
+  return !['transactions', 'budgets', 'bills', 'goals', 'accounts', 'notes'].some(k => (state[k] || []).length);
+}
+// Samples are only for trying the app out on an empty book: never on a
+// signed-in one, where they'd sit beside a real book the server doesn't know
+// about, and never on top of rows already here (B-19).
+function samplesAllowed() { return !state.userId && bookEmpty(); }
+function refreshSampleRow() {
+  const row = document.getElementById('samples-row');
+  if (row) row.hidden = !samplesAllowed();
 }
 
+// The sample book: dates and goal dates count from today, every row and budget
+// carries the book's currency, and every row names an account that exists.
+function sampleBook(today = new Date()) {
+  const cur = state.currency || 'SGD';
+  const d = n => { const dt = new Date(today); dt.setDate(dt.getDate() - n); return localDateStr(dt); };
+  const ahead = m => { const dt = new Date(today.getFullYear(), today.getMonth() + m + 1, 0); return localDateStr(dt); };
+  const txn = (id, type, amount, description, category, account, date, notes) =>
+    ({ id, type, amount, description, category, account, date, notes, currency: cur });
+  return {
+    transactions: [
+      txn(1, 'income', 6200, 'Monthly Salary', 'Salary', 'DBS Checking', d(10), ''),
+      txn(2, 'expense', 84.30, 'NTUC FairPrice', 'Groceries', 'DBS Checking', d(0), ''),
+      txn(3, 'expense', 6.80, 'Starbucks Punggol', 'Food & Drink', 'DBS Checking', d(0), 'Oat milk latte'),
+      txn(4, 'expense', 20, 'EZ-Link Top-Up', 'Transport', 'DBS Checking', d(1), ''),
+      txn(5, 'expense', 189, 'Electricity Bill', 'Bills', 'DBS Checking', d(3), 'SP Group'),
+      txn(6, 'expense', 45.90, 'Grab Food', 'Food & Drink', 'Grab PayLater', d(2), ''),
+      txn(7, 'expense', 120, 'Zalora Shopping', 'Shopping', 'DBS Checking', d(4), ''),
+      txn(8, 'expense', 35, 'Clinic Visit', 'Health', 'DBS Checking', d(5), 'GP'),
+      txn(9, 'income', 850, 'Freelance Project', 'Freelance', 'OCBC Savings', d(6), 'Client project'),
+      txn(10, 'expense', 250, 'Uniqlo', 'Shopping', 'DBS Checking', d(7), ''),
+      txn(11, 'expense', 38.50, 'Cold Storage', 'Groceries', 'DBS Checking', d(8), ''),
+      txn(12, 'expense', 15, 'Netflix', 'Entertainment', 'DBS Checking', d(9), 'Monthly subscription'),
+    ],
+    budgets: [
+      { id: 20, category: 'Food & Drink', amount: 500, spent: 0, alertAmount: 400, currency: cur },
+      { id: 21, category: 'Transport',    amount: 150, spent: 0, alertAmount: 120, currency: cur },
+      { id: 22, category: 'Groceries',    amount: 300, spent: 0, alertAmount: 240, currency: cur },
+      { id: 23, category: 'Shopping',     amount: 200, spent: 0, alertAmount: 160, currency: cur },
+      { id: 24, category: 'Bills',        amount: 400, spent: 0, alertAmount: 320, currency: cur },
+    ],
+    goals: [
+      { id: 30, name: 'Japan Trip',         icon: '✈️', target: 5000,  current: 3200,  monthly: 500,  date: ahead(6),  currency: cur },
+      { id: 31, name: 'House Down Payment', icon: '🏠', target: 80000, current: 18500, monthly: 1000, date: ahead(66), currency: cur },
+      { id: 32, name: 'Emergency Fund',     icon: '🚨', target: 10000, current: 9800,  monthly: 200,  date: ahead(3),  currency: cur },
+    ],
+    accounts: DEFAULT_ACCOUNTS.map((a, i) => ({ ...a, currency: cur, sortOrder: i })),
+  };
+}
+
+async function loadSampleData() {
+  if (!samplesAllowed()) { refreshSampleRow(); return; }
+  if (!(await showConfirm(t('samples_title'), t('samples_msg'), t('samples_ok'), 'btn-primary'))) return;
+  // Someone signed in or added a row while the question was open.
+  if (!samplesAllowed()) { refreshSampleRow(); return; }
+  Object.assign(state, sampleBook(), { nextId: 200, samplesLoaded: true });
+  saveState();
+  renderAll();
+  showToast(t('toast_samples_loaded'), 'success');
+}
+
+// This device only: the server keeps everything, and the next sync brings it
+// back. Notes go too, since they're part of the book (B-19).
 function clearData() {
   showConfirm(t('confirm_clear_title'), t('confirm_clear_msg'), t('confirm_clear_ok'), 'btn-coral').then(ok => {
     if (!ok) return;
-    state.transactions = []; state.budgets = []; state.bills = []; state.goals = []; state.accounts = []; state.nextId = 100;
+    state.transactions = []; state.budgets = []; state.bills = []; state.goals = []; state.accounts = []; state.notes = [];
+    state.nextId = 100; state.samplesLoaded = false;
     saveState();
     renderAll();
     showToast(t('toast_data_cleared'), 'info');
@@ -14648,7 +14783,8 @@ function _refreshAppLockUI() {
   const offBtn  = document.getElementById('applock-off-btn');
   const nowBtn  = document.getElementById('applock-now-btn');
   if (!status) return;
-  if (state.appLockEnabled) {
+  // Shown as on only to the person it belongs to (B-20).
+  if (appLockOn()) {
     status.textContent = '🔒 App Lock is ON — locks on open, and after 1 minute of inactivity.';
     if (saveBtn) saveBtn.textContent = 'Update PIN';
     if (offBtn)  offBtn.style.display = 'inline-flex';
@@ -14668,6 +14804,7 @@ async function saveAppLockPin() {
   if (pin !== confirm)        { showToast('PINs do not match', 'error'); return; }
   state.appLockPinHash = await hashPin(pin);
   state.appLockEnabled = true;
+  state.appLockUser = state.userId || null;   // yours alone (B-20)
   saveState();
   document.getElementById('applock-pin').value = '';
   document.getElementById('applock-pin-confirm').value = '';
@@ -14679,6 +14816,7 @@ async function saveAppLockPin() {
 function turnOffAppLock() {
   state.appLockEnabled = false;
   state.appLockPinHash = '';
+  state.appLockUser = null;
   saveState();
   clearTimeout(_idleTimer);
   _refreshAppLockUI();
@@ -14728,7 +14866,7 @@ function _isCurrentlyLocked() {
 }
 
 function lockAppNow() {
-  if (!state.appLockEnabled || !state.appLockPinHash) return;
+  if (!appLockOn()) return;
   clearTimeout(_idleTimer);
   const ol = document.getElementById('login-overlay');
   if (ol) ol.style.display = 'flex';
@@ -14739,7 +14877,7 @@ function lockAppNow() {
 
 function resetIdleTimer() {
   clearTimeout(_idleTimer);
-  if (!state.appLockEnabled || !state.appLockPinHash) return;
+  if (!appLockOn()) return;
   if (_isCurrentlyLocked()) return; // already locked; typing the PIN shouldn't arm it
   _idleTimer = setTimeout(lockAppNow, APP_LOCK_IDLE_MS);
 }
@@ -14751,7 +14889,7 @@ function resetIdleTimer() {
 document.addEventListener('scroll', resetIdleTimer, { passive: true, capture: true });
 
 document.addEventListener('visibilitychange', () => {
-  if (!state.appLockEnabled || !state.appLockPinHash) return;
+  if (!appLockOn()) return;
   if (document.hidden) {
     clearTimeout(_idleTimer); // a background tab can't be "used"; the hidden clock takes over
     if (!_isCurrentlyLocked()) _lastHiddenAt = Date.now();
@@ -14788,6 +14926,7 @@ async function submitPinRecovery() {
     if (error) throw error;
     state.appLockEnabled = false;
     state.appLockPinHash = '';
+    state.appLockUser = null;
     saveState();
     await _onSNAuthSuccess(data.session);
     _populateSettingsUI();
@@ -14873,7 +15012,30 @@ async function doSNRegister() {
 }
 
 async function _onSNAuthSuccess(session) {
-  state.userId    = session.user.id;
+  const uid = session.user.id;
+  // Whose book is on this device? A book from before B-20 says so through
+  // prefsUser. Someone else's leaves the screen and the device before this
+  // person's loads; their unsent changes stay held for them (B-20).
+  const prev = state.bookUser || state.prefsUser || null;
+  // Samples tried out before signing in go before the real book loads, so
+  // nobody sees them while it does (B-19).
+  if (prev && prev !== uid || !prev && state.samplesLoaded) {
+    // A PIN set before App Lock had an owner is the previous person's.
+    if (state.appLockEnabled && !state.appLockUser) state.appLockUser = prev;
+    clearPersonalData(true);
+    resetAccountFields();
+    renderAll();
+  }
+  state.bookUser = uid;
+  if (state.heldPrefs && state.heldPrefs[uid]) {
+    state.prefsPending = state.heldPrefs[uid]; state.prefsUser = uid;
+    delete state.heldPrefs[uid];
+  }
+  if (state.heldDevice && state.heldDevice[uid]) {
+    Object.assign(state, state.heldDevice[uid]);
+    delete state.heldDevice[uid];
+  }
+  state.userId    = uid;
   state.userEmail = session.user.email || '';
   saveState();
 
@@ -14881,6 +15043,8 @@ async function _onSNAuthSuccess(session) {
   await snLoadAll();
   _setLoginLoading(false);
   renderAll();
+  // Someone new on this device: their own key, chat and profile in the boxes.
+  if (prev !== uid) resetAccountFields();
   _revealAppAfterAuth(state.displayName || state.userEmail);
 }
 
@@ -14891,7 +15055,7 @@ async function _onSNAuthSuccess(session) {
 // page load.
 let _pendingWelcome = '';
 function _revealAppAfterAuth(welcomeName) {
-  if (state.appLockEnabled && state.appLockPinHash) {
+  if (appLockOn()) {
     _pendingWelcome = welcomeName || '';
     const ol = document.getElementById('login-overlay');
     if (ol) ol.style.display = 'flex';
@@ -14905,22 +15069,111 @@ function _revealAppAfterAuth(welcomeName) {
   if (welcomeName) showToast(`Welcome, ${welcomeName} 👋`, 'success');
 }
 
-async function snLogout() {
-  try { await sb.auth.signOut(); } catch(_) {}
-  state.userId       = null;
-  state.userEmail    = '';
-  state.displayName  = '';
-  state.transactions = [];
-  state.budgets      = [];
-  state.goals        = [];
-  state.accounts     = [];
-  state.notes        = []; state.notesSynced = false;
+// Everything on this device that belongs to one person (B-20): their rows,
+// bills, notes, saved searches, Telegram chat, AI key, import settings, rates,
+// arrange order, Data check answers and backup dates. What stays is the
+// device's own: the look, the language, hidden balances, and an App Lock,
+// which belongs to whoever set it (appLockOn).
+const personalDefaults = () => ({
+  transactions: [], budgets: [], bills: [], goals: [], accounts: [], notes: [], notesSynced: false,
+  geminiKey: '', aiModel: '', importPrefs: {}, savedSearches: [], repeatDismissed: [], costConfirmed: [], alertKept: [],
+  telegramChatId: '', notifyBudget: false, notifyBills: false, billLeadDays: 3,
+  userEmail: '', displayName: '', avatarColor: '#8B5CF6', monthlyIncomeTarget: 0,
   // The account's backup log fills these back in on the next sign-in, so
   // clearing them keeps one person's backup date from covering the next.
-  state.lastBackupAt = ''; state.lastBackupInfo = null; state.backupSnoozeUntil = '';
+  lastBackupAt: '', lastBackupInfo: null, backupSnoozeUntil: '', lastSync: null,
+  accountOrder: [], accountOrderSynced: false, txnExtrasSynced: false, fx: undefined, budgetCur: '',
+  prefsPending: {}, prefsUser: null, bookUser: null, samplesLoaded: false
+});
+// hold: the person didn't sign out (their session ended, someone else signs
+// in), so their unsent settings are kept for them, as the outbox already keeps
+// their unsent changes under their own user id. Nothing of theirs is sent for
+// anyone else: every send and every count is by user id.
+// Settings kept only on this device (PM's B-20 ruling): own exchange rates,
+// import settings, Data check answers, dismissed repeats, the AI key and model,
+// and the account order until it has synced. Held for their owner the same
+// way, and given back when they sign in again. Only when the device knows
+// whose they are: a book from before B-20 doesn't say, so they stay as they
+// were rather than go to a guess.
+const DEVICE_ONLY_KEYS = ['fx', 'importPrefs', 'repeatDismissed', 'costConfirmed', 'alertKept', 'geminiKey', 'aiModel'];
+function clearPersonalData(hold) {
+  if (hold && state.prefsUser && Object.keys(state.prefsPending || {}).length) {
+    state.heldPrefs = { ...(state.heldPrefs || {}), [state.prefsUser]: state.prefsPending };
+  }
+  const owner = state.bookUser;
+  const legacy = hold && !owner ? DEVICE_ONLY_KEYS.reduce((o, k) => (o[k] = state[k], o), {}) : null;
+  if (hold && owner) {
+    const keep = {};
+    DEVICE_ONLY_KEYS.forEach(k => { if (state[k] !== undefined) keep[k] = state[k]; });
+    if (!state.accountOrderSynced && (state.accountOrder || []).length) keep.accountOrder = state.accountOrder;
+    state.heldDevice = { ...(state.heldDevice || {}), [owner]: keep };
+  }
+  Object.assign(state, personalDefaults());
+  if (legacy) Object.assign(state, legacy);
+}
+
+// What a Sign out would remove that the account doesn't keep, as the words to
+// name in the confirm (UI/UX §3). The AI key counts only when the account's
+// copy isn't the same key: then it is saved only on this device.
+function deviceOnlyItems(accountKey) {
+  const items = [];
+  if (Object.values(fxManualSets(state.fx, state.currency)).some(set => Object.keys(set || {}).length)) items.push('so_item_rates');
+  if (Object.keys(state.importPrefs || {}).length) items.push('so_item_import');
+  if ((state.costConfirmed || []).length || (state.alertKept || []).length) items.push('so_item_datacheck');
+  if (state.geminiKey && state.geminiKey !== accountKey) items.push('so_item_aikey');
+  return items;
+}
+// "your own exchange rates, Data check answers and AI key"
+function listText(parts) {
+  if (parts.length < 2) return parts.join('');
+  return parts.slice(0, -1).join(t('list_sep')) + t('list_and') + parts[parts.length - 1];
+}
+function signOutMessage(waiting, items) {
+  const changes = waiting ? tFill(waiting === 1 ? 'signout_msg_one' : 'signout_msg_many', { n: waiting }) : '';
+  if (!items.length) return changes;
+  const list = listText(items.map((k, i) => i ? t(k) : tFill('so_first', { item: t(k) })));
+  return changes ? changes + '\n\n' + tFill('signout_device_also', { list }) : tFill('signout_device_only', { list });
+}
+// App Lock belongs to the person who set it (B-20): someone else signing in on
+// this device is never asked for that PIN, and it doesn't lock them out later.
+function appLockOn(uid = state.userId) {
+  if (!state.appLockEnabled || !state.appLockPinHash) return false;
+  return !state.appLockUser || !uid || state.appLockUser === uid;
+}
+
+async function snLogout() {
+  const uid = state.userId;
+  // Send what's waiting first; ask only if something still hasn't gone (B-20).
+  if (uid && navigator.onLine !== false) { try { await flushOutbox(); } catch (e) {} }
+  // Refused changes (Sync problems) count too: they go with the rest.
+  const waiting = uid ? [...outbox(), ...rejectedWrites()].filter(o => o.userId === uid).length : 0;
+  // So do settings kept only on this device: named, never lost silently.
+  const accountKey = uid && state.geminiKey ? await fetchAccountAIKey() : '';
+  const items = deviceOnlyItems(accountKey);
+  if (waiting || items.length) {
+    const ok = await showConfirm(t('signout_title'), signOutMessage(waiting, items), t('signout_ok'), 'btn-coral');
+    if (!ok) return;
+  }
+  try { await sb.auth.signOut(); } catch(_) {}
+  // Signing out on purpose: this person's unsent changes go with the rest of
+  // their data (they were told), so nothing of theirs is left on the device.
+  if (uid) {
+    state.outbox = outbox().filter(o => o.userId !== uid);
+    state.outboxRejected = rejectedWrites().filter(o => o.userId !== uid);
+    if (state.heldPrefs) delete state.heldPrefs[uid];
+    if (state.heldDevice) delete state.heldDevice[uid];
+  }
+  clearPersonalData(false);
+  state.userId = null;
   saveState();
+  renderAll();
+  _populateSettingsUI();
+  resetAccountFields();
+  // The sign-in screen doesn't offer this person's email to the next one.
+  const liUser = document.getElementById('sn-li-username');
+  if (liUser) liUser.value = '';
   _showSNLogin();
-  showToast('Signed out', 'info');
+  showToast(t('toast_signed_out'), 'info');
 }
 
 function _showSNLogin() {
@@ -15017,6 +15270,15 @@ async function snLoadAll({ quiet = false } = {}) {
     // Migration 008 run? Until it is, owed/settles/receipts stay on the device
     // and no write names those columns.
     if (txns.length) state.txnExtrasSynced = Object.prototype.hasOwnProperty.call(txns[0], 'owed_by');
+    else {
+      // No rows yet to tell from (a new account): ask for the column itself, so
+      // "Someone will pay me back" and a receipt reach the server from the first
+      // row (B-24). Only "no such column" means update 008 hasn't run; any other
+      // failure leaves the answer as it was.
+      const probe = await sb.from('transactions').select('owed_by').limit(1);
+      if (!probe.error) state.txnExtrasSynced = true;
+      else if (probe.error.code === '42703' || probe.error.code === 'PGRST204') state.txnExtrasSynced = false;
+    }
 
     // Rebuild each transfer leg's peer-account label from its partner row.
     const tgroups = {};
@@ -15209,6 +15471,14 @@ function _renderProfileView() {
     if (editName)  editName.value  = displayName;
     if (editEmail) editEmail.value = state.userEmail || '';
     if (editIncome) editIncome.value = state.monthlyIncomeTarget || '';
+  } else {
+    // No one's details yet (signed out, or the next person's still loading):
+    // nothing of the last person's stays on the page (B-20).
+    const av = el('prof-avatar');
+    if (av) { av.textContent = ''; av.style.background = '#8B5CF6'; }
+    ['prof-display-name', 'prof-username', 'prof-email'].forEach(id => set(id, ''));
+    ['prof-detail-name', 'prof-detail-username', 'prof-detail-email'].forEach(id => set(id, '—'));
+    ['prof-edit-name', 'prof-edit-email', 'prof-edit-income'].forEach(id => { const e = el(id); if (e) e.value = ''; });
   }
 
   set('prof-stat-txn',   countEvents(state.transactions));
@@ -15292,16 +15562,41 @@ async function changePassword() {
 // Populate settings fields from persisted state. Split out from startApp() so
 // the PIN-recovery path can call it too, without re-running the auth branch
 // it would otherwise trigger a second time.
-function _populateSettingsUI() {
+// The AI key box shows this person's key or nothing (B-20): a key left in the
+// box from someone else would go to this person's account on Save.
+function fillAIKeyBox() {
   const aiIn = document.getElementById('gemini-key-input');
-  if (aiIn && state.geminiKey) aiIn.value = state.geminiKey;
+  if (aiIn) aiIn.value = state.geminiKey || '';
   const aiStatus = document.getElementById('ai-key-status');
-  if (aiStatus && state.geminiKey) {
+  if (!aiStatus) return;
+  if (state.geminiKey) {
     aiStatus.style.display = 'block';
     aiStatus.style.background = 'var(--jade-s)';
     aiStatus.style.color = 'var(--jade-t)';
     aiStatus.textContent = t('toast_groq_saved');
+  } else {
+    aiStatus.style.display = 'none';
+    aiStatus.textContent = '';
   }
+}
+
+// When the person on this device changes (B-20), every box and line that
+// shows one account's own data is refilled from the new person's (or emptied),
+// and anything typed but not saved is cleared, so nothing of one person's can
+// be seen by, or saved to the account of, the next.
+function resetAccountFields() {
+  ['prof-pw-current', 'prof-pw-new', 'prof-pw-confirm', 'applock-pin', 'applock-pin-confirm', 'save-search-name',
+   'plan-text', 'plan-amount', 'plan-date'].forEach(id => {
+    const el = document.getElementById(id); if (el) el.value = '';
+  });
+  try { clearFilters(); } catch (e) {}
+  fillAIKeyBox();
+  try { renderNotifySettings(); } catch (e) {}
+  try { _renderProfileView(); _updateSNConnCard(); } catch (e) {}
+}
+
+function _populateSettingsUI() {
+  fillAIKeyBox();
   const curSel = document.getElementById('currency-select');
   if (curSel) curSel.value = state.currency || 'SGD';
   const langSel = document.getElementById('language-select');
@@ -15312,20 +15607,22 @@ function _populateSettingsUI() {
   _refreshAppLockUI();
 }
 
-let _hadSavedStateAtBoot = false;
-
 // Everything that used to run unconditionally in init() now waits behind the
 // PIN gate (if one is set) — nothing here runs, and nothing is rendered, until
 // submitPinUnlock() or submitPinRecovery() calls this.
 async function startApp() {
-  if (!_hadSavedStateAtBoot) loadSampleData(); else renderAll();
+  // A device with nothing saved starts with an empty book, never the samples:
+  // whoever signs in would see them while their own book loads (B-19).
+  renderAll();
   _populateSettingsUI();
 
   // With App Lock on, a fresh page load always demands a full sign-in — no
   // silent session restore. The idle re-lock is different: that keeps the
   // session alive and only asks for the PIN, so stepping away for a minute
   // costs a PIN, while actually reopening the app costs password + PIN.
-  if (state.appLockEnabled && state.appLockPinHash) {
+  // Only for the PIN's owner: someone else's book on this device opens as
+  // usual (B-20). A device with no book yet, or a lock with no owner, asks.
+  if (appLockOn(state.bookUser)) {
     _showSNLogin();
     return;
   }
@@ -15522,7 +15819,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 }
 
 (function init() {
-  _hadSavedStateAtBoot = loadState();
+  loadState();
   // Before anything renders, so a dark-theme user never sees a white flash.
   applyTheme();
   // The PIN gate lives after authentication now (see _revealAppAfterAuth), not

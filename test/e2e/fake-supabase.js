@@ -16,6 +16,20 @@
 //                           Postgres's own error code
 //   window.__sb.readDelay   ms each select waits before answering (a slow line)
 //   window.__sb.writeDelay  ms each write waits before answering
+//   window.__sb.failSelect  { table: error }: selects of that table are
+//                           refused with it (a 500, or PGRST205 for a missing table).
+//                           A function fn(query) instead answers per query: an error,
+//                           or null to answer as usual (query.cols is what select() named)
+//   window.__sb.failIf      fn(query): an error refuses that one write with it, null
+//                           lets it through (e.g. only next_run_date updates fail)
+//   window.__sb.rls         true: row-level security as the live database has it.
+//                           A select returns only the signed-in person's rows, and a
+//                           write naming someone else's user_id, or with no one
+//                           signed in, is refused with 42501. Every call records
+//                           who was signed in when it was made (call.as)
+//   window.__sb.users       { email: { id, password } }: who can sign in. With
+//                           none (the default) every sign-in fails as before
+//   window.__sb.session     the signed-in session, or null (signOut clears it)
 //   window.__sb.onSelect    fn(query) called as each select is answered, before
 //                           its rows are read: lets a check change the server
 //                           between two pages of one load
@@ -24,7 +38,7 @@
 //                           would (off by default; the older checks never set it)
 (function () {
   const sb = window.__sb = { calls: [], failWrites: false, failWith: null, tables: {}, apply: false, without: {}, noTables: [],
-                             readDelay: 0, writeDelay: 0, onSelect: null, pg: false };
+                             readDelay: 0, writeDelay: 0, onSelect: null, pg: false, failSelect: {}, failIf: null, rls: false, users: {}, session: null };
   // column: [type, required, default]
   const S = (o) => o;
   const SCHEMA = {
@@ -148,6 +162,20 @@
     if (lim) out = out.slice(0, lim[1][0]);
     return out;
   }
+  // sb.rls: a write is the signed-in person's own, or it is refused (42501).
+  // An update or delete never reaches anyone else's row: to it they aren't
+  // there, so it changes nothing, as Postgres does (see write()).
+  const othersRow = (r, q) => 'user_id' in r && String(r.user_id) !== String(q.as);
+  function rlsRefuses(q) {
+    if (!q.as) return true;
+    const list = q.op === 'insert' || q.op === 'upsert' ? (Array.isArray(q.row) ? q.row : [q.row]) : q.op === 'update' ? [q.patch] : [];
+    if (list.some(r => r && 'user_id' in r && String(r.user_id) !== String(q.as))) return true;
+    if (q.op === 'upsert') {   // the conflicting row is someone else's
+      const rows = sb.tables[q.table] || [], key = KEY[q.table] || 'id';
+      return rows.some(r => othersRow(r, q) && list.some(x => x && String(x[key]) === String(r[key])));
+    }
+    return false;
+  }
   const later = (ms, v) => ms > 0 ? new Promise(r => setTimeout(() => r(v), ms)) : Promise.resolve(v);
   function write(q) {
     const table = q.table, rows = sb.tables[table] = sb.tables[table] || [];
@@ -170,7 +198,7 @@
       return null;
     }
     if (q.op === 'update') {
-      const hit = rows.filter(r => matches(r, q.filters));
+      const hit = rows.filter(r => matches(r, q.filters) && !(sb.rls && othersRow(r, q)));
       for (const r of hit) {
         const c = checked(table, q.patch, r);
         if (c.e) return c.e;
@@ -178,7 +206,7 @@
       }
       return null;
     }
-    if (q.op === 'delete') { sb.tables[table] = rows.filter(r => !matches(r, q.filters)); return null; }
+    if (q.op === 'delete') { sb.tables[table] = rows.filter(r => !matches(r, q.filters) || (sb.rls && othersRow(r, q))); return null; }
     return null;
   }
   function query(table) {
@@ -188,17 +216,25 @@
       upsert(row) { q.op = 'upsert'; q.row = row; return api; },
       update(patch) { q.op = 'update'; q.patch = patch; return api; },
       delete() { q.op = 'delete'; return api; },
-      select() { return api; },
+      select(cols) { if (q.op === 'select') q.cols = cols; return api; },
       then(resolve, reject) {
+        q.as = sb.session ? sb.session.user.id : null;
         sb.calls.push(q);
         let res;
+        const failSel = q.op === 'select' && (sb.failSelect || {})[table];
+        const selErr = typeof failSel === 'function' ? failSel(q) : failSel;
+        const writeErr = q.op !== 'select' && typeof sb.failIf === 'function' ? sb.failIf(q) : null;
         if (sb.noTables.includes(table)) {
           // A table a migration hasn't made yet, as PostgREST says it.
           res = { data: null, error: { code: 'PGRST205', message: `Could not find the table 'public.${table}' in the schema cache` } };
+        } else if (selErr) {
+          res = { data: null, error: selErr };
         } else if (q.op === 'select') {
           if (sb.onSelect) sb.onSelect(q);
           // As Postgres returns them: every column the table has, null where unset.
-          let rows = (sb.pg ? pgSelect(sb.tables[table] || [], q.filters) : (sb.tables[table] || [])).map(r => {
+          let all = sb.tables[table] || [];
+          if (sb.rls) all = all.filter(r => !('user_id' in r) || (q.as && String(r.user_id) === String(q.as)));
+          let rows = (sb.pg ? pgSelect(all, q.filters) : all).map(r => {
             if (!sb.apply) return r;
             const out = Object.assign({}, r);
             if (SCHEMA[table]) Object.keys(SCHEMA[table]).forEach(c => { if (!hasCol(table, c)) delete out[c]; else if (!(c in out)) out[c] = null; });
@@ -208,6 +244,10 @@
           if (range) rows = rows.slice(range[1][0], range[1][1] + 1);
           const one = q.filters.some(f => f[0] === 'maybeSingle' || f[0] === 'single');
           res = { data: one ? (rows[0] || null) : rows, error: null };
+        } else if (writeErr) {
+          res = { data: null, error: writeErr };
+        } else if (sb.rls && rlsRefuses(q)) {
+          res = { data: null, error: err('42501', `new row violates row-level security policy for table "${table}"`) };
         } else if (sb.failWith) {
           res = { data: null, error: sb.failWith };
         } else if (sb.failWrites) {
@@ -228,12 +268,24 @@
     });
     return api;
   }
+  // Sign-in for the tests that need people (B-20: two on one device). With no
+  // users set, every sign-in fails as it always has.
+  const listeners = [];
+  const tell = (event, session) => listeners.slice().forEach(cb => { try { cb(event, session); } catch (e) {} });
   const auth = {
-    getSession: async () => ({ data: { session: null } }),
-    getUser: async () => ({ data: { user: null } }),
-    onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
-    signOut: async () => ({ error: null }),
-    signInWithPassword: async () => ({ data: {}, error: { message: 'No network in tests' } }),
+    getSession: async () => ({ data: { session: sb.session || null } }),
+    getUser: async () => ({ data: { user: sb.session ? sb.session.user : null } }),
+    onAuthStateChange: cb => { listeners.push(cb); return { data: { subscription: { unsubscribe() { const i = listeners.indexOf(cb); if (i >= 0) listeners.splice(i, 1); } } } }; },
+    signOut: async () => { sb.calls.push({ table: 'auth', op: 'signOut' }); const had = !!sb.session; sb.session = null; if (had) tell('SIGNED_OUT', null); return { error: null }; },
+    signInWithPassword: async ({ email, password } = {}) => {
+      const u = (sb.users || {})[email];
+      if (!u) return { data: {}, error: { message: 'No network in tests' } };
+      if (u.password !== password) return { data: {}, error: { message: 'Invalid login credentials' } };
+      sb.calls.push({ table: 'auth', op: 'signIn', email });
+      sb.session = { access_token: 'test-token-' + u.id, user: { id: u.id, email } };
+      tell('SIGNED_IN', sb.session);
+      return { data: { session: sb.session, user: sb.session.user }, error: null };
+    },
     signUp: async () => ({ data: {}, error: { message: 'No network in tests' } }),
     resetPasswordForEmail: async () => ({ data: {}, error: null }),
     updateUser: async () => ({ data: {}, error: null })

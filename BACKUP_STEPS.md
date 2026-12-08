@@ -133,6 +133,13 @@ There is no import button in the app. Restore is a SQL job:
    purchase comes back as a stray expense and income.
 4. Insert with your own `user_id`, or let the column default to `auth.uid()` when
    running as yourself.
+5. Keep each row's `created_at` from the file. Budgets and bills use it: roll
+   over starts in the month after a budget was set up, and a bill is not
+   "missed" in months before it was set up. If a budget or bill has no
+   `created_at` (a file in format 2, or one exported before 8 Dec 2026), insert
+   the date of the oldest transaction in the file instead. Never leave it to
+   default to today, or every earlier month loses roll over and shows its bills
+   as "Not set up yet".
 
 ### From a `pg_dump`
 
