@@ -1,7 +1,10 @@
 #!/usr/bin/env node
 /*
- * Copies the PFMT SHARED MONEY RULES block out of index.html and into the
- * pfmt-notify Edge Function, so the two never drift by hand.
+ * Copies the PFMT SHARED MONEY RULES block out of index.html and into
+ * supabase/functions/_shared/shared-money-rules.js, which both Edge Functions
+ * (pfmt-notify, pfmt-telegram) import, so the copies never drift by hand.
+ * _shared/ is Supabase's layout for code used by more than one function:
+ * each function's deploy bundles it.
  *
  *   node tools/sync-shared-rules.js          # write
  *   node tools/sync-shared-rules.js --check  # exit 1 if out of date
@@ -20,7 +23,7 @@ const path = require('path');
 
 const ROOT  = path.join(__dirname, '..');
 const HTML  = path.join(ROOT, 'index.html');
-const FN    = path.join(ROOT, 'supabase', 'functions', 'pfmt-notify', 'shared-money-rules.js');
+const FN    = path.join(ROOT, 'supabase', 'functions', '_shared', 'shared-money-rules.js');
 const BEGIN = 'PFMT SHARED MONEY RULES — v1 — BEGIN';
 const END   = 'PFMT SHARED MONEY RULES — v1 — END';
 
@@ -39,7 +42,7 @@ function sliceBlock(src, file) {
 const html = fs.readFileSync(HTML, 'utf8');
 const fn   = fs.readFileSync(FN, 'utf8');
 const want = sliceBlock(html, 'index.html').text;
-const have = sliceBlock(fn, 'pfmt-notify/shared-money-rules.js');
+const have = sliceBlock(fn, '_shared/shared-money-rules.js');
 
 if (want === have.text) {
   console.log('shared money rules: in sync');
@@ -50,4 +53,4 @@ if (process.argv.includes('--check')) {
   process.exit(1);
 }
 fs.writeFileSync(FN, fn.slice(0, have.from) + want + fn.slice(have.to));
-console.log(`shared money rules: copied ${want.split('\n').length - 1} lines into pfmt-notify/shared-money-rules.js`);
+console.log(`shared money rules: copied ${want.split('\n').length - 1} lines into _shared/shared-money-rules.js`);

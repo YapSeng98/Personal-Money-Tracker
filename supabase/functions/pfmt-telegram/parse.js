@@ -18,8 +18,18 @@
 // Words before the amount are the description (or the words after, when the
 // amount comes first); words after it are an account hint.
 //
-// Money in (Finance's rule, S-02):
+// Money in (Finance's rules, S-02 and S-06):
 //   1. A leading +, or "income" / "salary in" first → income, always.
+//   1a. "dividend(s)" or "payroll" anywhere → income ("dbs dividend 120"),
+//      unless a cost word says it is a cost of them ("dividend tax 30",
+//      "payroll fee 25", "payroll software 30").
+//   1b. A pay word that is the WHOLE description, not counting an account
+//      hint after the amount → income: "salary 4000", "4000 salary",
+//      "bonus 2000 dbs", "interest 3.50" (not bare "pay": "pay 50" is you
+//      paying). With more words it is spending as
+//      typed: "maid salary 750", "pay rent 1500", "card interest 25",
+//      "kids allowance 50". "pay back 46" is you paying someone back. A
+//      typed minus always means money out: "-4000 salary" is spending.
 //   2. "got" / "received" with a pay word (salary, pay, payroll, bonus, wages,
 //      allowance, commission, dividend, interest) → income. "pay back" is not
 //      a pay word: "got 46 from alex pay back" is still from Alex.
@@ -36,7 +46,13 @@ const NUMBER = /(^|\s)([+-]?)(S\$|US\$|A\$|USDT|SGD|MYR|USD|AUD|RM|\$)?\s?(\d{1,
 const CUR_MARK = { 'S$': 'SGD', SGD: 'SGD', RM: 'MYR', MYR: 'MYR', 'US$': 'USD', USD: 'USD', 'A$': 'AUD', AUD: 'AUD', USDT: 'USDT', $: null };
 const INCOME_WORDS = /^(income|salary in)\b\s*/i;
 const GOT_WORDS = /^(got|received|receive)\b\s*/i;
+// After got / received, any of these anywhere is pay, never "pay back".
 const PAY_WORDS = /\b(salary|pay(?!\s*back\b)|payroll|bonus|wages|allowance|commission|dividends?|interest)\b/i;
+// With no got / + / income (S-06): these anywhere, unless a cost word is there…
+const INCOME_ANYWHERE = /\b(dividends?|payroll)\b/i;
+const COST_WORDS = /\b(tax(?![\s-]*free\b)|taxes|fee|fees|charge|charges|cost|costs|software|subscription)\b/i;   // "tax-free" is no cost
+// …and these only as the whole description.
+const PAY_ALONE = /^(salary|wages|bonus|allowance|commission|interest)$/i;
 const CLAIM_WORDS_IN = /\b(reimburse|reimbursed|reimbursements?|claims?)\b/i;
 const CW = '(?:claims?|claimable|reimburse|reimbursable)';
 const CLAIM_SPEND = new RegExp(`^${CW}\\b|\\b${CW}$|\\b(?:to|for)\\s+${CW}\\b`, 'i');
@@ -74,6 +90,9 @@ export function parseQuickAdd(text) {
   const before = t.slice(0, a.at).trim(), after = t.slice(a.end).trim();
   let description = before, hint = after;
   if (!description) { description = after; hint = ''; }
+  // A typed minus is money out, whatever the words say ("-4000 salary").
+  if (type === 'expense' && a.sign !== '-' &&
+      ((INCOME_ANYWHERE.test(t) && !COST_WORDS.test(t)) || PAY_ALONE.test(description.replace(/^(for|on)\s+/i, '').trim()))) type = 'income';
   // "got 46 from alex [to maybank]": money in from a person, named after
   // "from"; an account may follow "to" or "into". It is still income here —
   // only the book can say whether they owed it (index.ts).
@@ -150,6 +169,66 @@ export function chooseCategory(recent, parsed) {
     if (r.type === parsed.type && norm(r.description) === norm(parsed.description) && r.category && r.category !== 'Transfer') count[r.category] = (count[r.category] || 0) + 1;
   });
   return Object.keys(count).sort((a, b) => count[b] - count[a])[0] || 'Other';
+}
+
+// ── Money into your own investment account (B-37 (4)) ─────────────
+// A top-up is a transfer, not spending, and quick add can't make a transfer:
+// anything it booked would count as spending (and learning "Investment" from
+// past rows would file it as Investment costs again). So such a message adds
+// nothing, and the reply says to add it in the app as a Transfer. An expense
+// message (not a claim) is a top-up when (PLAN.md B-37 (4), PM and Finance):
+//   T1  its description names one of your active Investment or Crypto
+//       accounts, not the one paying, and holds nothing but that name and
+//       top-up words ("kentrade 5000", "transfer to kentrade 5000 dbs");
+//   T2  it has a top-up word and the category learned from past rows would be
+//       Investment ("top up 500").
+// Any other word lets it through as a cost ("kentrade fee 12"), with Data
+// check as the safety net. Also still spending: "fee 12 kentrade" (paid from
+// KenTrade), "ezlink top up 20" (learned Transport), "crypto course 300" (a
+// plain word, as in Data check: Investment, Crypto, Gold, Savings and Fund
+// name no one).
+const TOPUP_WORD = '(?:(?<![\\p{L}\\p{N}])(?:top[\\s-]?up|deposit|transfer\\s+to)(?![\\p{L}\\p{N}])|充值|入金)';
+const TOPUP = new RegExp(TOPUP_WORD, 'iu');
+const PLAIN_NAME = /^(investment|crypto|gold|savings|fund)$/i;
+const FILLER = /^(to|into|in|my|the)$/i;
+const asWord = name => new RegExp(`(?<![\\p{L}\\p{N}])${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}])`, 'giu');
+export function topUpInto(parsed, accounts, paying, learned) {
+  if (!parsed || parsed.type !== 'expense' || parsed.claim) return null;
+  const d = String(parsed.description || '').trim();
+  const named = (accounts || [])
+    .filter(a => a.is_active !== false && (a.type === 'Investment' || a.type === 'Crypto') && a.name !== paying &&
+                 norm(a.name) && !PLAIN_NAME.test(norm(a.name)))
+    .sort((a, b) => b.name.length - a.name.length)
+    .find(a => asWord(norm(a.name)).test(d));
+  if (named) {
+    const rest = d.replace(asWord(norm(named.name)), ' ').replace(new RegExp(TOPUP_WORD, 'giu'), ' ')
+                  .split(/\s+/).filter(w => w && !FILLER.test(w));
+    if (!rest.length) return { into: named.name };                       // T1
+  }
+  if (TOPUP.test(d) && learned === 'Investment') return { into: '' };     // T2
+  return null;
+}
+
+// ── Money out of your own investment account (S-08) ───────────────
+// The mirror of a top-up: money in from your own Investment or Crypto
+// account is a transfer out of it, not income, so it adds nothing and the
+// reply says to add it as a Transfer. Only for money in (got, received,
+// income or a leading +) with no pay word and no claim word, when "from X"
+// is such an account ("got 500 from kentrade [to dbs]"), or the whole
+// description is that account plus withdraw / withdrawal / from ("+500
+// kentrade withdrawal", "+500 kentrade"). Pay words win: "got 120 dividend
+// from kentrade" stays income, which is also the way through the reply offers
+// ("dividend 500 KenTrade").
+const WITHDRAW_WORD = /^(withdraw|withdrawal|withdrawn|from|my|the)$/i;
+export function withdrawalFrom(parsed, accounts, text) {
+  if (!parsed || parsed.type !== 'income' || PAY_WORDS.test(text) || CLAIM_WORDS_IN.test(text)) return null;
+  const said = norm(parsed.person || parsed.description);
+  const acc = (accounts || [])
+    .filter(a => a.is_active !== false && (a.type === 'Investment' || a.type === 'Crypto') && norm(a.name) && !PLAIN_NAME.test(norm(a.name)))
+    .sort((a, b) => b.name.length - a.name.length)
+    .find(a => asWord(norm(a.name)).test(said) &&
+               !said.replace(asWord(norm(a.name)), ' ').split(/\s+/).some(w => w && !WITHDRAW_WORD.test(w)));
+  return acc ? { from: acc.name, currency: acc.currency || '' } : null;
 }
 
 // ── Money owed to you ─────────────────────────────────────────────

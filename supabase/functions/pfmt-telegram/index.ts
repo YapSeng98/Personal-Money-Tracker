@@ -16,6 +16,9 @@
 //     set, setup is refused, so no other account can re-register the bot.
 //
 // Deploy:  supabase functions deploy pfmt-telegram --no-verify-jwt
+//   It imports ../_shared/shared-money-rules.js (the "Investment costs"
+//   label), Supabase's layout for shared code, which the deploy bundles; after
+//   any change to the shared rules redeploy BOTH functions.
 //   (Telegram sends no Supabase token; the webhook secret and, for setup, the
 //    user's token checked below by hand, are what guard it.)
 // Secrets: TELEGRAM_BOT_TOKEN (the one pfmt-notify uses), and PFMT_OWNER_IDS
@@ -24,7 +27,8 @@
 //   service key, which never leaves Supabase, so there is nothing new to set.
 //   (If that key is ever rotated, press "Turn on quick add" again.)
 
-import { parseQuickAdd, pickAccount, chooseCategory, owedItems, findOwed, sameSecret, webhookSecret, QUICK_ADD_NOTE, CLAIMS } from './parse.js';
+import { pfmtCategoryLabel } from '../_shared/shared-money-rules.js';
+import { parseQuickAdd, pickAccount, chooseCategory, topUpInto, withdrawalFrom, owedItems, findOwed, sameSecret, webhookSecret, QUICK_ADD_NOTE, CLAIMS } from './parse.js';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
 const SERVICE_KEY  = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? Deno.env.get('SUPABASE_SECRET_KEY') ?? '';
@@ -34,6 +38,10 @@ const TZ_OFFSET_MIN = 480;   // the book is kept in Singapore time
 // this many times what they owe (a round-up or a small extra is still them
 // paying you back; much more is something else, so it stays income).
 const PAYBACK_CAP = 1.25;
+// Finance, S-07: an amount this close to what is open in another currency
+// (and not to what is open in the home one) is probably that debt, so the bot
+// asks rather than book it in the home currency.
+const NEAR = 0.02;
 
 const CORS = {
   'Access-Control-Allow-Origin' : '*',
@@ -85,7 +93,7 @@ const HELP = [
   '• <code>lunch 12.50</code>',
   '• <code>grab 18.40 maybank</code> (an account after the amount)',
   '• <code>RM25 nasi lemak</code> or <code>lunch 25 usd</code> (in an account in that currency)',
-  '• <code>+4000 salary</code> for money in',
+  '• <code>salary 4000</code>, <code>dbs dividend 120</code> or <code>+4000</code> for money in (a + always means money in)',
   '• <code>got 46 from alex</code>: a payback if Alex owes you about that much, otherwise income',
   '• <code>got 120 reimbursement</code> for a claim paid back, <code>taxi claim 18.40</code> for spending to claim',
   'The category and account are taken from what you entered before for the same thing.',
@@ -111,11 +119,23 @@ async function handleSetup(req: Request) {
 
 type Parsed = { type: string; amount: number; description: string; hint: string; currency?: string; person?: string;
                 claim?: boolean; preferAccount?: string; ambiguous?: number[] };
-type Account = { name: string; currency?: string; is_active?: boolean };
+type Account = { name: string; currency?: string; is_active?: boolean; type?: string };
 type Owed = { txn: Record<string, unknown>; who: string; left: number; currency: string };
 const round2 = (n: number) => Math.round(n * 100) / 100;
 const KIND: Record<string, string> = { expense: 'Expense', income: 'Income', payback: 'Payback' };
 const titled = (s: string) => s.replace(/(^|\s)\S/g, c => c.toUpperCase());
+// The amount as it would be typed again: digits, no separators, and the
+// currency mark if one was typed ("RM5000"); with cents if `cents`.
+const retyped = (p: { amount: number; currency?: string }, cents = false) =>
+  (p.currency ? (SYM[p.currency] ?? p.currency).trim() : '') + (Number.isInteger(p.amount) && !cents ? String(p.amount) : p.amount.toFixed(2));
+// The "send this instead" line of a refusal: the first message that would
+// really go through as meant, else no line rather than one that refuses
+// again. (With an account named "Moomoo 2", "moomoo 2 fee 300" is two
+// amounts, so "moomoo 2 fee 300.00" is offered: a figure with cents wins.)
+const offer = (what: string, msgs: string[], ok: (p: Parsed) => boolean) => {
+  const msg = msgs.find(m => { const p = parseQuickAdd(m) as Parsed | null; return !!p && !p.ambiguous && ok(p); });
+  return msg ? `\nIf it's ${what}, send: <code>${esc(msg)}</code>` : '';
+};
 const listed = (xs: string[], last = 'and') => xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} ${last} ${xs[xs.length - 1]}`;
 
 // What the app lists as owed to this user (index.html owedItems, copied in
@@ -175,10 +195,22 @@ async function handleMessage(msg: { chat?: { id?: number | string }; text?: stri
   // stored with '' counts like one with null (B-42); trade-off: transfer legs
   // now use up some of the 2,000 rows, so a very busy book sees fewer.
   const [accounts, recentRows] = await Promise.all([
-    dbGet(`accounts?user_id=eq.${uid}&select=name,currency,is_active`),
+    dbGet(`accounts?user_id=eq.${uid}&select=name,currency,is_active,type`),
     dbGet(`transactions?user_id=eq.${uid}&date=gte.${daysAgo(180)}&select=description,category,account,type,transfer_group&order=date.desc&limit=2000`)
   ]);
   const recent = (recentRows as Record<string, unknown>[]).filter(r => !r.transfer_group);
+
+  // Money in from your own investment account is a transfer out of it: add
+  // nothing, say so, and give the message that books a dividend instead (S-08).
+  const outOf = withdrawalFrom(parsed, accounts, text) as { from: string; currency: string } | null;
+  if (outOf) {
+    const named = (accounts as Account[]).find(a => a.name === outOf.from);
+    await reply(chatId, `${money(parsed.amount, parsed.currency || outOf.currency || home)} out of <b>${esc(outOf.from)}</b> looks like a transfer ` +
+                        `from your own investment account, not income. Nothing was added. Add it in PFMT as a Transfer from ${esc(outOf.from)}.` +
+                        offer('a dividend', [false, true].map(c => `dividend ${retyped(parsed, c)} ${outOf.from.toLowerCase()}`), p => p.type === 'income' &&
+                              !withdrawalFrom(p, accounts, `dividend ${p.hint}`) && pickAccount(accounts, recent, p, home).account === named));
+    return json({ ok: true, added: false, withdrawal: true });
+  }
 
   // Money in, by Finance's rule (S-02; parse.js says which words do what):
   //   • "got 120 reimbursement" → a payback in Claims, always (a refund, never
@@ -195,7 +227,9 @@ async function handleMessage(msg: { chat?: { id?: number | string }; text?: stri
   // With no currency typed, and what is owed spread over more than one
   // currency, the amount is taken in the home currency if it fits there; if
   // it fits only another currency, nothing is added and the reply asks which
-  // (a claim refund always asks, since it is never income).
+  // (a claim refund always asks, since it is never income). It also asks when
+  // the amount is within 2% of what is open in another currency but not of
+  // what is open in the home one (S-07: S$46 and RM30 open, "got 30").
   // In spending, "taxi claim 18.40" goes in Claims, to be claimed back.
   let owed: Owed[] = [], settles = '', note = '', open = 0;
   let category = '', description = parsed.description;
@@ -210,14 +244,16 @@ async function handleMessage(msg: { chat?: { id?: number | string }; text?: stri
     const curs = [...new Set(found.map(x => x.currency))].sort((a, b) => a === home ? -1 : b === home ? 1 : a.localeCompare(b));
     const openIn = (c: string) => round2(found.filter(x => x.currency === c).reduce((sum, x) => sum + x.left, 0));
     const fits = (c: string) => parsed.amount <= PAYBACK_CAP * openIn(c) + 0.005;
+    const near = (c: string) => openIn(c) > 0 && Math.abs(parsed.amount - openIn(c)) <= NEAR * openIn(c) + 0.005;
     const owedText = listed(curs.map(c => money(openIn(c), c)));
     const ref = found[0];
     const claims = ref ? ref.who === 'Claim' || claimIn : /^(company|work|office|employer)\b/i.test(String(parsed.person));
     const who = ref ? ref.who : titled(String(parsed.person));
     let useCur = ref ? ref.currency : '';   // typed, or only one: that currency (else the newest item's)
     if (!parsed.currency && curs.length > 1) {
-      if (curs.includes(home) && fits(home)) useCur = home;
-      else if (claimIn || curs.some(fits)) {
+      const otherDebt = !near(home) && curs.some(c => c !== home && near(c));
+      if (!otherDebt && curs.includes(home) && fits(home)) useCur = home;
+      else if (claimIn || otherDebt || curs.some(fits)) {
         await reply(chatId, `${claims ? 'Your open claims are' : esc(who) + ' owes you'} ${owedText}, so nothing was added. ` +
                             `Send it again with ${listed(curs.map(c => (SYM[c] ?? c).trim()), 'or')} before the amount.`);
         return json({ ok: true, parsed: false, currencies: curs });
@@ -258,6 +294,19 @@ async function handleMessage(msg: { chat?: { id?: number | string }; text?: stri
   const acc = pick.account;
   if (!acc) { await reply(chatId, 'Add an account in PFMT first, then try again.'); return json({ ok: true, account: false }); }
   const cur = acc.currency || home;
+  // Money into your own investment account is a transfer: add nothing, say
+  // so, and give the message that books a fee instead (B-37 (4); topUpInto).
+  const into = topUpInto(parsed, accounts, acc.name, chooseCategory(recent, parsed)) as { into: string } | null;
+  if (into) {
+    await reply(chatId, (into.into
+      ? `${money(parsed.amount, cur)} into <b>${esc(into.into)}</b> looks like a transfer to your own investment account, not spending. Nothing was added. Add it in PFMT as a Transfer to ${esc(into.into)}.`
+      : `${money(parsed.amount, cur)} into an investment account looks like a transfer, not spending. Nothing was added. Add it in PFMT as a Transfer.`) +
+      offer('a fee', [false, true].map(c => (into.into ? into.into.toLowerCase() + ' ' : '') + `fee ${retyped(parsed, c)}`), p => {
+        const via = pickAccount(accounts, recent, p, home) as { account?: Account };
+        return p.type === 'expense' && !!via.account && !topUpInto(p, accounts, via.account.name, chooseCategory(recent, p));
+      }));
+    return json({ ok: true, added: false, topUp: true });
+  }
   const row: Record<string, unknown> = { id: crypto.randomUUID(), user_id: uid, type: parsed.type, amount: parsed.amount, description,
                 category: category || chooseCategory(recent, parsed), account: acc.name, currency: cur, date: today(), notes: QUICK_ADD_NOTE };
   if (settles) row.settles = settles;
@@ -285,7 +334,7 @@ async function handleMessage(msg: { chat?: { id?: number | string }; text?: stri
     after = '\nIn Claims, to be claimed back.';
   }
   await reply(chatId, `✅ Logged <b>${esc(row.description)}</b> ${row.type === 'expense' ? '−' : '+'}${money(parsed.amount, cur)}\n` +
-                      `${KIND[row.type as string] ?? esc(row.type)} · ${esc(row.category)} · ${esc(row.account)} · today${after}\n` +
+                      `${KIND[row.type as string] ?? esc(row.type)} · ${esc(pfmtCategoryLabel(row.category, row.type, ''))} · ${esc(row.account)} · today${after}\n` +
                       'Send <code>undo</code> to remove it.');
   return json({ ok: true, id: row.id });
 }

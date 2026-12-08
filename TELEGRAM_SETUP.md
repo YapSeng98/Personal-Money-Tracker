@@ -213,16 +213,23 @@ Message your bot and the transaction is added to your book, dated today. The
 account is the one you name after the amount, or the one you used before for
 the same thing, and the category is the one you used before.
 
+The bot works as described here once `pfmt-telegram` has been deployed from
+this version (see "If you ever need to redeploy the function" below). Until
+then it keeps the behaviour of the version you last deployed.
+
 | You send | What is added |
 |---|---|
 | `lunch 12.50` | An expense of S$12.50 |
 | `grab 18.40 maybank` | An expense from Maybank, in Maybank's currency (an account named after the amount) |
 | `RM25 nasi lemak` or `lunch 25 usd` | An expense in that currency, from an account in that currency. With no account in it, nothing is added and the bot says so |
-| `+4000 salary` or `income 4000 salary` | Income of S$4,000.00. Start with `+` or `income` for money in |
+| `salary 4000`, `bonus 2000 dbs` or `dbs dividend 120` | Income. Salary, bonus, wages, allowance, commission and interest mean income when they are the whole description; dividend and payroll mean income anywhere, unless a cost word such as tax, fee or software is there too. `maid salary 750`, `pay rent 1500`, `card interest 25` and `dividend tax 30` stay expenses |
+| `+4000` or `income 4000 salary` | Income of S$4,000.00. A `+` or `income` at the start always means money in |
 | `got 46 from alex` | A payback, if Alex owes you at least about that much (the amount is at most 1.25 times what Alex owes). It is booked in the currency Alex owes and comes off what Alex owes in Owed to you. Otherwise it is income |
 | `got 3500 salary from company` | Income. After got or received, words such as salary, pay, bonus, wages, dividend or interest always mean income |
 | `got 120 reimbursement` | A claim paid back, in Claims. It lowers no spending |
 | `taxi claim 18.40` | An expense of S$18.40 in Claims, to claim back later. The word claim must come first or last, or after to or for (`taxi 18.40 to claim`). In the middle, as in `insurance claim excess 500`, it is just part of the description |
+| `kentrade 5000` or `top up kentrade 5000` | Nothing. Money into your own investment account is a transfer, not spending, so the bot asks you to add it in PFMT as a Transfer. If it was a fee, send the retype it suggests, such as `kentrade fee 5000` |
+| `got 500 from kentrade` | Nothing. Money out of your own investment account is a transfer, not income. If it was a dividend, send the retype it suggests, such as `dividend 500 kentrade` |
 
 The bot replies with what it added and where it went, for example:
 
@@ -234,8 +241,10 @@ Send undo to remove it.
 ```
 
 If someone owes you in more than one currency and the message names none, your
-main currency is used when the amount fits what is owed in it. If it fits only
-another currency, nothing is added and the bot asks:
+main currency is used when the amount fits what is owed in it. The bot asks
+instead, and adds nothing, when the amount fits only another currency, or when
+it matches what is owed in another currency but not in yours (Alex owes S$46
+and RM30: `got 30 from alex` asks). The question looks like this:
 
 ```
 Alex owes you S$10.00 and RM100.00, so nothing was added. Send it again with S$ or RM before the amount.
@@ -247,8 +256,10 @@ way, except that a reimbursement is never income: the bot asks instead.
 Send `undo` to remove the last one added from Telegram, or `help` for the
 examples. With two numbers, the one with decimals or a currency mark is the
 amount (`2 coffees 9.80` is S$9.80). When neither stands out, as in `lunch 12 15`,
-the bot asks which one instead of guessing. A message without `+`, `income`,
-`got` or `received` is always an expense: `salary 4000` is booked as spending.
+the bot asks which one instead of guessing. A word such as salary or interest
+means income only on its own; with other words it is spending. To be sure money
+is counted as in, start with `+` or `income`. A typed `-` always means money
+out: `-4000 salary` is an expense.
 
 Quick add uses the same bot and chat id as the alerts. It needs the
 `TELEGRAM_BOT_TOKEN` secret, plus one more: `PFMT_OWNER_IDS`, your own user id,
@@ -267,9 +278,8 @@ quick add** again.)
    ```bash
    supabase functions deploy pfmt-telegram --no-verify-jwt
    ```
-   or paste `supabase/functions/pfmt-telegram/index.ts` and `parse.js` into
-   **Edge Functions → Deploy a new function → Via Editor**, named `pfmt-telegram`,
-   with "Verify JWT" off.
+   Use the CLI: it also bundles `supabase/functions/_shared/`, which
+   pfmt-telegram needs.
 4. In PFMT → **Settings → Alerts → Quick add from Telegram**, press **Turn on
    quick add**. That registers the function as your bot's webhook. Without
    `PFMT_OWNER_IDS`, or from any other account, the button is refused.
@@ -277,29 +287,27 @@ quick add** again.)
 Only a chat whose id is saved in exactly one PFMT account can add anything, and
 Telegram's own secret header is checked on every message.
 
-## If you ever need to redeploy the function
+## If you ever need to redeploy the functions
 
-Quick add lives in `supabase/functions/pfmt-telegram/` (`index.ts`, `parse.js`);
-deploy it the same way, with `--no-verify-jwt`. The alerts function is below.
+There are two functions, and both use the same money rules:
 
-The source is in `supabase/functions/pfmt-notify/`. Two files:
-
-- `index.ts` — the request handling, the Telegram call, the de-duplication
-- `shared-money-rules.js` — **generated**; the money maths, copied verbatim out of
-  `index.html` by `node tools/sync-shared-rules.js`
+- `supabase/functions/pfmt-notify/index.ts`: alerts. The request handling, the
+  Telegram call, the de-duplication.
+- `supabase/functions/pfmt-telegram/` (`index.ts`, `parse.js`): quick add.
+- `supabase/functions/_shared/shared-money-rules.js`: **generated**. The money
+  maths, copied verbatim out of `index.html` by `node tools/sync-shared-rules.js`.
 
 Never edit `shared-money-rules.js` by hand. Edit the block in `index.html`, run
-the sync tool, then run `node test/run-all.js` — one of the tests compares the two
+the sync tool, then run `node test/run-all.js`. One of the tests compares the two
 copies character for character and fails if they have drifted.
 
-With the Supabase CLI:
+**After any change to the money rules, redeploy both functions**, from the same
+version, with the Supabase CLI (it bundles `_shared/` into each):
 
 ```bash
 supabase functions deploy pfmt-notify --no-verify-jwt
+supabase functions deploy pfmt-telegram --no-verify-jwt
 ```
-
-Or paste both files into
-**[Edge Functions → Deploy a new function → Via Editor](https://supabase.com/dashboard/project/oqsqfrpblinvsizitmgl/functions)**.
 
 `--no-verify-jwt` is required: the nightly cron call carries no user token, it
 authenticates with `x-pfmt-cron-secret` instead. The function still verifies the

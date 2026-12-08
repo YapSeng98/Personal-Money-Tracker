@@ -223,6 +223,7 @@ body{font-family:var(--ff);background:transparent;color:var(--ink);display:flex;
 .kpi::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--grad-brand);opacity:.85;}
 .kpi:hover{transform:translateY(-2px);box-shadow:0 1px 2px rgba(15,23,42,.04),0 20px 40px -18px rgba(99,102,241,.3);}
 .msum-x{color:var(--sky-t);font-family:var(--fm);}
+.msum-adj{color:var(--ink2);font-family:var(--fm);}
 .msum-foot{font-size:11px;color:var(--muted);line-height:1.5;margin-top:8px;padding-top:8px;border-top:1px solid var(--border);}
 .budget-clickable{cursor:pointer;transition:transform .12s ease,box-shadow .12s ease,border-color .12s ease;}
 .budget-clickable:hover{transform:translateY(-2px);box-shadow:0 10px 26px -12px rgba(99,102,241,.4);border-color:var(--indigo);}
@@ -601,6 +602,7 @@ html[data-theme="dark"] select.form-input optgroup{color:var(--indigo-t);}
 .msum-bars .inc{background:var(--jade);}
 .msum-bars .back{background:color-mix(in srgb,var(--jade) 45%,var(--surface));}
 .msum-bars .xch{background:var(--sky);}
+.msum-bars .adj{background:var(--violet);}
 .msum-bars .exp{background:var(--coral);}
 /* Fixed layout with a set Month width, so the MYR, SGD and USD tables stacked
    here line their columns up instead of each sizing to its own figures. The
@@ -1282,6 +1284,16 @@ html[data-skin="command"] .hero-cur-net{text-shadow:0 0 22px rgba(120,190,255,.3
 .owed-hint{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.45;}
 .settle-note{font-size:12.5px;padding:8px 12px;border-radius:10px;background:var(--amber-s);color:var(--ink);margin:-4px 0 14px;}
 .settle-note[hidden]{display:none;}
+.inv-ask{padding:10px 12px;border-radius:10px;background:var(--sky-s);color:var(--ink);margin:-4px 0 14px;}
+.inv-ask[hidden]{display:none;}
+.inv-ask-q{font-size:13px;font-weight:700;}
+.inv-ask .owed-hint{margin-top:2px;}
+.inv-ask-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;}
+.dc-sec{margin:0 0 16px;}
+.dc-sec h4{font-size:13px;font-weight:800;margin:0 0 4px;}
+.dc-sec-intro{font-size:12px;color:var(--muted);margin:0 0 10px;line-height:1.5;}
+.dc-item .link-btn{padding:6px 4px;}
+.txn-row.dc-found{outline:2px solid var(--amber);outline-offset:-2px;border-radius:10px;}
 .ow-panel{margin-bottom:20px;}
 .ow-tot{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--muted);margin-bottom:6px;}
 .ow-tot b{font-family:var(--fm);color:var(--ink);}
@@ -3031,7 +3043,7 @@ html[data-skin="ai"][data-theme="light"] .l-blob{opacity:.5;}
           <h3>Export &amp; Backup</h3>
           <div id="export-summary" style="font-size:12px;color:var(--muted);margin-bottom:12px;"></div>
           <div class="setting-row">
-            <div><div class="setting-label">Complete backup</div><div class="setting-sub">All seven tables — accounts, transactions, budgets, bills, goals, categories and your profile — in one file</div></div>
+            <div><div class="setting-label">Complete backup</div><div class="setting-sub" data-lkey="set_backup_sub">Accounts, transactions, budgets, bills, goals, categories, your notes and your profile, in one file</div></div>
             <button class="btn btn-jade" style="font-size:12px;padding:7px 14px;white-space:nowrap;" onclick="exportFullBackup()">⬇ JSON</button>
           </div>
           <div class="setting-row">
@@ -3050,6 +3062,7 @@ html[data-skin="ai"][data-theme="light"] .l-blob{opacity:.5;}
         <!-- Data -->
         <div class="settings-section">
           <h3 data-lkey="settings_data">Data</h3>
+          <div class="setting-row"><div><div class="setting-label" id="dc-setting-label">Data check</div><div class="setting-sub" id="dc-setting-sub">Transfers that don't pair up, expenses that may be top-ups, and budget alerts that look wrong</div></div><button class="btn btn-ghost" id="dc-setting-btn" style="font-size:12px;padding:7px 14px;white-space:nowrap;" onclick="openDataCheck()">Check now</button></div>
           <div class="setting-row"><div><div class="setting-label">Load Sample Data</div></div><button class="btn btn-ghost" style="font-size:12px;padding:7px 14px;" onclick="loadSampleData()">Load Samples</button></div>
           <div class="setting-row"><div><div class="setting-label">Retag Transfers</div><div class="setting-sub">Set older transfer rows to the Transfer category</div></div><button class="btn btn-ghost" style="font-size:12px;padding:7px 14px;" onclick="runTransferRetag()">Retag</button></div>
           <div class="setting-row"><div><div class="setting-label">Clear All Data</div></div><button class="btn btn-coral" style="font-size:12px;padding:7px 14px;" onclick="clearData()">Clear Data</button></div>
@@ -3117,7 +3130,7 @@ html[data-skin="ai"][data-theme="light"] .l-blob{opacity:.5;}
       <div class="modal-title" id="datacheck-title">Data check</div>
       <button class="modal-close" onclick="closeDataCheck()" aria-label="Close">✕</button>
     </div>
-    <p style="font-size:12.5px;color:var(--muted);margin:-10px 0 14px;">A transfer or asset purchase is saved as two linked rows: money leaving one account and arriving in another. These don't form a proper pair.</p>
+    <p id="datacheck-intro" style="font-size:12.5px;color:var(--muted);margin:-10px 0 14px;">Rows that may need a second look. Nothing changes until you choose.</p>
     <div id="datacheck-list"></div>
   </div>
 </div>
@@ -3242,6 +3255,16 @@ html[data-skin="ai"][data-theme="light"] .l-blob{opacity:.5;}
       <div class="form-group">
         <label class="form-label" id="txn-account-label">Account</label>
         <select class="form-input" id="txn-account" onchange="onTxnAccountChange()"></select>
+      </div>
+    </div>
+    <!-- B-37: an Expense in Investment may be a top-up of your own investment
+         account, which is a transfer. Asked on a new row only; never forced. -->
+    <div class="inv-ask" id="txn-inv-ask" role="group" aria-labelledby="txn-inv-ask-q" hidden>
+      <div class="inv-ask-q" id="txn-inv-ask-q"></div>
+      <div class="owed-hint" id="txn-inv-ask-hint"></div>
+      <div class="inv-ask-btns">
+        <button type="button" class="btn btn-ghost btn-sm" id="txn-inv-yes" onclick="invAskYes()"></button>
+        <button type="button" class="btn btn-ghost btn-sm" id="txn-inv-no" onclick="invAskNo()"></button>
       </div>
     </div>
     <div class="form-row">
@@ -3412,13 +3435,25 @@ html[data-skin="ai"][data-theme="light"] .l-blob{opacity:.5;}
       <button class="modal-close" onclick="closeBudgetModal()">✕</button>
     </div>
     <div id="budget-edit-badge" class="modal-edit-badge" style="display:none;">✏️ Editing budget</div>
-    <div class="form-group">
-      <label class="form-label">Category</label>
-      <select class="form-input" id="budget-cat" onchange="renderBudgetSuggestions()">
-        <option>Food & Drink</option><option>Transport</option><option>Groceries</option>
-        <option>Shopping</option><option>Bills</option><option>Rental</option><option>Health</option>
-        <option>Entertainment</option><option>Sport</option><option>Education</option><option>Travel</option><option>Investment</option><option>Other</option>
-      </select>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Category</label>
+        <select class="form-input" id="budget-cat" onchange="renderBudgetSuggestions();refreshAlertPlaceholder()">
+          <option>Food & Drink</option><option>Transport</option><option>Groceries</option>
+          <option>Shopping</option><option>Bills</option><option>Rental</option><option>Health</option>
+          <option>Entertainment</option><option>Sport</option><option>Education</option><option>Travel</option><option value="Investment">Investment costs</option><option>Other</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Currency</label>
+        <select class="form-input" id="budget-currency" onchange="renderBudgetSuggestions();refreshAlertPlaceholder()">
+          <option value="SGD">SGD</option>
+          <option value="USD">USD</option>
+          <option value="AUD">AUD</option>
+          <option value="MYR">MYR</option>
+          <option value="USDT">USDT</option>
+        </select>
+      </div>
     </div>
     <div class="form-group">
       <label class="form-label">Monthly Budget Limit</label>
@@ -3435,25 +3470,13 @@ html[data-skin="ai"][data-theme="light"] .l-blob{opacity:.5;}
         <input class="form-input" type="number" id="budget-spent" placeholder="0.00" step="0.01" value="0">
       </div>
     </div>
-    <div class="form-row">
-      <div class="form-group">
-        <label class="form-label" id="lbl-budget-alert">Alert me at</label>
-        <div class="amount-input-wrap">
-          <span class="amount-prefix">$</span>
-          <input class="form-input" type="number" id="budget-alert" placeholder="0.00" step="0.01" min="0">
-        </div>
-        <div id="budget-alert-hint" style="font-size:11px;color:var(--muted);margin-top:4px;">An amount, not a percentage — warns you once you have spent this much.</div>
+    <div class="form-group">
+      <label class="form-label" id="lbl-budget-alert" for="budget-alert">Alert me at</label>
+      <div class="amount-input-wrap">
+        <span class="amount-prefix">$</span>
+        <input class="form-input" type="number" id="budget-alert" placeholder="Auto (80%)" step="0.01" min="0" aria-describedby="budget-alert-hint">
       </div>
-      <div class="form-group">
-        <label class="form-label">Currency</label>
-        <select class="form-input" id="budget-currency" onchange="renderBudgetSuggestions()">
-          <option value="SGD">SGD</option>
-          <option value="USD">USD</option>
-          <option value="AUD">AUD</option>
-          <option value="MYR">MYR</option>
-          <option value="USDT">USDT</option>
-        </select>
-      </div>
+      <div id="budget-alert-hint" style="font-size:11px;color:var(--muted);margin-top:4px;">Leave blank for automatic: 80% of the limit. Or type an amount.</div>
     </div>
     <input type="hidden" id="budget-edit-id" value="">
     <div class="form-actions">
@@ -3759,7 +3782,7 @@ const TRANSLATIONS = {
     empty_add_expenses_chart:'Add expenses to see chart',
     panel_all_txns:'All Transactions', btn_add:'+ Add',
     search_placeholder:'Search anything — grab, dbs, 27.90, >100…', filter_all_types:'Any Type',
-    filter_expenses:'Expenses', filter_income:'Income', filter_assets:'Assets', filter_paybacks:'Paybacks', badge_payback:'PAYBACK', payback_hint:'Money someone paid you back — reduces what this category cost you, and is never counted as income', filter_all_currencies:'Any Currency', filter_all_accounts:'Any Account', filter_this_month:'This Month', filter_all_time:'All Time', month_bar_inactive:'Showing all months — set the period filter to This Month to use this', budget_view_txns:'View transactions in this category', hero_exch_in:'exchanged in', hero_exch_out:'exchanged out', hero_income:'income', hero_spent:'spent', hero_refunds:'refunds & claims', filter_transfers:'Transfers',
+    filter_expenses:'Expenses', filter_income:'Income', filter_assets:'Assets', filter_paybacks:'Paybacks', badge_payback:'PAYBACK', payback_hint:'Money someone paid you back — reduces what this category cost you, and is never counted as income', filter_all_currencies:'Any Currency', filter_all_accounts:'Any Account', filter_this_month:'This Month', filter_all_time:'All Time', month_bar_inactive:'Showing all months — set the period filter to This Month to use this', budget_view_txns:'View transactions in this category', hero_exch_in:'exchanged in', hero_exch_out:'exchanged out', hero_income:'income', hero_spent:'spent', hero_refunds:'refunds & claims', bal_will_market_gain:'{amt} will be recorded as a market gain on {date}. It changes the balance and Net, not income or spending.', bal_will_market_loss:'{amt} will be recorded as a market loss on {date}. It changes the balance and Net, not income or spending.', bal_will_correction:'{amt} will be recorded as a balance correction on {date}. It changes the balance and Net, not income or spending.', bal_missing_tip:'If a transaction is missing, add it instead: entered later, it would count twice.', stmt_market_gains:'Market gains', stmt_market_losses:'Market losses', stmt_corrections:'Balance corrections', stmt_adj_note:'Market gains and losses, and balance corrections, are in Net but not in income or spending.', hero_market_gain:'market gain', hero_market_loss:'market loss', hero_correction:'balance correction', msum_adj_title:'Market and corrections', dt_market_gain:'Market gain, not income or spending', dt_market_loss:'Market loss, not income or spending', dt_correction:'Balance correction, not income or spending', col_market:'Market', col_market_title:'Investment and crypto accounts changing in value. In Net, not in income or spending.', col_corr:'Corrections', col_corr_title:'Differences recorded with Update balance. In Net, not in income or spending.', filter_transfers:'Transfers',
     filter_all_cats:'Any Category', empty_no_txns_filter:'No transactions match your filters.',
     panel_monthly_budgets:'Monthly Budgets', btn_add_budget:'+ Add Budget',
     panel_monthly_overview:'Monthly Overview', ai_title_budget:'Budget Coach',
@@ -3869,8 +3892,15 @@ const TRANSLATIONS = {
     toast_enter_amount:'Enter a valid amount', toast_enter_desc:'Enter a description',
     toast_enter_date:'Select a date', toast_enter_budget_amt:'Enter a valid budget amount',
     toast_alert_amount:'Enter the amount you want to be warned at — e.g. 380 to hear about it once you have spent 380',
-    hint_alert_amount:'An amount, not a percentage — warns you once you have spent this much. Left blank, it is 80% of the limit.',
-    ph_alert_default:'80% of the limit', ph_alert_auto:'{amt} (80%)',
+    hint_alert_amount:'Leave blank for automatic: 80% of the limit. Or type an amount.',
+    ph_alert_default:'Auto (80%)', ph_alert_auto:'Auto · {amt} (80%)',
+    inv_ask_q:'Is this money going into your own investment account?', inv_ask_hint:'If so, it\'s a transfer: the money moves, nothing is spent.', inv_ask_yes:'Yes, make it a transfer', inv_ask_no:'No, it\'s a cost',
+    dc_intro:'Rows that may need a second look. Nothing changes until you choose.', dc_pairs_title:'Transfers that don\'t pair up', dc_pairs_intro:'A transfer or asset purchase is saved as two linked rows: money leaving one account and arriving in another. These don\'t form a proper pair.', dc_topup_title:'Expenses that may be top-ups', dc_topup_intro:'These look like money moved into your own investment account. A top-up is a transfer, so it shouldn\'t count as spending.', dc_alert_title:'Budget alerts that look wrong', dc_alert_intro:'An old bug saved 80 as the alert on some budgets. Left blank, an alert is 80% of the limit.', dc_all_clear:'Nothing to check. Transfers pair up, no expense looks like a top-up, and every budget alert looks right.',
+    dc_why_a:'Mentions your account {account}.', dc_why_b:'Says “{word}” in an Investment expense.', dc_why_c:'Your next update on {account}, {when}, gained {gain}, which matches this {amount} with a {pct} market move.', dc_days_same:'the same day', dc_days_one:'1 day later', dc_days_n:'{n} days later', dc_cost:'It\'s a cost, don\'t ask again', dc_show:'Show',
+    dc_alert_why:'{category}: alert set to {alert} on a {limit} budget, probably from an old bug.', dc_alert_auto:'Set to automatic ({amt})', dc_alert_keep:'Keep {amt}',
+    banner_topup_head_one:'{n} expense may be a top-up.', banner_topup_head_many:'{n} expenses may be top-ups.', banner_topup_body:'If the money went into your own investment account, it\'s a transfer, not spending.', banner_pairs_head_one:'{p} transfer needs attention.', banner_pairs_head_many:'{p} transfers need attention.', banner_pairs_body_one:'It doesn\'t form a proper pair, so account balances may be off.', banner_pairs_body_many:'They don\'t form a proper pair, so account balances may be off.', banner_pairs_part_one:'{p} transfer needs attention', banner_pairs_part_many:'{p} transfers need attention', banner_topup_part_one:'{n} expense may be a top-up', banner_topup_part_many:'{n} expenses may be top-ups', banner_both:'{pairs} and {topups}.', banner_both_body:'Balances or spending may be off.', banner_review:'Review',
+    set_dc_label:'Data check', set_dc_sub:'Transfers that don\'t pair up, expenses that may be top-ups, and budget alerts that look wrong', set_dc_btn:'Check now', set_dc_count:' · {n} to look at', set_backup_sub:'Accounts, transactions, budgets, bills, goals, categories, your notes and your profile, in one file',
+    hint_alert_roll:'Leave blank for automatic: 80% of the limit, {amt} this month with roll over. Or type an amount.', hint_alert_month:'Leave blank for automatic: 80% of the limit, {amt} this month. Or type an amount.',
     toast_enter_goal_name:'Enter a goal name', toast_enter_goal_target:'Enter a valid target amount',
     toast_enter_account_name:'Enter an account name', toast_enter_api_key:'Enter an API key',
     ai_no_key:'⚠️ Add your free Groq API key in <strong>Settings → AI Configuration</strong> to enable insights.',
@@ -3916,7 +3946,7 @@ const TRANSLATIONS = {
     empty_add_expenses_chart:'添加支出以查看图表',
     panel_all_txns:'全部交易', btn_add:'+ 添加',
     search_placeholder:'搜索任何内容 — 描述、账户、金额、>100…', filter_all_types:'全部类型',
-    filter_expenses:'支出', filter_income:'收入', filter_assets:'资产', filter_paybacks:'还款', badge_payback:'还款', payback_hint:'他人还给你的钱 — 会抵扣该类别的支出，不计为收入', filter_all_currencies:'全部货币', filter_all_accounts:'全部账户', filter_this_month:'本月', filter_all_time:'全部时间', month_bar_inactive:'正在显示所有月份 — 将时间筛选设为“本月”方可使用', budget_view_txns:'查看该类别的交易', hero_exch_in:'换汇转入', hero_exch_out:'换汇转出', hero_income:'收入', hero_spent:'支出', hero_refunds:'退款与报销', filter_transfers:'转账',
+    filter_expenses:'支出', filter_income:'收入', filter_assets:'资产', filter_paybacks:'还款', badge_payback:'还款', payback_hint:'他人还给你的钱 — 会抵扣该类别的支出，不计为收入', filter_all_currencies:'全部货币', filter_all_accounts:'全部账户', filter_this_month:'本月', filter_all_time:'全部时间', month_bar_inactive:'正在显示所有月份 — 将时间筛选设为“本月”方可使用', budget_view_txns:'查看该类别的交易', hero_exch_in:'换汇转入', hero_exch_out:'换汇转出', hero_income:'收入', hero_spent:'支出', hero_refunds:'退款与报销', bal_will_market_gain:'{amt} 将于 {date} 记为市值收益。它会改变余额和净额，不计入收入或支出。', bal_will_market_loss:'{amt} 将于 {date} 记为市值亏损。它会改变余额和净额，不计入收入或支出。', bal_will_correction:'{amt} 将于 {date} 记为余额校正。它会改变余额和净额，不计入收入或支出。', bal_missing_tip:'如果是漏记了交易，请直接添加：之后再补记会重复计算。', stmt_market_gains:'市值收益', stmt_market_losses:'市值亏损', stmt_corrections:'余额校正', stmt_adj_note:'市值收益、亏损和余额校正计入净额，但不计入收入或支出。', hero_market_gain:'市值收益', hero_market_loss:'市值亏损', hero_correction:'余额校正', msum_adj_title:'市值变动与余额校正', dt_market_gain:'市值收益，不计入收入或支出', dt_market_loss:'市值亏损，不计入收入或支出', dt_correction:'余额校正，不计入收入或支出', col_market:'市值变动', col_market_title:'投资和加密账户的市值变动。计入净额，不计入收入或支出。', col_corr:'余额校正', col_corr_title:'通过“更新余额”记录的差额。计入净额，不计入收入或支出。', filter_transfers:'转账',
     filter_all_cats:'全部类别', empty_no_txns_filter:'没有符合筛选条件的交易。',
     panel_monthly_budgets:'月度预算', btn_add_budget:'+ 添加预算',
     panel_monthly_overview:'月度概览', ai_title_budget:'预算顾问',
@@ -4026,8 +4056,15 @@ const TRANSLATIONS = {
     toast_enter_amount:'请输入有效金额', toast_enter_desc:'请输入描述',
     toast_enter_date:'请选择日期', toast_enter_budget_amt:'请输入有效预算金额',
     toast_alert_amount:'请输入提醒金额 — 例如输入 380，表示花费达到 380 时提醒',
-    hint_alert_amount:'这是金额而非百分比 — 花费达到此金额时提醒您。留空则为额度的 80%。',
-    ph_alert_default:'额度的 80%', ph_alert_auto:'{amt}（80%）',
+    hint_alert_amount:'留空即为自动：限额的 80%。也可以输入金额。',
+    ph_alert_default:'自动（80%）', ph_alert_auto:'自动 · {amt}（80%）',
+    inv_ask_q:'这笔钱是转入你自己的投资账户吗？', inv_ask_hint:'如果是，这是转账：钱只是转移，并没有花掉。', inv_ask_yes:'是，改为转账', inv_ask_no:'不是，这是费用',
+    dc_intro:'可能需要再看一眼的记录。在你选择之前，不会做任何更改。', dc_pairs_title:'没有配对的转账', dc_pairs_intro:'转账或资产购买会保存为两条相连的记录：一条从一个账户转出，一条转入另一个账户。以下记录没有正确配对。', dc_topup_title:'可能是充值的支出', dc_topup_intro:'这些看起来像是转入你自己投资账户的钱。充值是转账，不应计为支出。', dc_alert_title:'看起来不对的预算提醒', dc_alert_intro:'旧版本的一个错误把部分预算的提醒存成了 80。留空时，提醒为限额的 80%。', dc_all_clear:'没有需要检查的内容。转账都已配对，没有支出像是充值，预算提醒也都正常。',
+    dc_why_a:'提到了你的账户 {account}。', dc_why_b:'投资支出里写着“{word}”。', dc_why_c:'{when}你在 {account} 的下一次余额更新增加了 {gain}，与这笔 {amount} 相符，市场变动为 {pct}。', dc_days_same:'当天', dc_days_one:'1 天后', dc_days_n:'{n} 天后', dc_cost:'这是费用，不再询问', dc_show:'查看',
+    dc_alert_why:'{category}：{limit} 的预算，提醒设为 {alert}，可能是旧错误造成的。', dc_alert_auto:'设为自动（{amt}）', dc_alert_keep:'保留 {amt}',
+    banner_topup_head_one:'有 {n} 笔支出可能是充值。', banner_topup_head_many:'有 {n} 笔支出可能是充值。', banner_topup_body:'如果钱转入了你自己的投资账户，那是转账，不是支出。', banner_pairs_head_one:'有 {p} 笔转账需要处理。', banner_pairs_head_many:'有 {p} 笔转账需要处理。', banner_pairs_body_one:'它们没有正确配对，账户余额可能有误。', banner_pairs_body_many:'它们没有正确配对，账户余额可能有误。', banner_pairs_part_one:'{p} 笔转账需要处理', banner_pairs_part_many:'{p} 笔转账需要处理', banner_topup_part_one:'{n} 笔支出可能是充值', banner_topup_part_many:'{n} 笔支出可能是充值', banner_both:'{pairs}，{topups}。', banner_both_body:'余额或支出可能有误。', banner_review:'查看',
+    set_dc_label:'数据检查', set_dc_sub:'未配对的转账、可能是充值的支出，以及看起来不对的预算提醒', set_dc_btn:'立即检查', set_dc_count:' · {n} 项待查看', set_backup_sub:'账户、交易、预算、账单、目标、类别、你的备注和个人资料，合在一个文件里',
+    hint_alert_roll:'留空即为自动：限额的 80%，本月含结转为 {amt}。也可以输入金额。', hint_alert_month:'留空即为自动：限额的 80%，本月为 {amt}。也可以输入金额。',
     toast_enter_goal_name:'请输入目标名称', toast_enter_goal_target:'请输入有效目标金额',
     toast_enter_account_name:'请输入账户名称', toast_enter_api_key:'请输入 API 密钥',
     ai_no_key:'⚠️ 请在 <strong>设置 → AI 配置</strong> 中添加免费 Groq API 密钥以启用洞察。',
@@ -4039,6 +4076,11 @@ const TRANSLATIONS = {
   }
 };
 function t(key) { return (TRANSLATIONS[state.language] || TRANSLATIONS.en)[key] || TRANSLATIONS.en[key] || key; }
+// A label with its {placeholders} filled in. Values go in as they are: an
+// amount like "S$&1" must never be read as a replacement pattern.
+function tFill(key, vals) {
+  return Object.keys(vals).reduce((str, k) => str.split('{' + k + '}').join(String(vals[k])), t(key));
+}
 
 // ═══════════════════════════════════════════════
 // STATE
@@ -4143,6 +4185,7 @@ function saveState() {
       monthlyIncomeTarget: state.monthlyIncomeTarget,
       prefsPending: state.prefsPending || {}, prefsUser: state.prefsUser || null,
       savedSearches: state.savedSearches || [], repeatDismissed: state.repeatDismissed || [],
+      costConfirmed: state.costConfirmed || [], alertKept: state.alertKept || [],
       notes: state.notes || [], notesSynced: !!state.notesSynced,
       lastBackupAt: state.lastBackupAt,
       lastBackupInfo: state.lastBackupInfo,
@@ -4204,7 +4247,8 @@ async function fetchAllTxns(uid, onPage) {
    THE SHARED MONEY RULES
 
    Every line between the two BEGIN/END markers below exists VERBATIM in two
-   places: here, and supabase/functions/pfmt-notify/shared-money-rules.js. The
+   places: here, and supabase/functions/_shared/shared-money-rules.js, which
+   both Edge Functions (pfmt-notify and pfmt-telegram) import. The
    Telegram notifier has to answer the same questions this page answers — "is
    this budget over?", "is this bill paid?" — at a time when nobody has the page
    open, and two hand-maintained copies of money maths is exactly how the
@@ -4234,6 +4278,38 @@ const PFMT_CLAIMS_CATEGORY = 'Claims';
 // A transfer or asset purchase moves money without spending or earning it, so
 // its two legs are excluded from every income/expense figure.
 function pfmtIsFlow(t) { return !t.transferGroup; }
+
+// Update balance records the difference between what an account holds and what
+// the app had as one row. On an investment or crypto account that difference
+// is the market's doing (Gain/Loss); on any other account it is a balance
+// correction. Neither was earned or spent: each moves Net and the balances on
+// a line of its own, never income, spending, the savings rate or a budget.
+// A correction written before the category existed was filed under Other; it
+// is recognised from exactly what Update balance wrote, so no stored row has
+// to change (a row the owner has edited since no longer matches).
+const PFMT_MARKET_CATEGORY = 'Gain/Loss';
+const PFMT_CORRECTION_CATEGORY = 'Balance correction';
+function pfmtAdjustKind(t) {
+  if (t.transferGroup) return null;
+  if (t.category === PFMT_MARKET_CATEGORY) return 'market';
+  if (t.category === PFMT_CORRECTION_CATEGORY) return 'correction';
+  if (t.category === 'Other' && String(t.description || '').trim() === 'Balance correction' &&
+      String(t.notes || '').indexOf('Balance updated to ') === 0) return 'correction';
+  return null;
+}
+// Earning or spending: not a transfer leg, and not a balance adjustment.
+function pfmtIsEarnOrSpend(t) { return pfmtIsFlow(t) && !pfmtAdjustKind(t); }
+
+// What a category is called on screen; the stored name never changes. Money
+// spent under Investment is a cost of investing (platform fees, courses,
+// tools): money moved into your own investment account is a transfer. So an
+// expense or payback in Investment reads "Investment costs"; income
+// (dividends), asset rows and both legs of an asset purchase keep
+// "Investment". Budgets and bills are spending, so pass type 'expense'.
+function pfmtCategoryLabel(category, type, transferGroup) {
+  return category === 'Investment' && (type === 'expense' || type === 'payback') && !transferGroup
+    ? 'Investment costs' : category;
+}
 
 // THE definition of whether a payback comes off what a month cost you, used by
 // every spending figure in the app — the dashboard tile, the trend chart, both
@@ -4270,7 +4346,7 @@ function pfmtCategorySpentTo(txns, category, currency, month, lastDay, fallbackC
     return t.date.slice(0, 7) === month && t.category === category &&
            (t.currency || fallbackCur) === cur && Number(t.date.slice(8, 10)) <= lastDay;
   });
-  const spent = mine.filter(function (t) { return t.type === 'expense' && pfmtIsFlow(t); })
+  const spent = mine.filter(function (t) { return t.type === 'expense' && pfmtIsEarnOrSpend(t); })
                     .reduce(function (s, t) { return s + t.amount; }, 0);
   // Money paid back to you for this category was never really your cost — so a
   // friend settling their share of this month's dinner correctly lowers what
@@ -4297,7 +4373,7 @@ function pfmtSpendTrends(txns, month, lastDay, fallbackCur) {
   const whole = lastDay >= pfmtDaysInMonth(month);
   const keys = {};
   txns.forEach(function (t) {
-    if (t.type === 'expense' && pfmtIsFlow(t)) keys[(t.currency || fallbackCur) + '|' + t.category] = true;
+    if (t.type === 'expense' && pfmtIsEarnOrSpend(t)) keys[(t.currency || fallbackCur) + '|' + t.category] = true;
   });
   const out = [];
   Object.keys(keys).forEach(function (k) {
@@ -4389,8 +4465,9 @@ function pfmtBillDueDate(bill, month) {
 // never robbed of it by a looser bill that had other options.
 function pfmtMatchBills(bills, txns, month, fallbackCur) {
   const pool = txns.filter(function (t) {
-    // A row the app added on a schedule can't prove you paid anything.
-    return t.type === 'expense' && pfmtIsFlow(t) && !t.recurringSource && t.date.slice(0, 7) === month;
+    // A row the app added on a schedule can't prove you paid anything, and
+    // nor can a market loss or a balance correction (pfmtAdjustKind).
+    return t.type === 'expense' && pfmtIsEarnOrSpend(t) && !t.recurringSource && t.date.slice(0, 7) === month;
   });
   const ranked = bills.filter(function (b) { return b.isActive !== false; }).map(function (b) {
     const cur = b.currency || fallbackCur;
@@ -4546,6 +4623,7 @@ function showView(name, el) {
   if (monthBar && name !== 'transactions') { monthBar.classList.remove('inactive'); const off = document.getElementById('month-nav-off'); if (off) off.hidden = true; }
   if (name === 'transactions') { populateCategoryFilter(); populateCurrencyFilter(); populateAccountFilter(); }
   if (name === 'settings') {
+    renderDataCheckRow();
     _updateSNConnCard();
     _renderProfileView();
     refreshProfileView();
@@ -4738,7 +4816,9 @@ function setType(type, el) {
   // 'payback' deliberately falls through to the expense list: it gives back part
   // of something you spent, so it belongs to a spending category.
   const prev = catSel.value;
-  catSel.innerHTML = opts.map(o => `<option value="${o}">${o}</option>`).join('');
+  // The value is the stored name; the text is what it is called for this type
+  // (an expense or payback in Investment reads "Investment costs", B-37).
+  catSel.innerHTML = opts.map(o => `<option value="${o}">${esc(pfmtCategoryLabel(o, type))}</option>`).join('');
   if (opts.includes(prev)) catSel.value = prev;
 
   // Transfers need a destination; the source is the normal Account field.
@@ -5055,10 +5135,53 @@ function txnAfter(d) {
 // The amount received stays an estimate until it is typed over: it follows the
 // amount sent, the accounts and the date while it is one.
 let _recvEst = '', _xrAsked = false;
+// B-37: the accounts a top-up could go into, Arrange order; never the paying one.
+let _invAskNo = false;
+function invAskTargets(from) {
+  return orderAccounts(state.accounts.filter(a => isMarketAccount(a) && a.isActive !== false && a.name !== from));
+}
+// "Is this money going into your own investment account?" under an Expense in
+// Investment, for a new row while an investment or crypto account could take
+// it. Editing a saved row never asks (converting one is L-08).
+function refreshInvAsk() {
+  const box = document.getElementById('txn-inv-ask');
+  if (!box) return;
+  const el = id => document.getElementById(id);
+  const show = state.currentType === 'expense' && el('txn-cat').value === 'Investment' && !el('txn-edit-id').value
+    && !_invAskNo && invAskTargets(el('txn-account').value).length > 0;
+  if (show) {
+    [['txn-inv-ask-q', 'inv_ask_q'], ['txn-inv-ask-hint', 'inv_ask_hint'], ['txn-inv-yes', 'inv_ask_yes'], ['txn-inv-no', 'inv_ask_no']]
+      .forEach(([id, key]) => { if (el(id).textContent !== t(key)) el(id).textContent = t(key); });
+  }
+  if (box.hidden === show) box.hidden = !show;
+}
+// Yes: the same money as a transfer from the same account, into an investment
+// account in its currency where there is one (a cross-currency one asks for the
+// amount received, as any transfer does).
+function invAskYes() {
+  const el = id => document.getElementById(id);
+  const keep = ['txn-amount', 'txn-date', 'txn-desc', 'txn-notes', 'txn-account'].map(id => [id, el(id).value]);
+  setType('transfer', el('tab-transfer'));
+  keep.forEach(([id, v]) => { el(id).value = v; });
+  const from = el('txn-account').value, fromAcc = state.accounts.find(a => a.name === from);
+  const fromCur = fromAcc ? (fromAcc.currency || state.currency) : el('txn-currency').value;
+  const targets = invAskTargets(from), to = targets.find(a => (a.currency || state.currency) === fromCur) || targets[0];
+  populateToAccounts(to ? to.name : '');
+  updateTransferUI();
+  refreshInvAsk();
+  el('txn-to-account').focus();
+}
+// No: it is a cost; not asked again in this form.
+function invAskNo() {
+  _invAskNo = true;
+  refreshInvAsk();
+  document.getElementById('txn-cat').focus();
+}
 const calcFill = (key, o) => t(key).replace(/\{(\w+)\}/g, (_, n) => o[n]);
 function refreshTxnCalc() {
   const modal = document.getElementById('txn-modal');
   if (!modal || !modal.classList.contains('open')) return;
+  refreshInvAsk();
   const el = id => document.getElementById(id), val = id => el(id).value;
   const cur = val('txn-currency') || state.currency, type = state.currentType, date = val('txn-date');
   const sent = calcAmount(val('txn-amount'));
@@ -5094,7 +5217,7 @@ function refreshTxnCalc() {
   const rows = (state.balancesMasked ? [] : after.accounts).map(a => `<div class="ta-row"><span>${esc(a.name)}</span><span class="ta-v">${esc(fmtSigned(a.before, a.cur))} → <b>${esc(fmtSigned(a.after, a.cur))}</b></span></div>`);
   if (after.budget) {
     const b = after.budget, limit = fmtWithCur(b.limit, b.cur), money = `<b>${esc(fmtWithCur(Math.abs(b.left), b.cur))}</b>`;
-    rows.push(`<div class="ta-row"><span>${esc(calcFill('after_budget', { cat: b.cat }))}${b.month !== localYM() ? ' · ' + esc(getMonthLabel(b.month)) : ''}</span><span class="ta-v ${b.level}">${calcFill(b.left < 0 ? 'after_over' : 'after_left', { left: money, over: money, limit: esc(limit) })}</span></div>`);
+    rows.push(`<div class="ta-row"><span>${esc(calcFill('after_budget', { cat: spendCatName(b.cat) }))}${b.month !== localYM() ? ' · ' + esc(getMonthLabel(b.month)) : ''}</span><span class="ta-v ${b.level}">${calcFill(b.left < 0 ? 'after_over' : 'after_left', { left: money, over: money, limit: esc(limit) })}</span></div>`);
   }
   box.hidden = !rows.length;
   box.innerHTML = rows.length ? `<div class="ta-h">${esc(t('after_title'))}</div>${rows.join('')}` : '';
@@ -5134,7 +5257,7 @@ function settleAmount(input) {
   modal.addEventListener('input', refreshTxnCalc);
   modal.addEventListener('change', refreshTxnCalc);
   // A window opened: by then whatever opened it has filled it in.
-  new MutationObserver(() => { _recvEst = ''; _xrAsked = false; refreshTxnCalc(); }).observe(modal, { attributes: true, attributeFilter: ['class'] });
+  new MutationObserver(() => { _recvEst = ''; _xrAsked = false; _invAskNo = false; refreshTxnCalc(); }).observe(modal, { attributes: true, attributeFilter: ['class'] });
 })();
 
 // ═══════════════════════════════════════════════
@@ -5241,7 +5364,7 @@ function descMarked(text, typed) {
 function descMeta(e) {
   const amt = fmtWithCur(e.amount, e.currency);
   if (e.kind === 'transfer') return `${e.account || '—'} → ${e.other || '—'} · ${amt}`;
-  return (e.category ? `${catIcon(e.category)} ${e.category} · ` : '') + amt;
+  return (e.category ? `${catIcon(e.category)} ${pfmtCategoryLabel(e.category, e.kind)} · ` : '') + amt;
 }
 
 let _descIndex = null, _descShown = [], _descActive = -1;
@@ -6545,7 +6668,7 @@ function renderImport() {
   const dupN = items.filter(i => i.dup).length;
   const cur = acc ? (acc.currency || state.currency) : state.currency;
   const catOpts = (it) => (it.type === 'income' ? IMPORT_INCOME_CATS : EXPENSE_CATS)
-    .map(cat => `<option ${cat === it.category ? 'selected' : ''}>${esc(cat)}</option>`).join('');
+    .map(cat => `<option value="${esc(cat)}" ${cat === it.category ? 'selected' : ''}>${esc(pfmtCategoryLabel(cat, it.type))}</option>`).join('');
   const rows = items.map(it => `<tr class="${it.include ? '' : 'off'}">
       <td><input type="checkbox" ${it.include ? 'checked' : ''} onchange="impPick(${it.line},'include',this.checked)" aria-label="Import this row"></td>
       <td class="d">${fmtDate(it.date)}</td>
@@ -6622,8 +6745,89 @@ function commitImport() {
 }
 
 // ═══════════════════════════════════════════════
-// DATA CHECK — broken transfer and asset pairs
+// DATA CHECK — broken pairs, possible top-ups, S$80 alerts
 // ═══════════════════════════════════════════════
+// B-37: an Expense that may have been money moved into your own investment
+// account (a transfer, not spending). Read-only: a row is listed with why, and
+// nothing changes unless the owner taps. Rules confirmed by Finance:
+//  (a) its description or note names an active Investment or Crypto account,
+//      as a whole phrase in any case, unless the row is booked on that account
+//      or the name is a plain word;
+//  (b) it is in Investment and says a top-up word;
+//  (c) the first market update on an Investment or Crypto account in its
+//      currency, 0 to 35 days later, is a gain that it explains: the row is in
+//      Investment, Other or Transfer, is at least half the gain, and what is
+//      left (gain − expense) is within ±10% (Investment) or ±25% (Crypto) of the
+//      balance before the update plus the expense. Each gain explains one
+//      expense and each expense one gain, the closest fit first.
+// Whole words, as Telegram's TOPUP_WORD reads them: "Laptop upgrade" is not a top-up.
+const TOPUP_WORD_RE = /(?:(?<![\p{L}\p{N}])(?:top[\s-]?up|deposit|transfer\s+to)(?![\p{L}\p{N}])|充值|入金)/iu;
+const TOPUP_PLAIN_NAMES = ['investment', 'crypto', 'gold', 'savings', 'fund'];
+const TOPUP_GAIN_DAYS = 35;
+const TOPUP_GAIN_CATS = ['Investment', 'Other', 'Transfer'];
+function topupFlags(txns, accounts, confirmed, fallbackCur) {
+  const cost = new Set((confirmed || []).map(String));
+  const curOf = x => x.currency || fallbackCur;
+  const market = accounts.filter(isMarketAccount);
+  const phrase = name => new RegExp('(^|[^\\p{L}\\p{N}])' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?=$|[^\\p{L}\\p{N}])', 'iu');
+  const named = market.filter(a => a.isActive !== false && String(a.name || '').trim() && !TOPUP_PLAIN_NAMES.includes(String(a.name).trim().toLowerCase()))
+    .map(a => ({ a, re: phrase(String(a.name).trim()) }));
+  const tested = txns.filter(x => x.type === 'expense' && !x.transferGroup && !pfmtAdjustKind(x) && !cost.has(String(x.id)));
+  const found = new Map();
+  const add = (x, why) => { if (!found.has(x)) found.set(x, []); found.get(x).push(why); };
+  tested.forEach(x => {
+    const text = (x.description || '') + '\n' + (x.notes || '');
+    const hit = named.find(n => n.a.name !== x.account && n.re.test(text));
+    if (hit) add(x, { rule: 'a', account: hit.a.name });
+    if (x.category === 'Investment') {
+      const m = text.match(TOPUP_WORD_RE);
+      if (m) add(x, { rule: 'b', word: m[0].toLowerCase().replace(/\s+/g, ' ') });
+    }
+  });
+  const day = d => { const [y, m, dd] = d.split('-').map(Number); return Date.UTC(y, m - 1, dd) / 864e5; };
+  const gainCands = tested.filter(x => TOPUP_GAIN_CATS.includes(x.category)).map(x => ({ x, d: day(x.date) }));
+  const pairs = [];
+  market.forEach(acc => {
+    const cur = acc.currency || fallbackCur;
+    const rows = txns.filter(r => r.account === acc.name && curOf(r) === cur);
+    const updates = rows.filter(r => pfmtAdjustKind(r) === 'market').map(g => ({ g, d: day(g.date) })).sort((p, q) => p.d - q.d);
+    if (!updates.length) return;
+    // The balance before an update: every row up to its day but the update itself.
+    const beforeOf = new Map();
+    const before = g => {
+      if (!beforeOf.has(g)) beforeOf.set(g, rows.filter(r => r !== g && r.date <= g.date).reduce((s, r) => s + txnBalanceEffect(r), +acc.balance || 0));
+      return beforeOf.get(g);
+    };
+    gainCands.forEach(({ x, d }) => {
+      if (x.account === acc.name || curOf(x) !== cur) return;
+      const u = updates.find(v => v.d >= d && v.d <= d + TOPUP_GAIN_DAYS), g = u && u.g;
+      if (!g || g.type !== 'income' || !(x.amount >= g.amount / 2)) return;
+      const base = before(g) + x.amount, left = g.amount - x.amount;
+      if (!(base > 0)) return;
+      const share = left / base;
+      if (Math.abs(share) > (acc.type === 'Crypto' ? 0.25 : 0.10) + 1e-12) return;
+      pairs.push({ x, g, acc, cur, share, days: Math.round(u.d - d) });
+    });
+  });
+  pairs.sort((p, q) => Math.abs(p.share) - Math.abs(q.share));
+  const usedG = new Set(), usedX = new Set();
+  pairs.forEach(p => {
+    if (usedG.has(p.g) || usedX.has(p.x)) return;
+    usedG.add(p.g); usedX.add(p.x);
+    add(p.x, { rule: 'c', account: p.acc.name, days: p.days, gain: p.g.amount, amount: p.x.amount, cur: p.cur, share: p.share, gainId: p.g.id });
+  });
+  return [...found].map(([t, why]) => ({ t, why: why.sort((p, q) => p.rule.localeCompare(q.rule)) }))
+    .sort((p, q) => (q.t.date > p.t.date) - (q.t.date < p.t.date));
+}
+// B-41: a budget whose alert is exactly 80 on a limit that isn't 100 probably
+// carries the old bug's S$80, unless the owner said to keep it on this device.
+function alertBugBudgets(budgets, kept) {
+  const keep = new Set((kept || []).map(String));
+  return budgets.filter(b => Number(b.alertAmount) === 80 && Number(b.amount) !== 100 && !keep.has(String(b.id)));
+}
+const dataTopups = () => topupFlags(state.transactions, state.accounts, state.costConfirmed, state.currency);
+const dataAlertBudgets = () => alertBugBudgets(state.budgets, state.alertKept);
+
 function openDataCheck() {
   renderDataCheck();
   document.getElementById('datacheck-modal').classList.add('open');
@@ -6633,12 +6837,42 @@ function closeDataCheck() { document.getElementById('datacheck-modal').classList
 function renderDataCheck() {
   const list = document.getElementById('datacheck-list');
   if (!list) return;
-  const problems = pairProblems();
-  if (!problems.length) {
-    list.innerHTML = '<div class="empty"><div class="icon">✅</div><p>Every transfer and asset purchase is a proper pair.</p></div>';
+  renderDataCheckRow();
+  const intro = document.getElementById('datacheck-intro');
+  if (intro) intro.textContent = t('dc_intro');
+  const problems = pairProblems(), tops = dataTopups(), alerts = dataAlertBudgets();
+  if (!problems.length && !tops.length && !alerts.length) {
+    list.innerHTML = `<div class="empty"><div class="icon">✅</div><p>${esc(t('dc_all_clear'))}</p></div>`;
     return;
   }
-  list.innerHTML = problems.map(p => {
+  const section = (key, items) => items.length ? `<section class="dc-sec" aria-labelledby="dc-h-${key}"><h4 id="dc-h-${key}">${esc(t('dc_' + key + '_title'))}</h4>
+    <p class="dc-sec-intro">${esc(t('dc_' + key + '_intro'))}</p>${items.join('')}</section>` : '';
+  list.innerHTML = section('pairs', pairItemsHTML(problems)) + section('topup', tops.map(topupItemHTML)) + section('alert', alerts.map(alertItemHTML));
+}
+// "28 days later" / "the same day" / "1 day later", for reason (c).
+function topupWhyText(w) {
+  if (w.rule === 'a') return tFill('dc_why_a', { account: w.account });
+  if (w.rule === 'b') return tFill('dc_why_b', { word: w.word });
+  const pct = (w.share < 0 ? '−' : '+') + Math.abs(w.share * 100).toFixed(2) + '%';
+  const when = w.days === 0 ? t('dc_days_same') : w.days === 1 ? t('dc_days_one') : tFill('dc_days_n', { n: w.days });
+  return tFill('dc_why_c', { account: w.account, when, gain: fmtWithCur(w.gain, w.cur), amount: fmtWithCur(w.amount, w.cur), pct });
+}
+function topupItemHTML(f) {
+  const x = f.t, id = esc(String(x.id));
+  return `<div class="dc-item"><div class="dc-why">${f.why.map(w => `<div>⚠ ${esc(topupWhyText(w))}</div>`).join('')}</div>
+    <div class="dc-leg"><span>${fmtDate(x.date)} · ${esc(x.description || '—')} · ${esc(catName(x))} · ${esc(x.account || '—')}</span><span>${fmtWithCur(x.amount, x.currency)}</span></div>
+    <div class="dc-actions"><button type="button" class="btn btn-ghost btn-sm" data-id="${id}" onclick="dataCheckCost(this.dataset.id)">${esc(t('dc_cost'))}</button>
+      <button type="button" class="link-btn" data-id="${id}" onclick="dataCheckShow(this.dataset.id)">${esc(t('dc_show'))}</button></div></div>`;
+}
+function alertItemHTML(b) {
+  const cur = b.currency || state.currency, id = esc(String(b.id));
+  const auto = pfmtAlertAt(Object.assign({}, b, { alertAmount: 0 }), pfmtBudgetLimit(b, state.transactions, localYM(), state.currency));
+  return `<div class="dc-item"><div class="dc-why">⚠ ${esc(tFill('dc_alert_why', { category: spendCatName(b.category), alert: fmtWithCur(b.alertAmount, cur), limit: fmtWithCur(b.amount, cur) }))}</div>
+    <div class="dc-actions"><button type="button" class="btn btn-ghost btn-sm" data-id="${id}" onclick="dataCheckAlertAuto(this.dataset.id)">${esc(tFill('dc_alert_auto', { amt: fmtWithCur(auto, cur) }))}</button>
+      <button type="button" class="btn btn-ghost btn-sm" data-id="${id}" onclick="dataCheckAlertKeep(this.dataset.id)">${esc(tFill('dc_alert_keep', { amt: fmtWithCur(b.alertAmount, cur) }))}</button></div></div>`;
+}
+function pairItemsHTML(problems) {
+  return problems.map(p => {
     const legs = p.legs.slice().sort((a, b) => a.date.localeCompare(b.date));
     const rows = legs.map(l => `<div class="dc-leg"><span>${fmtDate(l.date)} · ${esc(l.description || '—')} · ${esc(l.account || '—')}
       <em style="font-style:normal;color:var(--muted)">(${l.type === 'expense' ? 'money leaving' : l.type === 'income' ? 'money arriving' : l.type})</em></span>
@@ -6652,7 +6886,63 @@ function renderDataCheck() {
       ? `<button class="btn btn-ghost btn-sm" onclick="closeDataCheck();dataCheckEdit('${g}')">Edit</button>` : '';
     return `<div class="dc-item"><div class="dc-why">⚠ ${esc(p.why)}</div>${rows}
       <div class="dc-actions"><button class="btn btn-sm btn-coral" onclick="dataCheckDelete('${g}')">Delete</button>${split}${edit}</div></div>`;
-  }).join('');
+  });
+}
+// After any Data check answer: the window, the banner and the Settings count.
+function dataCheckChanged() {
+  saveState();
+  renderDataCheck();
+  renderDataBanner();
+}
+// "It's a cost, don't ask again": kept on this device (L-09 would carry it to
+// the server); the row itself is not touched.
+function dataCheckCost(id) {
+  const list = (state.costConfirmed || []).map(String);
+  if (!list.includes(String(id))) state.costConfirmed = [...list, String(id)];
+  dataCheckChanged();
+}
+// Closes the window and shows the row in Transactions, on its day.
+function dataCheckShow(id) {
+  const x = state.transactions.find(r => String(r.id) === String(id));
+  if (!x) return;
+  closeDataCheck();
+  showView('transactions', document.querySelectorAll('.nav-item')[1]);
+  const set = (el, v) => { const box = document.getElementById(el); if (box) box.value = v; };
+  ['search-input', 'filter-type', 'filter-cat', 'filter-cur', 'filter-acc', 'filter-min', 'filter-max'].forEach(el => set(el, ''));
+  set('filter-period', 'range'); set('filter-from', x.date); set('filter-to', x.date);
+  renderTransactions();
+  const row = [...document.querySelectorAll('#all-txns .txn-row[data-tid]')].find(r => r.dataset.tid === String(x.id));
+  if (row) {
+    row.scrollIntoView({ block: 'center' });
+    row.classList.add('dc-found');
+    setTimeout(() => row.classList.remove('dc-found'), 2400);
+  }
+}
+// B-41 "Set to automatic": the one write, sent only when the owner taps it.
+function dataCheckAlertAuto(id) {
+  const b = state.budgets.find(x => String(x.id) === String(id));
+  if (!b) return;
+  b.alertAmount = 0;
+  const rid = _snId(b);
+  if (state.userId && rid) dbUpdate('budgets', rid, { alert_amount: 0 }).catch(e => showToast('Sync: ' + e.message, 'warning'));
+  dataCheckChanged();
+  renderAll();
+  showToast(t('toast_budget_updated'), 'success');
+}
+// B-41 "Keep S$80": kept on this device; the budget is not touched.
+function dataCheckAlertKeep(id) {
+  const list = (state.alertKept || []).map(String);
+  if (!list.includes(String(id))) state.alertKept = [...list, String(id)];
+  dataCheckChanged();
+}
+// Settings › Data: the Data check row, with how many things are listed.
+function renderDataCheckRow() {
+  const sub = document.getElementById('dc-setting-sub');
+  if (!sub) return;
+  const n = pairProblems().length + dataTopups().length + dataAlertBudgets().length;
+  document.getElementById('dc-setting-label').textContent = t('set_dc_label');
+  document.getElementById('dc-setting-btn').textContent = t('set_dc_btn');
+  sub.textContent = t('set_dc_sub') + (n ? tFill('set_dc_count', { n }) : '');
 }
 
 function dataCheckDelete(group) {
@@ -6745,16 +7035,42 @@ function openBudgetModal(id = null) {
     document.getElementById('budget-cat').disabled = false;
   }
   renderBudgetSuggestions();
-  refreshAlertPlaceholder();
   document.getElementById('budget-modal').classList.add('open');
+  refreshAlertPlaceholder();   // once open, so it can tell whether the figure fits
 }
-// What a blank alert means, shown in the box: 80% of the limit typed so far.
+// What a blank alert means (Q10): automatic, 80% of this month's limit for the
+// budget as typed, roll over included, in the box and in a sentence under it.
 function refreshAlertPlaceholder() {
-  const box = document.getElementById('budget-alert');
+  const el = id => document.getElementById(id), box = el('budget-alert'), hint = el('budget-alert-hint');
   if (!box) return;
-  const amt = parseFloat(document.getElementById('budget-amount').value);
-  box.placeholder = amt > 0 ? t('ph_alert_auto').replace('{amt}', (Math.round(amt * 0.8 * 100) / 100).toFixed(2)) : t('ph_alert_default');
+  const amt = parseFloat(el('budget-amount').value);
+  if (!(amt > 0)) {
+    box.placeholder = t('ph_alert_default');
+    if (hint) hint.textContent = t('hint_alert_amount');
+    return;
+  }
+  const editId = el('budget-edit-id').value, was = editId !== '' ? state.budgets.find(b => b.id == editId) : null;
+  const cur = el('budget-currency').value || state.currency;
+  const draft = { category: el('budget-cat').value, currency: cur, amount: amt, rollover: !!(was && was.rollover), alertAmount: 0 };
+  const limit = pfmtBudgetLimit(draft, state.transactions, localYM(), state.currency), at = pfmtAlertAt(draft, limit);
+  const full = tFill('ph_alert_auto', { amt: at.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) });
+  // Where the box is too narrow to show it all (a small phone), the short
+  // placeholder; the hint under the box always names the figure (PM, Q10).
+  box.placeholder = placeholderFits(box, full) ? full : t('ph_alert_default');
+  if (hint) hint.textContent = tFill(limit > amt ? 'hint_alert_roll' : 'hint_alert_month', { amt: fmtWithCur(at, cur) });
 }
+// Whether a placeholder shows in full in its box; true while the box isn't laid out.
+// The text space is the outer width less borders and padding: a number box's
+// clientWidth in Chromium already leaves the padding out, so it can't be used.
+function placeholderFits(box, text) {
+  if (!box.offsetWidth) return true;
+  const cs = getComputedStyle(box), px = k => parseFloat(cs[k]) || 0;
+  const ctx = placeholderFits.ctx || (placeholderFits.ctx = document.createElement('canvas').getContext('2d'));
+  ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+  return ctx.measureText(text).width <= box.offsetWidth - px('borderLeftWidth') - px('borderRightWidth') - px('paddingLeft') - px('paddingRight');
+}
+// The box changes width with the window (a phone turned sideways).
+window.addEventListener('resize', () => { const m = document.getElementById('budget-modal'); if (m && m.classList.contains('open')) refreshAlertPlaceholder(); });
 function closeBudgetModal() {
   document.getElementById('budget-cat').disabled = false;
   document.getElementById('budget-modal').classList.remove('open');
@@ -6783,7 +7099,7 @@ function renderBudgetSuggestions() {
   const first = getMonthLabel(s.months[5]), last = getMonthLabel(s.months[0]);
   box.innerHTML = `<div class="bsug-lbl">From your spending</div><div class="bsug">`
     + chip('3-month average', s.avg3) + chip('6-month average', s.avg6) + chip('Last month', s.last)
-    + `</div><div class="bsug-note">${esc(cat)} in ${cur}, ${esc(first)} to ${esc(last)}. Tap one to use it.</div>`;
+    + `</div><div class="bsug-note">${esc(spendCatName(cat))} in ${cur}, ${esc(first)} to ${esc(last)}. Tap one to use it.</div>`;
 }
 function useBudgetSuggestion(btn) {
   document.getElementById('budget-amount').value = btn.dataset.v;
@@ -6802,11 +7118,10 @@ async function saveBudget() {
 
   if (!amt || amt <= 0) { showToast(t('toast_enter_budget_amt'), 'error'); return; }
   if (alertRaw === '') {
-    // Left blank: a new budget warns at 80% of its limit. An existing budget
-    // keeps the alert it has (none stays none, which also means 80% of the
-    // limit), so saving an edit never changes an alert nobody typed.
-    const was = editId !== '' ? state.budgets.find(b => b.id == editId) : null;
-    alert = was ? (Number(was.alertAmount) || 0) : Math.round(amt * 0.8 * 100) / 100;
+    // Left blank, the alert is automatic (Q10): 0 is stored, which means 80% of
+    // the limit each month, roll over included (pfmtAlertAt). On an edit the
+    // box shows any stored amount, so blank there means 0 already or cleared.
+    alert = 0;
   } else if (!isValidAlertAmount(alert)) {
     // Refused rather than accepted-and-ignored: a threshold of 400 saves cleanly,
     // looks fine, and then never warns about anything for the rest of the budget's
@@ -7218,7 +7533,9 @@ function moveAccount(id, dir) {
 // row: a month's trading profit or loss shows without entering every trade.
 // For any other account it is a correction; a missing transaction entered
 // afterwards would then count twice, so the window says to look for it first.
-const GAIN_LOSS_CATEGORY = 'Gain/Loss';
+// Either row moves Net and the balance only, never income or spending
+// (pfmtAdjustKind in the shared money rules).
+const GAIN_LOSS_CATEGORY = PFMT_MARKET_CATEGORY;
 const isMarketAccount = a => a.type === 'Investment' || a.type === 'Crypto';
 
 // The balance at the end of a day: its starting balance plus every row up to it.
@@ -7236,7 +7553,7 @@ function balanceUpdateRow(acc, actual, date) {
   if (!diff) return null;
   const market = isMarketAccount(acc);
   return { type: diff > 0 ? 'income' : 'expense', amount: Math.abs(diff),
-    category: market ? GAIN_LOSS_CATEGORY : 'Other',
+    category: market ? GAIN_LOSS_CATEGORY : PFMT_CORRECTION_CATEGORY,
     description: market ? (diff > 0 ? 'Market gain' : 'Market loss') : 'Balance correction',
     account: acc.name, currency: cur, date, notes: `Balance updated to ${fmtSigned(actual, cur)}` };
 }
@@ -7370,8 +7687,8 @@ function renderBalanceDiff() {
     const up = row.type === 'income';
     const amt = `<b class="${up ? 'up' : 'down'}">${up ? '+' : '−'}${esc(fmtWithCur(row.amount, cur))}</b>`;
     el.innerHTML = market
-      ? `${amt} will be recorded as a ${up ? 'gain' : 'loss'} (${esc(GAIN_LOSS_CATEGORY)}) on ${esc(fmtDate(date))}.`
-      : `${amt} will be recorded as a correction on ${esc(fmtDate(date))}.<span class="tip">If a transaction is missing, add it instead: entered later, it would count twice.</span>`;
+      ? tFill(up ? 'bal_will_market_gain' : 'bal_will_market_loss', { amt, date: esc(fmtDate(date)) })
+      : tFill('bal_will_correction', { amt, date: esc(fmtDate(date)) }) + `<span class="tip">${esc(t('bal_missing_tip'))}</span>`;
   }
   document.getElementById('bal-save').disabled = !row;
 }
@@ -7555,6 +7872,13 @@ const fmtWithCur = (n, cur) => { const s = CUR_SYM[cur || state.currency] || (cu
 // their own +/- prefix but silently turns a negative balance positive. Use this
 // wherever a bare, possibly-negative figure is shown or sent to the model.
 const fmtSigned = (n, cur) => (n < 0 ? '-' : '') + fmtWithCur(n, cur);
+// The name of a market move or a balance correction (pfmtAdjustKind) on a Net line.
+const adjLabel = (kind, inflow) => t(kind === 'market' ? (inflow ? 'hero_market_gain' : 'hero_market_loss') : 'hero_correction');
+// A category as it reads on screen (B-37, pfmtCategoryLabel): a row by its own
+// type; a budget, a bill or a spending figure as spending. The stored name,
+// which every write, match and filter value uses, never changes.
+const catName = x => pfmtCategoryLabel(x.category, x.type || 'expense', x.transferGroup);
+const spendCatName = cat => pfmtCategoryLabel(cat, 'expense');
 const fmtDate = d => { try { return new Date(d + 'T12:00:00').toLocaleDateString('en-SG', { day:'numeric', month:'short', year:'numeric' }); } catch { return d; } };
 // Pastel chips are near-white and glare on a dark card, so dark mode uses a
 // low-alpha wash of the category's own colour instead.
@@ -7831,6 +8155,10 @@ const isFlow = pfmtIsFlow;
 function curStats(cur, txns, month) {
   const mine = txns.filter(t => (t.currency || state.currency) === cur);
   let inc = 0, xIn = 0, xOut = 0, back = 0;
+  // A market gain or loss, and a balance correction, were neither earned nor
+  // spent (pfmtAdjustKind): each is kept on a line of its own and folded into
+  // net only, or net would drift from the balances by exactly them.
+  let mktIn = 0, mktOut = 0, corIn = 0, corOut = 0;
   const spentByCat = {}, backByCat = {};
   mine.forEach(t => {
     // A payback is money returned by someone else for something you already
@@ -7849,7 +8177,10 @@ function curStats(cur, txns, month) {
       return;
     }
     if (t.type === 'income' || t.type === 'expense') {
-      if (isFlow(t)) {
+      const adj = pfmtAdjustKind(t);
+      if (adj === 'market') { if (t.type === 'income') mktIn += t.amount; else mktOut += t.amount; }
+      else if (adj === 'correction') { if (t.type === 'income') corIn += t.amount; else corOut += t.amount; }
+      else if (isFlow(t)) {
         if (t.type === 'income') inc += t.amount;
         else spentByCat[t.category] = (spentByCat[t.category] || 0) + t.amount;
       } else if (isCrossCurrencyLeg(t)) {
@@ -7888,9 +8219,12 @@ function curStats(cur, txns, month) {
     if (backByCat[cat] > (spentByCat[cat] || 0)) back += backByCat[cat];
   });
   back = Math.round(back * 100) / 100;
+  const r2 = v => Math.round(v * 100) / 100;
+  mktIn = r2(mktIn); mktOut = r2(mktOut); corIn = r2(corIn); corOut = r2(corOut);
+  const market = r2(mktIn - mktOut), corr = r2(corIn - corOut);
   return {
-    inc, exp, xIn, xOut, back,
-    net        : inc - exp + xIn - xOut + back,
+    inc, exp, xIn, xOut, back, mktIn, mktOut, corIn, corOut, market, corr,
+    net        : inc - exp + xIn - xOut + back + market + corr,
     earned     : inc - exp,
     savingsRate: inc > 0 ? ((inc - exp) / inc * 100) : null,
     avgDaily   : (exp > 0 && month) ? exp / daysSoFarIn(month) : 0,
@@ -8065,9 +8399,10 @@ function applyLanguage() {
   // index, so inserting the App Lock section shifted everything below it:
   // "App Lock" rendered as "AI Configuration", the real AI section became
   // "Data", and App Lock became invisible to anyone looking for it.
-  document.querySelectorAll('.settings-section h3[data-lkey]').forEach(el => {
+  document.querySelectorAll('.settings-section h3[data-lkey],.settings-section .setting-sub[data-lkey]').forEach(el => {
     el.textContent = t(el.dataset.lkey);
   });
+  renderDataCheckRow();
   // Settings labels
   const langSel = document.getElementById('language-select');
   if (langSel) langSel.value = state.language;
@@ -8340,7 +8675,7 @@ function renderProOverview() {
   const mv = proMovers(state.transactions, cur, month, today, state.currency);
   const movers = `<section class="panel pro-panel pro-movers" aria-labelledby="pro-mv-h">
       <div class="pro-ph"><h2 class="pro-pt" id="pro-mv-h">Movers vs usual</h2><span class="pro-sub">to the same day</span></div>
-      ${mv.length ? `<div class="pro-rows">${mv.map(x => `<div class="pro-row"><span class="pr-name">${catMark(x.category)} ${esc(x.category)}</span>`
+      ${mv.length ? `<div class="pro-rows">${mv.map(x => `<div class="pro-row"><span class="pr-name">${catMark(x.category)} ${esc(spendCatName(x.category))}</span>`
         + `<span class="pr-num">${esc(fmtWithCur(x.now, cur))}<small>usually ${esc(fmtWithCur(x.usual, cur))}</small></span>`
         + `<span class="pro-chip ${x.pct > 0 ? 'warn' : 'ok'}">${x.pct > 0 ? '▲' : '▼'} ${Math.abs(x.pct)}%</span></div>`).join('')}</div>`
         : `<p class="pro-empty">Needs at least two of the three months before with spending in a category.</p>`}
@@ -8447,7 +8782,7 @@ function renderCmdK() {
   shown.forEach(t => {
     const amt = t.transferGroup ? fmtWithCur(t.amount, t.currency) : (t.type === 'expense' ? '−' : '+') + fmtWithCur(t.amount, t.currency);
     html += opt(i++, `<span class="cmdk-ico" style="color:${t.transferGroup ? 'var(--sky-t)' : catColor(t.category)}">${catLine(t.transferGroup ? 'Transfer' : t.category, 16)}</span>`
-      + `<span class="cmdk-l">${esc(t.description || t.category)}<small>${esc([t.transferGroup ? 'Transfer' : t.category, t.account, fmtDate(t.date)].filter(Boolean).join(' · '))}</small></span>`
+      + `<span class="cmdk-l">${esc(t.description || catName(t))}<small>${esc([t.transferGroup ? 'Transfer' : catName(t), t.account, fmtDate(t.date)].filter(Boolean).join(' · '))}</small></span>`
       + `<span class="cmdk-amt${t.type === 'income' && !t.transferGroup ? ' in' : ''}">${esc(amt)}</span>`);
   });
   const rest = _cmdkItems.slice(shown.length);
@@ -8610,7 +8945,7 @@ function spendVsLastMonth(txns, cur, month, today, fallbackCur) {
   const cats = new Set();
   txns.forEach(t => {
     const m = t.date.slice(0, 7);
-    if (t.type === 'expense' && pfmtIsFlow(t) && (t.currency || fallbackCur) === cur && (m === month || m === prevMonth)) cats.add(t.category);
+    if (t.type === 'expense' && pfmtIsEarnOrSpend(t) && (t.currency || fallbackCur) === cur && (m === month || m === prevMonth)) cats.add(t.category);
   });
   const sum = (m, d) => Math.round([...cats].reduce((acc, c) => acc + pfmtCategorySpentTo(txns, c, cur, m, d, fallbackCur), 0) * 100) / 100;
   const now = sum(month, day), prev = sum(prevMonth, prevDay);
@@ -8619,7 +8954,7 @@ function spendVsLastMonth(txns, cur, month, today, fallbackCur) {
 let _insights = [];
 function dashboardInsights() {
   const month = state.filterMonth, today = localDateStr(), fb = state.currency, out = [];
-  const spendCurs = [...new Set(getMonthTxns(month).filter(t => t.type === 'expense' && isFlow(t)).map(t => t.currency || fb))];
+  const spendCurs = [...new Set(getMonthTxns(month).filter(t => t.type === 'expense' && pfmtIsEarnOrSpend(t)).map(t => t.currency || fb))];
   const cur = spendCurs.includes(fb) || !spendCurs.length ? fb : spendCurs[0];
   const monthName = getMonthLabel(month).split(' ')[0];
   const sv = spendVsLastMonth(state.transactions, cur, month, today, fb);
@@ -8636,12 +8971,12 @@ function dashboardInsights() {
     const high = pfmtSpendTrends(state.transactions, month, day, fb).filter(x => x.high);
     if (high.length) {
       const x = high[0];
-      out.push({ tone: 'warn', html: `<b>${esc(x.category)}</b> is running <b class="down">${x.pct}% above usual</b> (${esc(fmtWithCur(x.now, x.currency))} against ${esc(fmtWithCur(x.usual, x.currency))} by now)${high.length > 1 ? `, and ${high.length - 1} more categor${high.length === 2 ? 'y' : 'ies'}` : ''}.`,
-                 action: { label: 'Show ' + x.category, run: () => insightShowCategory(x.category) } });
+      out.push({ tone: 'warn', html: `<b>${esc(spendCatName(x.category))}</b> is running <b class="down">${x.pct}% above usual</b> (${esc(fmtWithCur(x.now, x.currency))} against ${esc(fmtWithCur(x.usual, x.currency))} by now)${high.length > 1 ? `, and ${high.length - 1} more categor${high.length === 2 ? 'y' : 'ies'}` : ''}.`,
+                 action: { label: 'Show ' + spendCatName(x.category), run: () => insightShowCategory(x.category) } });
     }
   }
   const over = state.budgets.filter(b => isBudgetOver(b, month));
-  if (over.length) out.push({ tone: 'bad', html: `<b>${over.length} budget${over.length === 1 ? ' is' : 's are'} over</b>: ${over.slice(0, 3).map(b => `${esc(b.category)} (${esc(b.currency || fb)})`).join(', ')}${over.length > 3 ? ' and more' : ''}.`,
+  if (over.length) out.push({ tone: 'bad', html: `<b>${over.length} budget${over.length === 1 ? ' is' : 's are'} over</b>: ${over.slice(0, 3).map(b => `${esc(spendCatName(b.category))} (${esc(b.currency || fb)})`).join(', ')}${over.length > 3 ? ' and more' : ''}.`,
                               action: { label: 'Budgets', run: () => showView('budgets') } });
   if (today.slice(0, 7) === month) {
     const up = upcomingItems(state.bills || [], state.transactions, state.notes || [], today, fb, 14), due = upcomingDue(up);
@@ -8690,13 +9025,16 @@ function renderDashboard() {
   // The exchange note always sits inside its own currency's block, so an
   // incoming RM can never be read as an incoming S$.
   // Refunds and claims ride along too: they are in the net but in neither income
-  // nor spending, so without this line the net wouldn't add up on screen.
+  // nor spending, so without this line the net wouldn't add up on screen. The
+  // same goes for a market gain or loss and a balance correction (B-36).
   const xNote = (c, st) => {
-    if (!st.hasExchange && !st.back) return '';
+    if (!st.hasExchange && !st.back && !st.market && !st.corr) return '';
     const bits = [];
     if (st.xIn)  bits.push(`+${fmtWithCur(st.xIn, c)} ${t('hero_exch_in')}`);
     if (st.xOut) bits.push(`−${fmtWithCur(st.xOut, c)} ${t('hero_exch_out')}`);
     if (st.back) bits.push(`+${fmtWithCur(st.back, c)} ${t('hero_refunds')}`);
+    if (st.market) bits.push(`${st.market > 0 ? '+' : '−'}${fmtWithCur(Math.abs(st.market), c)} ${adjLabel('market', st.market > 0)}`);
+    if (st.corr)   bits.push(`${st.corr > 0 ? '+' : '−'}${fmtWithCur(Math.abs(st.corr), c)} ${adjLabel('correction')}`);
     return `<div class="hero-exch"><span class="emo">🔄</span>${lineIcon('transactions', 13)} ${bits.join(' · ')}</div>`;
   };
 
@@ -8755,7 +9093,7 @@ function renderDashboard() {
   // the budget for that same category, on the same month, read S$200.
   const expByCur = {};
   monthTxns.forEach(t => {
-    if ((t.type !== 'expense' && t.type !== 'payback') || !isFlow(t)) return;
+    if ((t.type !== 'expense' && t.type !== 'payback') || !pfmtIsEarnOrSpend(t)) return;
     // Neutral here too, so this breakdown keeps adding up to the Expenses tile.
     if (t.type === 'payback' && !paybackOffsets(t)) return;
     const c = t.currency || state.currency;
@@ -8775,7 +9113,7 @@ function renderDashboard() {
       const max = cs[0][1];
       const bars = cs.map(([cat,amt]) =>
         `<div class="chart-bar-row">
-          <div class="chart-bar-label">${catMark(cat)} ${esc(cat)}</div>
+          <div class="chart-bar-label">${catMark(cat)} ${esc(spendCatName(cat))}</div>
           <div class="chart-bar-track"><div class="chart-bar-fill" style="width:${(amt/max*100).toFixed(1)}%;background:${catColor(cat)}"></div></div>
           <div class="chart-bar-val">${fmtWithCur(amt,cur)}</div>
         </div>`).join('');
@@ -8794,7 +9132,7 @@ function renderDashboard() {
 // in different units and must never be added together. Transfers are left out:
 // moving your own money between accounts is not a gain or a loss.
 function dayTotalHTML(rows) {
-  const byCur = {}, xByCur = {};
+  const byCur = {}, xByCur = {}, mByCur = {}, cByCur = {};
   rows.forEach(t => {
     if (t.type === 'asset') return;                       // moves into a holding, not a daily flow
     // An old-style "transfer" row moves no balance (txnBalanceEffect), so it
@@ -8814,6 +9152,10 @@ function dayTotalHTML(rows) {
       return;
     }
     const cur = t.currency || state.currency;
+    // A market move or a balance correction was neither earned nor spent, so
+    // it gets its own figure, as an exchange does (pfmtAdjustKind).
+    const adj = pfmtAdjustKind(t);
+    if (adj) { const m = adj === 'market' ? mByCur : cByCur; m[cur] = (m[cur] || 0) + (t.type === 'expense' ? -t.amount : t.amount); return; }
     // A payback reduces the day's outgoings rather than adding to what came in.
     byCur[cur] = (byCur[cur] || 0) + (t.type === 'expense' ? -t.amount : t.amount);
   });
@@ -8829,6 +9171,14 @@ function dayTotalHTML(rows) {
     const v = Math.round(raw * 100) / 100;
     if (v) parts.push(`<span class="dt-x" style="color:var(--sky-t);"><span class="emo">🔄</span>${lineIcon('transactions', 12)}${fmtSigned(v, cur)}</span>`);
   });
+  // Never the spending or income colour: neither was earned or spent (B-36).
+  const adjPart = (map, icon, color, key) => Object.entries(map).forEach(([cur, raw]) => {
+    const v = Math.round(raw * 100) / 100;
+    const tip = esc(t(key(v)));
+    if (v) parts.push(`<span class="dt-x" style="color:${color};" title="${tip}" aria-label="${tip}: ${esc(fmtSigned(v, cur))}">${lineIcon(icon, 12)}${fmtSigned(v, cur)}</span>`);
+  });
+  adjPart(mByCur, 'analytics', 'var(--violet-t)', v => v > 0 ? 'dt_market_gain' : 'dt_market_loss');
+  adjPart(cByCur, 'edit', 'var(--muted)', () => 'dt_correction');
   return parts.length ? `<span class="txn-date-total">${parts.join('')}</span>` : '';
 }
 
@@ -9010,7 +9360,7 @@ function txnRowHTML(txn, showActions = true, forceBadge = false, selectMode = fa
         <button class="icon-btn again" onclick="repeatToday('${txn.id}')" title="${t('again_today')}" aria-label="${t('again_today')}">${lineIcon('again', 16)}</button>
         <button class="icon-btn edit" onclick="openTxnModal('${txn.id}')" title="${isAssetPair ? 'Edit asset' : 'Edit transfer'}" aria-label="${isAssetPair ? 'Edit asset' : 'Edit transfer'}">${lineIcon('edit', 16)}</button>
         <button class="icon-btn del"  onclick="deleteTransaction('${txn.id}')" title="Delete (both sides)" aria-label="Delete (both sides)">${lineIcon('trash', 16)}</button>
-        <button class="icon-btn more" onclick="openTxnSheet('${txn.id}')" title="More" aria-label="More for ${esc(txn.description || txn.category)}">${lineIcon('more', 18)}</button>
+        <button class="icon-btn more" onclick="openTxnSheet('${txn.id}')" title="More" aria-label="More for ${esc(txn.description || catName(txn))}">${lineIcon('more', 18)}</button>
       </div>` : ''}
     </div>`;
   }
@@ -9020,7 +9370,7 @@ function txnRowHTML(txn, showActions = true, forceBadge = false, selectMode = fa
     <div class="txn-ico" style="background:${isPayback?'var(--amber-s)':catBg(txn.category)};color:${isPayback?'var(--amber-t)':catColor(txn.category)}"><span class="emo">${isPayback?'↩️':catIcon(txn.category)}</span>${catLine(isPayback ? '__payback' : txn.category, 18)}</div>
     <div class="txn-body">
       <div class="txn-name">${esc(txn.description)}</div>
-      <div class="txn-meta">${[esc(txn.category), esc(txn.account), inDay ? '' : fmtDate(txn.date), isAsset ? `<span style="background:var(--violet-s);color:var(--violet-t);font-size:10px;font-weight:700;padding:1px 5px;border-radius:4px;">ASSET</span>` : '', isPayback ? `<span style="background:var(--amber-s);color:var(--amber-t);font-size:10px;font-weight:700;padding:1px 5px;border-radius:4px;" title="${t('payback_hint')}">${t('badge_payback')}</span>` : '', recurBadgeHTML(txn), showBadge ? `<span style="background:var(--sky-s);color:var(--sky-t);font-size:10px;font-weight:700;padding:1px 5px;border-radius:4px;">${txn.currency||state.currency}</span>` : '', _pendingTxnIds.has(String(txn.id)) ? '<span class="pending-chip" title="Saved on this device, not sent yet">⟳ Not synced</span>' : ''].filter(Boolean).join(' · ')}</div>
+      <div class="txn-meta">${[esc(catName(txn)), esc(txn.account), inDay ? '' : fmtDate(txn.date), isAsset ? `<span style="background:var(--violet-s);color:var(--violet-t);font-size:10px;font-weight:700;padding:1px 5px;border-radius:4px;">ASSET</span>` : '', isPayback ? `<span style="background:var(--amber-s);color:var(--amber-t);font-size:10px;font-weight:700;padding:1px 5px;border-radius:4px;" title="${t('payback_hint')}">${t('badge_payback')}</span>` : '', recurBadgeHTML(txn), showBadge ? `<span style="background:var(--sky-s);color:var(--sky-t);font-size:10px;font-weight:700;padding:1px 5px;border-radius:4px;">${txn.currency||state.currency}</span>` : '', _pendingTxnIds.has(String(txn.id)) ? '<span class="pending-chip" title="Saved on this device, not sent yet">⟳ Not synced</span>' : ''].filter(Boolean).join(' · ')}</div>
       ${txnNoteHTML(txn, showActions)}${txnExtrasHTML(txn)}
     </div>
     <div class="txn-amt ${isPos||isAsset||isPayback?'pos':'neg'}" ${isAsset?'style="color:#8B5CF6;"':isPayback?'style="color:var(--amber-t);"':''}>${isPos||isAsset||isPayback?'+':'-'}${fmtWithCur(txn.amount, txn.currency)}</div>
@@ -9028,7 +9378,7 @@ function txnRowHTML(txn, showActions = true, forceBadge = false, selectMode = fa
       <button class="icon-btn again" onclick="repeatToday('${txn.id}')" title="${t('again_today')}" aria-label="${t('again_today')}">${lineIcon('again', 16)}</button>
       <button class="icon-btn edit" onclick="openTxnModal('${txn.id}')" title="Edit" aria-label="Edit">${lineIcon('edit', 16)}</button>
       <button class="icon-btn del"  onclick="deleteTransaction('${txn.id}')" title="Delete" aria-label="Delete">${lineIcon('trash', 16)}</button>
-      <button class="icon-btn more" onclick="openTxnSheet('${txn.id}')" title="More" aria-label="More for ${esc(txn.description || txn.category)}">${lineIcon('more', 18)}</button>
+      <button class="icon-btn more" onclick="openTxnSheet('${txn.id}')" title="More" aria-label="More for ${esc(txn.description || catName(txn))}">${lineIcon('more', 18)}</button>
     </div>` : ''}
   </div>`;
 }
@@ -9107,9 +9457,9 @@ function openNoteModal(id) {
   const has = !!noteText(txn), ic = noteIcon(txn);
   document.getElementById('note-txn-id').value = txn.id;
   document.getElementById('note-title').textContent = has ? 'Edit note' : 'Add a note';
-  const where = txn.transferGroup ? `${esc(txn.account)} → ${esc(txn.transferPeer || '?')}` : `${esc(txn.category)} · ${esc(txn.account)}`;
+  const where = txn.transferGroup ? `${esc(txn.account)} → ${esc(txn.transferPeer || '?')}` : `${esc(catName(txn))} · ${esc(txn.account)}`;
   document.getElementById('note-ctx').innerHTML = `<span class="txn-ico" style="background:${ic.bg}" aria-hidden="true">${ic.ico}</span>`
-    + `<span><b>${esc(txn.description || txn.category)}</b><small>${where} · ${fmtDate(txn.date)}</small></span>`
+    + `<span><b>${esc(txn.description || catName(txn))}</b><small>${where} · ${fmtDate(txn.date)}</small></span>`
     + `<span class="amt">${noteSign(txn)}${fmtWithCur(txn.amount, txn.currency)}</span>`;
   const ta = document.getElementById('note-text');
   ta.value = txn.notes || '';
@@ -9172,7 +9522,7 @@ function renderNotes() {
   const match = t => {
     if (_notesTag && !noteTags(noteText(t)).includes(_notesTag)) return false;
     if (!q) return true;
-    const hay = [noteText(t), t.description, t.category, t.account, t.transferPeer, t.currency, fmtDate(t.date), String(t.amount), fmtWithCur(t.amount, t.currency)].join(' ').toLowerCase();
+    const hay = [noteText(t), t.description, t.category, catName(t), t.account, t.transferPeer, t.currency, fmtDate(t.date), String(t.amount), fmtWithCur(t.amount, t.currency)].join(' ').toLowerCase();
     return q.split(/\s+/).every(w => hay.includes(w));
   };
   const shown = all.filter(match);
@@ -9189,10 +9539,10 @@ function renderNotes() {
     list.innerHTML = shown.map(t => {
       const mk = t.date.slice(0, 7), ic = noteIcon(t), head = mk !== month ? `<div class="notes-month">${esc(getMonthLabel(mk))}</div>` : '';
       month = mk;
-      const where = t.transferGroup ? `${esc(t.account)} → ${esc(t.transferPeer || '?')}` : `${esc(t.category)} · ${esc(t.account)}`;
+      const where = t.transferGroup ? `${esc(t.account)} → ${esc(t.transferPeer || '?')}` : `${esc(catName(t))} · ${esc(t.account)}`;
       const sign = noteSign(t), col = sign === '−' ? 'var(--coral-t)' : sign === '+' ? 'var(--jade-t)' : 'var(--sky-t)';
       return head + `<div class="note-item"><span class="txn-ico" style="background:${ic.bg}" aria-hidden="true">${ic.ico}</span>`
-        + `<div><div class="note-item-h"><b>${esc(t.description || t.category)}</b><span class="note-item-meta">${where} · ${fmtDate(t.date)}</span></div>`
+        + `<div><div class="note-item-h"><b>${esc(t.description || catName(t))}</b><span class="note-item-meta">${where} · ${fmtDate(t.date)}</span></div>`
         + `<button type="button" class="note-item-text txn-note" style="display:block;width:100%;" onclick="openNoteModal('${t.id}')" title="Change this note">${noteHTML(noteText(t))}</button></div>`
         + `<div class="note-item-amt" style="color:${col}">${sign}${fmtWithCur(t.amount, t.currency)}</div>`
         + `<div class="note-item-acts"><button type="button" class="btn btn-ghost btn-sm" onclick="openTxnModal('${t.id}')">Open transaction</button></div></div>`;
@@ -9301,7 +9651,10 @@ function populateCategoryFilter() {
     ...state.transactions.map(t => t.category),
     ...state.budgets.map(b => b.category)
   ].filter(Boolean))].sort();
-  sel.innerHTML = `<option value="" data-lkey="filter_all_cats">${t('filter_all_cats')}</option>` + cats.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+  // One entry per stored name, so a saved search keeps working; a name that
+  // reads differently as spending says both (B-37: "Investment · Investment costs").
+  const label = c => spendCatName(c) === c ? c : `${c} · ${spendCatName(c)}`;
+  sel.innerHTML = `<option value="" data-lkey="filter_all_cats">${t('filter_all_cats')}</option>` + cats.map(c => `<option value="${esc(c)}">${esc(label(c))}</option>`).join('');
 }
 
 // Payment method here means the account a transaction was made from/to
@@ -9580,7 +9933,7 @@ function openTxnSheet(id) {
   if (!txn) return;
   const q = esc(String(txn.id));
   document.getElementById('sheet-title').textContent = txn.description || txn.category;
-  document.getElementById('sheet-sub').textContent = `${txn.type === 'expense' && !txn.transferGroup ? '−' : txn.transferGroup ? '' : '+'}${fmtWithCur(txn.amount, txn.currency)} · ${txn.transferGroup ? txn.account + ' → ' + (txn.transferPeer || '?') : txn.category + ' · ' + txn.account} · ${fmtDate(txn.date)}`;
+  document.getElementById('sheet-sub').textContent = `${txn.type === 'expense' && !txn.transferGroup ? '−' : txn.transferGroup ? '' : '+'}${fmtWithCur(txn.amount, txn.currency)} · ${txn.transferGroup ? txn.account + ' → ' + (txn.transferPeer || '?') : catName(txn) + ' · ' + txn.account} · ${fmtDate(txn.date)}`;
   const btn = (icon, label, call, cls = '') => `<button type="button" class="sheet-btn ${cls}" onclick="closeTxnSheet();${call}">${lineIcon(icon, 18)}<span>${label}</span></button>`;
   document.getElementById('sheet-acts').innerHTML =
       btn('again', t('again_today'), `repeatToday('${q}')`)
@@ -9669,7 +10022,7 @@ function owedItems(txns, today, fallbackCur) {
 const OWED_LATE_DAYS = 30;
 function owedItemHTML(x) {
   const late = x.days > OWED_LATE_DAYS;
-  return `<div class="ow-item${late ? ' late' : ''}"><span><span class="ow-who">${esc(x.who)} <span class="ow-desc">· ${esc(x.txn.description || x.txn.category)}</span></span>`
+  return `<div class="ow-item${late ? ' late' : ''}"><span><span class="ow-who">${esc(x.who)} <span class="ow-desc">· ${esc(x.txn.description || catName(x.txn))}</span></span>`
     + `<span class="ow-meta">${fmtDate(x.txn.date)} · ${late ? `<b>${x.days} days, overdue</b>` : x.days <= 0 ? 'today' : `${x.days} day${x.days === 1 ? '' : 's'}`}${x.back ? ` · ${fmtWithCur(x.back, x.currency)} of ${fmtWithCur(x.txn.amount, x.currency)} paid back` : ''}</span></span>`
     + `<span class="ow-amt">${fmtWithCur(x.left, x.currency)}</span>`
     + `<span class="ow-acts"><button class="btn btn-jade btn-sm" onclick="markOwedPaid('${esc(String(x.txn.id))}')">Mark paid</button>`
@@ -9845,7 +10198,7 @@ async function viewReceipt(id) {
     const { data, error } = await sb.storage.from('receipts').createSignedUrl(txn.receiptPath, 3600);
     if (error || !data) throw error || new Error('no link');
     document.getElementById('receipt-view-img').src = data.signedUrl;
-    document.getElementById('receipt-title').textContent = `Receipt · ${txn.description || txn.category}`;
+    document.getElementById('receipt-title').textContent = `Receipt · ${txn.description || catName(txn)}`;
     document.getElementById('receipt-modal').classList.add('open');
   } catch (e) { showToast(`Can't open the receipt right now (${(e && e.message) || 'offline'}).`, 'warning'); }
 }
@@ -9868,7 +10221,8 @@ function repeatSuggestions(txns, today, fallbackCur, dismissed) {
   const templates = txns.filter(t => t.isRecurring && !t.transferGroup);
   const groups = new Map();
   txns.forEach(t => {
-    if (!['expense', 'income', 'payback'].includes(t.type) || t.transferGroup || t.recurringSource || t.isRecurring || !norm(t.description)) return;
+    // A market move or correction (B-36) is Update balance, never a repeat.
+    if (!['expense', 'income', 'payback'].includes(t.type) || t.transferGroup || pfmtAdjustKind(t) || t.recurringSource || t.isRecurring || !norm(t.description)) return;
     const k = keyOf(t);
     if (!groups.has(k)) groups.set(k, []);
     groups.get(k).push(t);
@@ -9902,7 +10256,7 @@ function renderRepeatSuggestions() {
   const list = bulkMode ? [] : repeatSuggestions(state.transactions, localDateStr(), state.currency, state.repeatDismissed).slice(0, 3);
   if (!list.length) { el.innerHTML = ''; return; }
   el.innerHTML = `<div class="rs-card"><div class="rs-h">You enter these every month</div><div class="rs-sub">Let PFMT add them for you on the day. You can stop it any time by editing the row.</div>`
-    + list.map((s, i) => `<div class="rs-item"><span><span class="rs-name">${esc(s.latest.description)}</span><span class="rs-meta">${esc(s.latest.category)} · ${esc(s.latest.account)}</span>`
+    + list.map((s, i) => `<div class="rs-item"><span><span class="rs-name">${esc(s.latest.description)}</span><span class="rs-meta">${esc(catName(s.latest))} · ${esc(s.latest.account)}</span>`
       + `<span class="rs-months">${s.months.map(mk => `<span>${esc(getMonthLabel(mk).split(' ')[0].slice(0, 3))} ${Number(s.latest.date.slice(8, 10)) && byMonthDay(s, mk)}</span>`).join('')}</span></span>`
       + `<span class="rs-amt">${s.latest.type === 'expense' ? '−' : '+'}${fmtWithCur(s.amount, s.currency)}</span>`
       + `<span class="rs-acts"><button class="btn btn-jade btn-sm" onclick="acceptRepeat(${i})">Repeat on the ${ordinal(s.day)}</button><button class="btn btn-ghost btn-sm" onclick="dismissRepeat(${i})">Not now</button></span></div>`).join('')
@@ -10021,10 +10375,14 @@ let _searchWidened = false;
 function renderDataBanner() {
   const el = document.getElementById('data-banner');
   if (!el) return;
-  const n = pairProblems().length;
-  el.innerHTML = n ? `<div class="data-banner"><span>⚠ <b>${n} transfer${n > 1 ? 's' : ''} need${n > 1 ? '' : 's'} attention.</b>
-    ${n > 1 ? 'They don\'t' : 'It doesn\'t'} form a proper pair, so account balances may be off.</span>
-    <button class="btn btn-ghost btn-sm" onclick="openDataCheck()">Review</button></div>` : '';
+  const p = pairProblems().length, n = dataTopups().length;
+  if (!p && !n) { el.innerHTML = ''; return; }
+  const one = (k, c) => tFill(k + (c === 1 ? '_one' : '_many'), { p, n });
+  const head = p && n ? tFill('banner_both', { pairs: one('banner_pairs_part', p), topups: one('banner_topup_part', n) })
+    : p ? one('banner_pairs_head', p) : one('banner_topup_head', n);
+  const body = p && n ? t('banner_both_body') : p ? one('banner_pairs_body', p) : t('banner_topup_body');
+  el.innerHTML = `<div class="data-banner"><span>⚠ <b>${esc(head)}</b> ${esc(body)}</span>
+    <button class="btn btn-ghost btn-sm" onclick="openDataCheck()">${esc(t('banner_review'))}</button></div>`;
 }
 
 function renderTransactions() {
@@ -10266,7 +10624,7 @@ function initSalaryPlanner() {
 // merged across currencies, matching how every other total in this app works.
 function onSalaryPlannerCurrencyChange() {
   const cur = document.getElementById('sp-currency').value;
-  const auto = getMonthTxns().filter(t => t.type === 'income' && isFlow(t) && (t.currency || state.currency) === cur)
+  const auto = getMonthTxns().filter(t => t.type === 'income' && pfmtIsEarnOrSpend(t) && (t.currency || state.currency) === cur)
     .reduce((s, t) => s + t.amount, 0);
   document.getElementById('sp-salary').value = auto > 0 ? auto.toFixed(2) : '';
   document.getElementById('sp-auto-note').textContent = auto > 0
@@ -10304,7 +10662,7 @@ function buildSalaryPlannerLegend(cur, salaryForPct) {
     const pct = usePrefill && derived[cat] !== undefined ? derived[cat] : '';
     return `<div class="sp-legend-row">
       <span class="sp-legend-swatch" style="background:${catColor(cat)}"></span>
-      <span class="sp-legend-label">${catMark(cat)} ${esc(cat)}</span>
+      <span class="sp-legend-label">${catMark(cat)} ${esc(spendCatName(cat))}</span>
       <input type="number" min="0" max="100" class="sp-legend-pct-input" data-cat="${esc(cat)}" aria-label="${esc(cat)}, percent of salary" value="${pct}" placeholder="0" oninput="renderSalaryPlanner()">
       <span class="sp-legend-pct-sign">%</span>
       <span class="sp-legend-amt" data-cat-amt="${esc(cat)}">—</span>
@@ -10485,7 +10843,7 @@ function renderBudgets() {
          onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showBudgetTransactions(this);}">
       <div class="budget-header">
         <div class="budget-name">
-          ${catMark(b.category)} ${esc(b.category)}
+          ${catMark(b.category)} ${esc(spendCatName(b.category))}
           ${over ? `<span style="background:var(--coral-s);color:var(--coral-t);font-size:10px;font-weight:700;padding:2px 6px;border-radius:5px;">${t('badge_over')}</span>` : ''}
           ${near ? `<span style="background:var(--amber-s);color:var(--amber-t);font-size:10px;font-weight:700;padding:2px 6px;border-radius:5px;">${t('badge_near')}</span>` : ''}
           ${!isMultiCurBudget ? `<span style="background:var(--sky-s);color:var(--sky-t);font-size:10px;font-weight:700;padding:1px 6px;border-radius:4px;letter-spacing:.5px;">${b.currency || state.currency}</span>` : ''}
@@ -10740,7 +11098,7 @@ function openBillModal(id = null) {
   });
 
   const catSel = document.getElementById('bill-cat');
-  catSel.innerHTML = EXPENSE_CATS.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+  catSel.innerHTML = EXPENSE_CATS.map(c => `<option value="${esc(c)}">${esc(spendCatName(c))}</option>`).join('');
   const accSel = document.getElementById('bill-account');
   accSel.innerHTML = `<option value="">${t('lbl_bill_any_account')}</option>` +
     state.accounts.filter(a => a.isActive !== false)
@@ -11059,7 +11417,7 @@ function renderAnalytics() {
   }).join('');
 
   // Largest expense — never compare raw amounts across different currencies (RM400 is not "bigger" than S$300)
-  const exps = allTxns.filter(t=>t.type==='expense' && isFlow(t));
+  const exps = allTxns.filter(t=>t.type==='expense' && pfmtIsEarnOrSpend(t));
   const largestByCur = {};
   exps.forEach(t => {
     const c = t.currency || state.currency;
@@ -11151,7 +11509,7 @@ function renderReviewTrends(mk) {
     return `<button type="button" class="rh-row" data-cat="${esc(x.category)}" data-cur="${esc(x.currency)}" onclick="showReviewCategoryTransactions(this)" title="${esc(tip)}">`
       + `<span class="rh-spark" aria-hidden="true"><span class="rh-bars">${vals.map((v, i) => `<i class="${i === 3 ? 'now' : ''}" style="height:${Math.max(7, Math.round(v / max * 100))}%"></i>`).join('')}</span>`
       + `<span class="rh-mo">${months.map(m => `<span>${short(m).charAt(0)}</span>`).join('')}</span></span>`
-      + `<span><span class="rh-cat">${esc(x.category)}</span><span class="rh-fig">${fmtWithCur(x.now, x.currency)}${inProgress ? ' so far' : ''} · usual ${fmtWithCur(x.usual, x.currency)}</span></span>`
+      + `<span><span class="rh-cat">${esc(spendCatName(x.category))}</span><span class="rh-fig">${fmtWithCur(x.now, x.currency)}${inProgress ? ' so far' : ''} · usual ${fmtWithCur(x.usual, x.currency)}</span></span>`
       + `<span class="rh-end"><span class="rh-more">+${fmtWithCur(more, x.currency)}</span><span class="rh-pct">▲ ${x.pct}% above usual</span></span></button>`;
   };
   const rows = curs.map(cur => {
@@ -11175,7 +11533,7 @@ function yearReview(txns, accounts, year, today, fallbackCur) {
   const byCur = {};
   const cur = c => byCur[c] = byCur[c] || { income: 0, spent: 0, months: months.map(() => 0), cats: {} };
   inYear.forEach(t => {
-    if (!pfmtIsFlow(t)) return;
+    if (!pfmtIsEarnOrSpend(t)) return;
     if (t.type === 'income') cur(t.currency || fallbackCur).income += t.amount;
     if (t.type === 'expense') cur(t.currency || fallbackCur).cats[t.category] = 0;
   });
@@ -11243,12 +11601,15 @@ function renderYearReview() {
     const monthsHTML = maxM > 0 ? `<div class="yr-sub-h">Spent month by month</div><div class="yr-months" role="img" aria-label="Spending by month in ${c}">`
       + ML.map((l, i) => i < x.months.length ? `<i class="${x.months[i] ? '' : 'none'}" style="height:${x.months[i] ? Math.max(3, Math.round(x.months[i] / maxM * 100)) : 2}%" title="${getMonthLabel(r.months[i])}: ${fmtWithCur(x.months[i], c)}"></i>` : '<span></span>').join('')
       + `</div><div class="yr-mlbl" aria-hidden="true">${ML.map(l => `<span>${l}</span>`).join('')}</div>` : '';
+    // B-14: the same rule as the Dashboard and Analytics, so a year that spent
+    // over twice its income reads N/A, not "Kept −479.7%".
+    const kept = savingsRateDisplay({ inc: x.income, exp: x.spent, savingsRate: x.kept === null ? 0 : x.kept });
     const top = x.cats.slice(0, 6), maxC = top.length ? top[0].amount : 1;
-    const catsHTML = top.length ? `<div class="yr-sub-h">Where it went</div>` + top.map(k => `<div class="yr-cat"><span class="yr-cat-n">${catMark(k.category)} ${esc(k.category)}</span><span class="yr-cat-t"><i style="width:${Math.max(2, Math.round(k.amount / maxC * 1000) / 10)}%"></i></span><span class="yr-cat-v">${fmtWithCur(k.amount, c)}</span></div>`).join('') : '';
+    const catsHTML = top.length ? `<div class="yr-sub-h">Where it went</div>` + top.map(k => `<div class="yr-cat"><span class="yr-cat-n">${catMark(k.category)} ${esc(spendCatName(k.category))}</span><span class="yr-cat-t"><i style="width:${Math.max(2, Math.round(k.amount / maxC * 1000) / 10)}%"></i></span><span class="yr-cat-v">${fmtWithCur(k.amount, c)}</span></div>`).join('') : '';
     return `<section class="yr-cur"><h3 class="yr-cur-h">${c}</h3><div class="yr-tiles">`
       + tile('Income', fmtWithCur(x.income, c), 'money in', 'pos')
       + tile('Spent', fmtWithCur(x.spent, c), 'after paybacks', 'neg')
-      + tile('Kept', x.kept === null ? '—' : x.kept.toFixed(1) + '%', x.kept === null ? 'no income' : 'of income')
+      + tile('Kept', kept.text, kept.note || (x.kept === null ? 'no income' : 'of income'))
       + worth + `</div>${monthsHTML}${catsHTML}</section>`;
   }).join('');
 }
@@ -11280,11 +11641,17 @@ function renderMonthlyReview() {
     const stats = currencies.map(cur => [cur, curStats(cur, reviewTxns, mk)])
       .sort((a, b) => (b[0] === state.currency) - (a[0] === state.currency) || a[0].localeCompare(b[0]));
     const hasX = stats.some(([, s]) => s.xIn || s.xOut), hasB = stats.some(([, s]) => s.back);
+    const hasM = stats.some(([, s]) => s.mktIn || s.mktOut), hasC = stats.some(([, s]) => s.corIn || s.corOut);
     const signed = (v, cur) => v ? (v > 0 ? '+' : '') + fmtSigned(v, cur) : '–';
-    statsEl.innerHTML = `<div class="rv-wrap"><table class="rv-table"><thead><tr><th>${getMonthLabel(mk)}</th><th>${t('lbl_income')}</th>${hasX ? '<th>Exchanged</th>' : ''}${hasB ? '<th>Refunds &amp; claims</th>' : ''}<th>Spent</th><th>Net</th></tr></thead><tbody>`
+    const mH = esc(t('col_market')), cH = esc(t('col_corr'));
+    statsEl.innerHTML = `<div class="rv-wrap"><table class="rv-table"><thead><tr><th>${getMonthLabel(mk)}</th><th>${t('lbl_income')}</th>${hasX ? '<th>Exchanged</th>' : ''}${hasB ? '<th>Refunds &amp; claims</th>' : ''}`
+      + (hasM ? `<th title="${esc(t('col_market_title'))}">${mH}</th>` : '') + (hasC ? `<th title="${esc(t('col_corr_title'))}">${cH}</th>` : '')
+      + `<th>Spent</th><th>Net</th></tr></thead><tbody>`
       + stats.map(([cur, s]) => `<tr><th scope="row">${esc(cur)}</th><td class="pos" data-l="${t('lbl_income')}">${s.inc ? fmtWithCur(s.inc, cur) : '–'}</td>`
         + (hasX ? `<td class="mid" data-l="Exchanged">${signed(Math.round((s.xIn - s.xOut) * 100) / 100, cur)}</td>` : '')
         + (hasB ? `<td class="mid" data-l="Refunds &amp; claims">${s.back ? '+' + fmtWithCur(s.back, cur) : '–'}</td>` : '')
+        + (hasM ? `<td class="mid" data-l="${mH}">${signed(s.market, cur)}</td>` : '')
+        + (hasC ? `<td class="mid" data-l="${cH}">${signed(s.corr, cur)}</td>` : '')
         + `<td class="neg" data-l="Spent">${s.exp ? fmtWithCur(s.exp, cur) : '–'}</td><td class="net ${s.net >= 0 ? 'pos' : 'neg'}" data-l="Net">${fmtSigned(Math.round(s.net * 100) / 100, cur)}</td></tr>`).join('')
       + `</tbody></table></div><div class="rv-count">${countEvents(reviewTxns)} transactions this month${hasX ? ' · Exchanged is money moved between your currencies, which counts in net but is neither income nor spending.' : ''}</div>`;
   }
@@ -11298,7 +11665,7 @@ function renderMonthlyReview() {
   // negative, fell off the list, and pulled the total below the tile.
   const catsByCur = {};
   reviewTxns.forEach(t => {
-    if (t.type !== 'expense' || !isFlow(t)) return;
+    if (t.type !== 'expense' || !pfmtIsEarnOrSpend(t)) return;
     const c = t.currency || state.currency;
     (catsByCur[c] = catsByCur[c] || new Set()).add(t.category);
   });
@@ -11331,7 +11698,7 @@ function renderMonthlyReview() {
       const len = amt / total * C;
       const seg = `<circle class="review-seg" data-key="${esc(cur + '|' + cat)}" data-cat="${esc(cat)}" data-cur="${esc(cur)}"
         onclick="showReviewCategoryTransactions(this)" r="${R}" cx="70" cy="70" fill="none" stroke="${catColor(cat)}" stroke-width="17"
-        stroke-dasharray="${Math.max(len - gap, 0.6).toFixed(2)} ${C.toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}"><title>${esc(cat)} · ${share(i)} · ${fmtWithCur(amt, cur)}</title></circle>`;
+        stroke-dasharray="${Math.max(len - gap, 0.6).toFixed(2)} ${C.toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}"><title>${esc(spendCatName(cat))} · ${share(i)} · ${fmtWithCur(amt, cur)}</title></circle>`;
       off += len;
       return seg;
     }).join('');
@@ -11361,14 +11728,14 @@ function renderMonthlyReview() {
       } else {
         budHTML = `<span class="review-bud"><em>${t('review_no_budget')}</em></span>`;
       }
-      _reviewCentre[key] = `<span class="ci">${catMark(cat, 18)}</span><b>${fmtWithCur(amt, cur)}</b><small>${esc(cat)} · ${share(i)}</small>${deltaHTML}`;
+      _reviewCentre[key] = `<span class="ci">${catMark(cat, 18)}</span><b>${fmtWithCur(amt, cur)}</b><small>${esc(spendCatName(cat))} · ${share(i)}</small>${deltaHTML}`;
       return `<div class="review-row${amt > 0 ? '' : ' zero'}" role="button" tabindex="0" style="--c:${catColor(cat)}"
            data-key="${esc(key)}" data-cat="${esc(cat)}" data-cur="${esc(cur)}"
            title="${t('budget_view_txns')}"
            onclick="showReviewCategoryTransactions(this)"
            onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showReviewCategoryTransactions(this);}">
         <span class="review-ic">${catMark(cat, 17)}</span>
-        <span class="review-nm">${esc(cat)}${amt > 0 ? '' : `<small>${t('review_paid_back')}</small>`}</span>
+        <span class="review-nm">${esc(spendCatName(cat))}${amt > 0 ? '' : `<small>${t('review_paid_back')}</small>`}</span>
         ${budHTML}
         <span class="review-chg">${deltaHTML}</span>
         <span class="review-sh">${share(i)}</span>
@@ -11499,7 +11866,7 @@ function monthlyInOut(only) {
   const bucket = (map, cur, mk) => ((map[cur] = map[cur] || {})[mk] = map[cur][mk] || {});
   const row = (cur, mk) => {
     byCur[cur] = byCur[cur] || {};
-    return byCur[cur][mk] = byCur[cur][mk] || { inc: 0, exp: 0, xIn: 0, xOut: 0, back: 0 };
+    return byCur[cur][mk] = byCur[cur][mk] || { inc: 0, exp: 0, xIn: 0, xOut: 0, back: 0, mktIn: 0, mktOut: 0, corIn: 0, corOut: 0 };
   };
   state.transactions.forEach(t => {
     const cross = isCrossCurrencyLeg(t);
@@ -11530,6 +11897,14 @@ function monthlyInOut(only) {
       return;
     }
     if (t.type === 'asset') return; // same-currency funding moves no money in or out of this currency
+    // A market move or a balance correction is neither earned nor spent: its
+    // own line, in net only (pfmtAdjustKind), as curStats keeps it.
+    const adj = pfmtAdjustKind(t);
+    if (adj) {
+      const k = (adj === 'market' ? 'mkt' : 'cor') + (t.type === 'income' ? 'In' : 'Out');
+      row(cur, mk)[k] += t.amount;
+      return;
+    }
     if (t.type === 'income') row(cur, mk).inc += t.amount;
     else bucket(spentByCat, cur, mk)[t.category] = (bucket(spentByCat, cur, mk)[t.category] || 0) + t.amount;
   });
@@ -11556,7 +11931,9 @@ function monthlyInOut(only) {
       if (b > (spentCats[cat] || 0)) row(cur, mk).back += b;
     });
   }));
-  Object.values(byCur).forEach(ms => Object.values(ms).forEach(r => { r.back = Math.round(r.back * 100) / 100; }));
+  Object.values(byCur).forEach(ms => Object.values(ms).forEach(r => {
+    ['back', 'mktIn', 'mktOut', 'corIn', 'corOut'].forEach(k => { r[k] = Math.round(r[k] * 100) / 100; });
+  }));
   return { months, byCur };
 }
 
@@ -11576,7 +11953,7 @@ function monthFlowData(cur, mk) {
     (t.currency || state.currency) === cur && t.date.slice(0, 7) === mk);
   const add = (m, k, v) => { m[k] = (m[k] || 0) + v; };
   const incByCat = {}, spentByCat = {}, backByCat = {};
-  const exchanges = [], refunds = [];
+  const exchanges = [], refunds = [], adjusts = [];
   let moved = 0, movedN = 0;
   txns.forEach(t => {
     if (t.type === 'payback') {
@@ -11584,6 +11961,10 @@ function monthFlowData(cur, mk) {
       else refunds.push({ t, why: t.category });
       return;
     }
+    // A market move or a balance correction: its own lines, never income or
+    // spending (pfmtAdjustKind).
+    const adj = (t.type === 'income' || t.type === 'expense') && pfmtAdjustKind(t);
+    if (adj) { adjusts.push({ t, kind: adj, inflow: t.type === 'income' }); return; }
     if (isCrossCurrencyLeg(t)) {
       const peer = transferPartner(t);
       exchanges.push({ t, peer, inflow: t.type === 'income' || t.type === 'asset' });
@@ -11606,11 +11987,11 @@ function monthFlowData(cur, mk) {
       delete backByCat[cat];
     }
   });
-  return { incByCat, spentByCat, backByCat, exchanges, refunds, moved, movedN };
+  return { incByCat, spentByCat, backByCat, exchanges, refunds, adjusts, moved, movedN };
 }
 
 function monthFlowDetail(cur, mk) {
-  const { incByCat, spentByCat, backByCat, exchanges, refunds, moved, movedN } = monthFlowData(cur, mk);
+  const { incByCat, spentByCat, backByCat, exchanges, refunds, adjusts, moved, movedN } = monthFlowData(cur, mk);
   const money = v => fmtWithCur(v, cur);
   const line = (label, amt, cls, note = '') =>
     `<div class="msum-line"><span>${label}${note ? ` <em>${note}</em>` : ''}</span><span class="${cls}">${amt}</span></div>`;
@@ -11621,7 +12002,7 @@ function monthFlowDetail(cur, mk) {
     line(`${catMark(c)} ${esc(c)}`, '+' + money(v), 'msum-in')).join('');
   const spendHTML = byAmt(spentByCat).map(([c, v]) => {
     const b = backByCat[c] || 0;
-    return line(`${catMark(c)} ${esc(c)}`, '−' + money(v - b), 'msum-out',
+    return line(`${catMark(c)} ${esc(spendCatName(c))}`, '−' + money(v - b), 'msum-out',
                 b ? `${money(v)} spent, ${money(b)} paid back` : '');
   }).join('');
   const exHTML = exchanges.sort((a, b) => a.t.date.localeCompare(b.t.date)).map(({ t, peer, inflow }) => {
@@ -11633,12 +12014,16 @@ function monthFlowDetail(cur, mk) {
   }).join('');
   const refHTML = refunds.map(({ t, why }) =>
     line(`${fmtDate(t.date)} · ${esc(t.description)}`, '+' + money(t.amount), 'msum-in', esc(why))).join('');
+  const adjHTML = adjusts.sort((a, b) => a.t.date.localeCompare(b.t.date)).map(({ t: row, kind, inflow }) =>
+    line(`${esc(row.account)} · ${esc(adjLabel(kind, inflow))}`, (inflow ? '+' : '−') + money(row.amount), 'msum-adj',
+         fmtDate(row.date))).join('');
   const movedHTML = movedN
     ? `<div class="msum-foot">Also moved between your own ${cur} accounts: ${money(moved)} in ${movedN} transfer${movedN > 1 ? 's' : ''} or asset purchase${movedN > 1 ? 's' : ''}. That changes which account holds the money, not how much you have, so it isn't in any column.</div>`
     : '';
   return `<div class="msum-detail">
     ${sec('Income', incHTML)}${sec('Spending', spendHTML)}
     ${sec('Currency exchange', exHTML)}${sec('Refunds &amp; claims', refHTML)}
+    ${sec(esc(t('msum_adj_title')), adjHTML)}
   </div>${movedHTML}
   <button class="btn btn-ghost btn-sm msum-stmt-btn" onclick="openStatement('${mk}')">📄 Statement for ${getMonthLabel(mk)}</button>`;
 }
@@ -11670,7 +12055,11 @@ function renderMonthlySummary() {
   // column after Kept out of step with the SGD table above it.
   const hasX = currencies.some(cur => months.some(mk => byCur[cur][mk] && (byCur[cur][mk].xIn || byCur[cur][mk].xOut)));
   const hasB = currencies.some(cur => months.some(mk => byCur[cur][mk] && byCur[cur][mk].back));
-  const cols = 6 + (hasX ? 2 : 0) + (hasB ? 1 : 0);
+  // Market moves and balance corrections (B-36), each one signed column, on
+  // the same terms: in Net, not in income or spending.
+  const hasM = currencies.some(cur => months.some(mk => byCur[cur][mk] && (byCur[cur][mk].mktIn || byCur[cur][mk].mktOut)));
+  const hasC = currencies.some(cur => months.some(mk => byCur[cur][mk] && (byCur[cur][mk].corIn || byCur[cur][mk].corOut)));
+  const cols = 6 + (hasX ? 2 : 0) + (hasB ? 1 : 0) + (hasM ? 1 : 0) + (hasC ? 1 : 0);
   // Month 128px + the In / Out bars (at least 150px) + ~86px per figure + Net
   // 120px, which fits a 1280px laptop without sideways scrolling. A phone drops
   // the bars and the optional columns instead (see the 600px rule).
@@ -11681,6 +12070,7 @@ function renderMonthlySummary() {
   const signed = v => (v < 0 ? '−' : v > 0 ? '+' : '') + num(v);
   const amt = (v, cls, opt) => `<td class="${v ? cls : 'msum-zero'}${opt ? ' msum-opt' : ''}">${v ? num(v) : '—'}</td>`;
   const keptCell = v => `<td class="${v < 0 ? 'msum-out' : v > 0 ? 'msum-in' : 'msum-zero'} msum-opt">${v ? signed(v) : '—'}</td>`;
+  const adjCell = v => `<td class="${v ? 'msum-adj' : 'msum-zero'} msum-opt">${v ? signed(v) : '—'}</td>`;
   const netCell = v => `<td><span class="msum-pill ${v < 0 ? 'neg' : 'pos'}">${signed(v)}</span></td>`;
 
   el.innerHTML = currencies.map(cur => {
@@ -11688,22 +12078,24 @@ function renderMonthlySummary() {
     const rows = months.filter(mk => byCur[cur][mk]);
     const sum = k => r2(rows.reduce((s, mk) => s + byCur[cur][mk][k], 0));
     const tIn = sum('inc'), tOut = sum('exp'), tXIn = sum('xIn'), tXOut = sum('xOut'), tBack = sum('back');
+    const tMkt = r2(sum('mktIn') - sum('mktOut')), tCor = r2(sum('corIn') - sum('corOut'));
     const tKept = r2(tIn - tOut);
-    const tNet  = r2(tIn - tOut + tXIn - tXOut + tBack);
+    const tNet  = r2(tIn - tOut + tXIn - tXOut + tBack + tMkt + tCor);
     // One scale per currency, so each month's bars compare with its neighbours.
     const peak = Math.max(0, ...rows.map(mk => {
       const r = byCur[cur][mk];
-      return Math.max(r.inc + r.back + r.xIn, r.exp + r.xOut);
+      return Math.max(r.inc + r.back + r.xIn + r.mktIn + r.corIn, r.exp + r.xOut + r.mktOut + r.corOut);
     }));
     const seg = (v, cls) => v > 0 && peak > 0 ? `<i class="${cls}" style="width:${(v / peak * 100).toFixed(2)}%"></i>` : '';
     const money = v => fmtWithCur(v, cur);
     const moneySigned = v => (v < 0 ? '−' : v > 0 ? '+' : '') + fmtWithCur(v, cur);
 
     const body = rows.map(mk => {
-      const { inc, exp, xIn, xOut, back } = byCur[cur][mk];
+      const { inc, exp, xIn, xOut, back, mktIn, mktOut, corIn, corOut } = byCur[cur][mk];
+      const mkt = r2(mktIn - mktOut), cor = r2(corIn - corOut);
       // Net is everything that moved, earned or exchanged — so it matches the
       // change in this currency's accounts, and the dashboard's net.
-      const net  = r2(inc - exp + xIn - xOut + back);
+      const net  = r2(inc - exp + xIn - xOut + back + mkt + cor);
       // Kept is what earning minus spending left you, before any exchange. It
       // is the answer to "did I live within my means" when net is dragged
       // negative by money sent to another currency.
@@ -11711,15 +12103,18 @@ function renderMonthlySummary() {
       const key  = `${cur}|${mk}`;
       const open = msumOpen.has(key);
       const tip  = [`Income ${money(inc)}`, back ? `Refunds & claims ${money(back)}` : '', xIn ? `Exchanged in ${money(xIn)}` : '',
-                    `Spending ${money(exp)}`, xOut ? `Exchanged out ${money(xOut)}` : ''].filter(Boolean).join(' · ');
+                    `Spending ${money(exp)}`, xOut ? `Exchanged out ${money(xOut)}` : '',
+                    mkt ? `${t('col_market')} ${moneySigned(mkt)}` : '', cor ? `${t('col_corr')} ${moneySigned(cor)}` : ''].filter(Boolean).join(' · ');
       return `<tr class="msum-row${open ? ' open' : ''}" role="button" tabindex="0" aria-expanded="${open}" onclick="toggleMonthDetail('${key}')" title="Show where this month's ${cur} came from and went">
         <td><span class="msum-caret">${open ? '▾' : '▸'}</span> ${label(mk)}</td>
-        <td class="msum-flow"><div class="msum-bars" title="${esc(tip)}"><div>${seg(inc, 'inc')}${seg(back, 'back')}${seg(xIn, 'xch')}</div><div>${seg(exp, 'exp')}${seg(xOut, 'xch')}</div></div></td>
+        <td class="msum-flow"><div class="msum-bars" title="${esc(tip)}"><div>${seg(inc, 'inc')}${seg(back, 'back')}${seg(xIn, 'xch')}${seg(mktIn + corIn, 'adj')}</div><div>${seg(exp, 'exp')}${seg(xOut, 'xch')}${seg(mktOut + corOut, 'adj')}</div></div></td>
         ${amt(inc, 'msum-in')}
         ${amt(exp, 'msum-out')}
         ${keptCell(kept)}
         ${hasX ? amt(xIn, 'msum-x', 1) + amt(xOut, 'msum-x', 1) : ''}
         ${hasB ? amt(back, 'msum-in', 1) : ''}
+        ${hasM ? adjCell(mkt) : ''}
+        ${hasC ? adjCell(cor) : ''}
         ${netCell(net)}
       </tr>${open ? `<tr class="msum-open"><td colspan="${cols}">${monthFlowDetail(cur, mk)}</td></tr>` : ''}`;
     }).join('');
@@ -11739,6 +12134,8 @@ function renderMonthlySummary() {
           <th>Month</th><th class="msum-flow">In / Out</th><th>Income</th><th>Spending</th><th class="msum-opt" title="Income minus spending">Kept</th>
           ${hasX ? '<th class="msum-opt">Exchanged In</th><th class="msum-opt">Exchanged Out</th>' : ''}
           ${hasB ? '<th class="msum-opt" title="Paybacks that did not reduce spending: work claims, or more than the category cost that month">Refunds &amp; Claims</th>' : ''}
+          ${hasM ? `<th class="msum-opt" title="${esc(t('col_market_title'))}">${esc(t('col_market'))}</th>` : ''}
+          ${hasC ? `<th class="msum-opt" title="${esc(t('col_corr_title'))}">${esc(t('col_corr'))}</th>` : ''}
           <th class="msum-net">Net</th>
         </tr></thead>
         <tbody>${body}
@@ -11749,6 +12146,8 @@ function renderMonthlySummary() {
             ${keptCell(tKept)}
             ${hasX ? amt(tXIn, 'msum-x', 1) + amt(tXOut, 'msum-x', 1) : ''}
             ${hasB ? amt(tBack, 'msum-in', 1) : ''}
+            ${hasM ? adjCell(tMkt) : ''}
+            ${hasC ? adjCell(tCor) : ''}
             ${netCell(tNet)}
           </tr>
         </tbody>
@@ -11817,7 +12216,7 @@ function buildStatement(fromMk, toMk) {
 
   const sections = [...curs].sort((a, b) => (b === state.currency) - (a === state.currency) || a.localeCompare(b)).map(cur => {
     const byMonth = months.filter(mk => byCur[cur] && byCur[cur][mk]).map(mk => Object.assign({ mk }, byCur[cur][mk]));
-    const flow = { inc: 0, exp: 0, xIn: 0, xOut: 0, back: 0 };
+    const flow = { inc: 0, exp: 0, xIn: 0, xOut: 0, back: 0, mktIn: 0, mktOut: 0, corIn: 0, corOut: 0 };
     byMonth.forEach(r => Object.keys(flow).forEach(k => { flow[k] += r[k]; }));
     Object.keys(flow).forEach(k => { flow[k] = r2(flow[k]); });
     const incByCat = {}, spentByCat = {}, backByCat = {};
@@ -11831,8 +12230,11 @@ function buildStatement(fromMk, toMk) {
       const back = backByCat[cat] || 0;
       return { cat, amt: r2(spent - back), spent: r2(spent), back: r2(back) };
     }).sort(byAmt);
-    const moneyIn  = r2(flow.inc + flow.back + flow.xIn);
-    const moneyOut = r2(flow.exp + flow.xOut);
+    // Market moves and balance corrections are money in and out like any
+    // other, on lines of their own: neither income nor spending (B-36).
+    const moneyIn  = r2(flow.inc + flow.back + flow.xIn + flow.mktIn + flow.corIn);
+    const moneyOut = r2(flow.exp + flow.xOut + flow.mktOut + flow.corOut);
+    const hasAdj = !!(flow.mktIn || flow.mktOut || flow.corIn || flow.corOut);
 
     const mine  = state.accounts.filter(a => curOf(a) === cur);
     const names = new Set(mine.map(a => a.name));
@@ -11854,7 +12256,7 @@ function buildStatement(fromMk, toMk) {
     const openTot  = r2(accounts.reduce((s, x) => s + x.opening, 0));
     const closeTot = r2(accounts.reduce((s, x) => s + x.closing, 0));
     const net = r2(moneyIn - moneyOut);
-    return { cur, flow, byMonth, income, spending, moneyIn, moneyOut, net, kept: r2(flow.inc - flow.exp),
+    return { cur, flow, byMonth, income, spending, moneyIn, moneyOut, net, kept: r2(flow.inc - flow.exp), hasAdj,
              accounts, unlinked, openTot, closeTot,
              accIn:  r2(accounts.reduce((s, x) => s + x.moneyIn, 0)),
              accOut: r2(accounts.reduce((s, x) => s + x.moneyOut, 0)),
@@ -11933,11 +12335,11 @@ function renderStatement() {
   const stamp = `${fmtDate(localDateStr(now))}, ${now.toLocaleTimeString('en-SG', { hour: 'numeric', minute: '2-digit' })}`;
   const who = state.displayName || state.userEmail || '';
   const acctSub = a => [a.type, a.institution].filter(Boolean).map(esc).join(' · ');
-  const catCell = t => esc(t.category || '—') + (stmtKind(t) ? ` <small>${stmtKind(t)}</small>` : '');
+  const catCell = t => esc(t.category ? catName(t) : '—') + (stmtKind(t) ? ` <small>${stmtKind(t)}</small>` : '');
   const inOut = e => `<td class="n in">${e > 0 ? n(e) : ''}</td><td class="n out">${e < 0 ? n(-e) : ''}</td>`;
-  const group = (title, items, subLabel, subTotal, note) => items.length
+  const group = (title, items, subLabel, subTotal, note, name = x => x.cat) => items.length
     ? `<tr class="grp"><td>${title}</td><td></td></tr>`
-      + items.map(x => `<tr class="ind"><td>${esc(x.cat)}${note && note(x) ? ` <small>${note(x)}</small>` : ''}</td><td class="n">${n(x.amt)}</td></tr>`).join('')
+      + items.map(x => `<tr class="ind"><td>${esc(name(x))}${note && note(x) ? ` <small>${note(x)}</small>` : ''}</td><td class="n">${n(x.amt)}</td></tr>`).join('')
       + `<tr class="sub"><td>${subLabel}</td><td class="n">${n(subTotal)}</td></tr>`
     : `<tr><td>${title}</td><td class="n">${n(0)}</td></tr>`;
 
@@ -11974,19 +12376,23 @@ function renderStatement() {
           ${group('Income', s.income, 'Total income', s.flow.inc)}
           <tr><td>Refunds &amp; claims</td><td class="n">${n(s.flow.back)}</td></tr>
           <tr><td>Exchanged in from other currencies</td><td class="n">${n(s.flow.xIn)}</td></tr>
+          ${s.hasAdj ? `<tr><td>${esc(t('stmt_market_gains'))}</td><td class="n">${n(s.flow.mktIn)}</td></tr>
+          <tr><td>${esc(t('stmt_corrections'))}</td><td class="n">${n(s.flow.corIn)}</td></tr>` : ''}
           <tr class="tot"><td>Total money in</td><td class="n">${n(s.moneyIn)}</td></tr>
         </tbody></table>`;
     const moneyOut = `<table class="stmt-table">
         <thead><tr><th>Money out</th><th class="n">${c}</th></tr></thead>
         <tbody>
-          ${group('Spending', s.spending, 'Total spending', s.flow.exp, x => x.back ? `${n(x.spent)} spent, ${n(x.back)} paid back` : '')}
+          ${group('Spending', s.spending, 'Total spending', s.flow.exp, x => x.back ? `${n(x.spent)} spent, ${n(x.back)} paid back` : '', x => spendCatName(x.cat))}
           <tr><td>Exchanged out to other currencies</td><td class="n">${n(s.flow.xOut)}</td></tr>
+          ${s.hasAdj ? `<tr><td>${esc(t('stmt_market_losses'))}</td><td class="n">${n(s.flow.mktOut)}</td></tr>
+          <tr><td>${esc(t('stmt_corrections'))}</td><td class="n">${n(s.flow.corOut)}</td></tr>` : ''}
           <tr class="tot"><td>Total money out</td><td class="n">${n(s.moneyOut)}</td></tr>
         </tbody></table>`;
     const net = `<table class="stmt-table stmt-net"><tbody>
         <tr class="tot"><td>Net cash flow <small>total money in less total money out</small></td><td class="n">${n(s.net)}</td></tr>
       </tbody></table>
-      <p class="stmt-note">Kept (income less spending, before refunds and exchanges): ${n(s.kept)}</p>`;
+      <p class="stmt-note">Kept (income less spending, before refunds and exchanges): ${n(s.kept)}</p>${s.hasAdj ? `<p class="stmt-note">${esc(t('stmt_adj_note'))}</p>` : ''}`;
 
     const gapNote = s.gap ? `<p class="stmt-note">${esc(stmtGapNote(s).text)}</p>`
       : stmtFlowNote(s) ? `<p class="stmt-note">${esc(stmtFlowNote(s))}</p>` : '';
@@ -12119,14 +12525,17 @@ function statementSheets(st, title) {
       s.accounts.length ? M(s.openTot) : null, s.accounts.length ? M(s.closeTot) : null]));
   st.sections.forEach(s => {
     if (!s.byMonth.length) return;
+    // Market and Corrections columns only for a currency that has them (B-36).
+    const adj = r => s.hasAdj ? [M(r2(r.mktIn - r.mktOut)), M(r2(r.corIn - r.corOut))] : [];
+    const f = s.flow;
     summary.push([], [cell(`${s.cur} by month`, 'section')],
-      H(['Month', 'Income', 'Spending', 'Kept', 'Exchanged in', 'Exchanged out', 'Refunds & claims', 'Net'], 1),
-      ...s.byMonth.map(r => [shortMonth(r.mk), M(r.inc), M(r.exp), M(r.inc - r.exp), M(r.xIn), M(r.xOut), M(r.back),
-        M(r.inc - r.exp + r.xIn - r.xOut + r.back)]),
-      [cell('Total', 'totalLabel'), ...[s.flow.inc, s.flow.exp, s.kept, s.flow.xIn, s.flow.xOut, s.flow.back, s.net].map(v => cell(r2(v), 'moneyTotal'))]);
+      H(['Month', 'Income', 'Spending', 'Kept', 'Exchanged in', 'Exchanged out', 'Refunds & claims', ...(s.hasAdj ? [t('col_market'), t('col_corr')] : []), 'Net'], 1),
+      ...s.byMonth.map(r => [shortMonth(r.mk), M(r.inc), M(r.exp), M(r.inc - r.exp), M(r.xIn), M(r.xOut), M(r.back), ...adj(r),
+        M(r.inc - r.exp + r.xIn - r.xOut + r.back + r.mktIn - r.mktOut + r.corIn - r.corOut)]),
+      [cell('Total', 'totalLabel'), ...[f.inc, f.exp, s.kept, f.xIn, f.xOut, f.back, ...(s.hasAdj ? [f.mktIn - f.mktOut, f.corIn - f.corOut] : []), s.net].map(v => cell(r2(v), 'moneyTotal'))]);
   });
   summary.push([], [cell('Every transaction is listed under its currency, account by account, with a running balance like a bank statement.', 'muted')]);
-  const sheets = [{ name: 'Summary', cols: [18, 15, 15, 15, 17, 17, 17, 15], rows: summary }];
+  const sheets = [{ name: 'Summary', cols: [18, 15, 15, 15, 17, 17, 17, 15, 15, 15], rows: summary }];
 
   st.sections.forEach(s => {
     const c = s.cur;
@@ -12136,10 +12545,13 @@ function statementSheets(st, title) {
       s.income.forEach(x => rows.push([`Income: ${x.cat}`, null, null, null, M(x.amt)]));
       rows.push(['Refunds & claims', null, null, null, M(s.flow.back)],
                 ['Exchanged in from other currencies', null, null, null, M(s.flow.xIn)]);
+      if (s.hasAdj) rows.push([t('stmt_market_gains'), null, null, null, M(s.flow.mktIn)], [t('stmt_corrections'), null, null, null, M(s.flow.corIn)]);
       // Notes go in column C so a long label in A can spill across the empty B.
-      s.spending.forEach(x => rows.push([`Spending: ${x.cat}`, null,
+      s.spending.forEach(x => rows.push([`Spending: ${spendCatName(x.cat)}`, null,
         x.back ? cell(`${stmtNum(x.spent)} spent, ${stmtNum(x.back)} paid back`, 'muted') : null, null, null, M(x.amt)]));
-      rows.push(['Exchanged out to other currencies', null, null, null, null, M(s.flow.xOut)],
+      rows.push(['Exchanged out to other currencies', null, null, null, null, M(s.flow.xOut)]);
+      if (s.hasAdj) rows.push([t('stmt_market_losses'), null, null, null, null, M(s.flow.mktOut)], [t('stmt_corrections'), null, null, null, null, M(s.flow.corOut)]);
+      rows.push(
         [cell('Total', 'totalLabel'), ...ruled('totalLabel', 3), cell(r2(s.moneyIn), 'moneyTotal'), cell(r2(s.moneyOut), 'moneyTotal'), cell(r2(s.net), 'moneyTotal')],
         [cell('Kept: income less spending, before refunds and exchanges', 'muted'), null, null, null, null, null, M(s.kept)],
         []);
@@ -12177,7 +12589,7 @@ function statementSheets(st, title) {
         let mIn = 0, mOut = 0;
         g.lines.forEach(({ t, e, bal }) => {
           if (e > 0) mIn += e; else mOut -= e;
-          rows.push([cell(t.date, 'date'), t.description || '', t.category || '', kind(t), e > 0 ? M(e) : null, e < 0 ? M(-e) : null, M(bal)]);
+          rows.push([cell(t.date, 'date'), t.description || '', t.category ? catName(t) : '', kind(t), e > 0 ? M(e) : null, e < 0 ? M(-e) : null, M(bal)]);
         });
         if (!single) rows.push([cell(null, 'subLabel'), cell(`Total for ${getMonthLabel(g.mk)}`, 'subLabel'), ...ruled('subLabel', 2),
           cell(r2(mIn), 'sub'), cell(r2(mOut), 'sub'), cell(null, 'subLabel')]);
@@ -12192,7 +12604,7 @@ function statementSheets(st, title) {
       s.unlinked.forEach(t => {
         const e = txnBalanceEffect(t);
         if (e > 0) uIn += e; else uOut -= e;
-        rows.push([cell(t.date, 'date'), t.description || '', t.category || '', t.account || '—', e > 0 ? M(e) : null, e < 0 ? M(-e) : null]);
+        rows.push([cell(t.date, 'date'), t.description || '', t.category ? catName(t) : '', t.account || '—', e > 0 ? M(e) : null, e < 0 ? M(-e) : null]);
       });
       rows.push([cell(null, 'subLabel'), cell('Total', 'subLabel'), ...ruled('subLabel', 2), cell(r2(uIn), 'sub'), cell(r2(uOut), 'sub'), cell(null, 'subLabel')]);
     }
@@ -12392,7 +12804,7 @@ function trendTotals(months, metric) {
   const byMonthCur = {};
   if (metric !== 'expense') {
     state.transactions.forEach(t => {
-      if (!isFlow(t) || t.type !== metric) return;
+      if (!pfmtIsEarnOrSpend(t) || t.type !== metric) return;
       const mk = t.date.slice(0, 7);
       if (!months.includes(mk)) return;
       const cur = t.currency || state.currency;
@@ -12408,7 +12820,7 @@ function trendTotals(months, metric) {
   const spentByCat = {}, backByCat = {};
   const bucket = (map, cur, mk) => ((map[cur] = map[cur] || {})[mk] = map[cur][mk] || {});
   state.transactions.forEach(t => {
-    if (!isFlow(t)) return;
+    if (!pfmtIsEarnOrSpend(t)) return;
     const mk = t.date.slice(0, 7);
     if (!months.includes(mk)) return;
     const cur = t.currency || state.currency;
@@ -13065,7 +13477,7 @@ function buildSummary() {
     const st   = curStats(cur, monthTxns, state.filterMonth);
     const rate = st.savingsRate === null ? 'N/A' : st.savingsRate.toFixed(1) + '%';
     const cats = {};
-    monthTxns.filter(t => (t.currency||state.currency)===cur && isFlow(t) && (t.type==='expense' || paybackOffsets(t)))
+    monthTxns.filter(t => (t.currency||state.currency)===cur && pfmtIsEarnOrSpend(t) && (t.type==='expense' || paybackOffsets(t)))
       .forEach(t => { cats[t.category] = (cats[t.category]||0) + (t.type==='payback' ? -t.amount : t.amount); });
     const topCats = Object.entries(cats).filter(([,a])=>a>0).sort((a,b)=>b[1]-a[1]).slice(0,5)
       .map(([c,a])=>`${c} ${fmtWithCur(a,cur)}`).join(', ') || 'none';
@@ -13274,7 +13686,10 @@ async function exportFullBackup() {
       account_order: state.accountOrder || [],
       import_prefs: state.importPrefs || {},
       fx_rates_own: (state.fx && state.fx.manual) || {},
-      repeat_dismissed: state.repeatDismissed || []
+      repeat_dismissed: state.repeatDismissed || [],
+      // Data check answers (B-37, B-41), on this device until L-09.
+      cost_confirmed: state.costConfirmed || [],
+      alert_kept: state.alertKept || []
     }
   };
   const c = payload.pfmt_backup.counts;
@@ -14725,7 +15140,7 @@ function tickWall() {
 // Cumulative spending through a month, day by day, counted the way budgets
 // count it (pfmtCategorySpentTo for every category, so paybacks net per category).
 function cumulativeSpend(month, cur, uptoDay) {
-  const cats = [...new Set(state.transactions.filter(t => t.type === 'expense' && isFlow(t) && t.date.slice(0, 7) === month && (t.currency || state.currency) === cur).map(t => t.category))];
+  const cats = [...new Set(state.transactions.filter(t => t.type === 'expense' && pfmtIsEarnOrSpend(t) && t.date.slice(0, 7) === month && (t.currency || state.currency) === cur).map(t => t.category))];
   const out = [];
   for (let d = 1; d <= uptoDay; d++) out.push(Math.round(cats.reduce((s, c) => s + pfmtCategorySpentTo(state.transactions, c, cur, month, d, state.currency), 0) * 100) / 100);
   return out;
@@ -14743,7 +15158,7 @@ function renderWall() {
   const tileWorth = `<div class="wt wt-w2"><div class="wt-l">Net worth</div>${worthCurs.length ? worthCurs.slice(0, 3).map((c, i) => `<span class="wt-v${i ? ' sm' : ''}">${money(worth[c], c, true)}</span>`).join('') : '<span class="wt-s">No accounts yet</span>'}</div>`;
   // Today
   const todayOut = {};
-  state.transactions.forEach(t => { if (t.date === today && t.type === 'expense' && isFlow(t)) { const c = t.currency || home; todayOut[c] = (todayOut[c] || 0) + t.amount; } });
+  state.transactions.forEach(t => { if (t.date === today && t.type === 'expense' && pfmtIsEarnOrSpend(t)) { const c = t.currency || home; todayOut[c] = (todayOut[c] || 0) + t.amount; } });
   const todayCurs = curs(Object.keys(todayOut));
   const tileToday = `<div class="wt"><div class="wt-l">Spent today</div>${todayCurs.length ? todayCurs.map((c, i) => `<span class="wt-v${i ? ' sm' : ''}">${money(todayOut[c], c)}</span>`).join('') : `<span class="wt-v">${money(0, home)}</span>`}<span class="wt-s">${state.transactions.filter(t => t.date === today).length} entries today</span></div>`;
   // This month against the same days last month
@@ -14755,7 +15170,7 @@ function renderWall() {
   const alerts = pfmtBudgetAlerts(state.budgets, state.transactions, m0, home);
   const over = alerts.filter(a => a.level === 'over'), near = alerts.filter(a => a.level === 'near');
   const tileBudgets = `<div class="wt"><div class="wt-l">Budgets</div><span class="wt-v ${over.length ? 'neg' : ''}">${over.length} over</span><span class="wt-s">${near.length} near the line · ${state.budgets.length} set</span>`
-    + (over.length ? `<div class="wt-list" style="margin-top:8px">${over.slice(0, 3).map(a => `<div><span>${esc(a.budget.category)}</span><span class="num">${Math.round(a.pct)}%</span></div>`).join('')}</div>` : '') + `</div>`;
+    + (over.length ? `<div class="wt-list" style="margin-top:8px">${over.slice(0, 3).map(a => `<div><span>${esc(spendCatName(a.budget.category))}</span><span class="num">${Math.round(a.pct)}%</span></div>`).join('')}</div>` : '') + `</div>`;
   // Bills due within a week (or late)
   const bills = pfmtBillsToRemind(state.bills || [], state.transactions, m0, today, 7, home);
   const tileBills = `<div class="wt"><div class="wt-l">Bills this week</div><span class="wt-v">${bills.length ? bills.length + ' due' : 'All clear'}</span>`
@@ -14770,10 +15185,10 @@ function renderWall() {
     + `</svg><div class="wt-legend"><span><i style="background:var(--sky)"></i>This month, ${money(nowSpent, home)}</span><span><i style="background:var(--muted)"></i>Last month, ${money(lastCum[lastCum.length - 1] || 0, home)}</span></div></div>`;
   // Running high
   const high = pfmtSpendTrends(state.transactions, m0, day, home).filter(x => x.high).slice(0, 4);
-  const tileHigh = `<div class="wt"><div class="wt-l">Running high</div>${high.length ? `<div class="wt-list">${high.map(x => `<div><span>${esc(x.category)}</span><span class="num neg">▲ ${x.pct}%</span></div>`).join('')}</div>` : '<span class="wt-v sm">Nothing</span><span class="wt-s">Every category near its usual</span>'}</div>`;
+  const tileHigh = `<div class="wt"><div class="wt-l">Running high</div>${high.length ? `<div class="wt-list">${high.map(x => `<div><span>${esc(spendCatName(x.category))}</span><span class="num neg">▲ ${x.pct}%</span></div>`).join('')}</div>` : '<span class="wt-v sm">Nothing</span><span class="wt-s">Every category near its usual</span>'}</div>`;
   // Latest entries
   const latest = state.transactions.slice().sort((a, b) => b.date.localeCompare(a.date) || String(b.created || '').localeCompare(String(a.created || ''))).filter(t => !t.transferGroup || t.type === 'expense').slice(0, 8);
-  const tileFeed = `<div class="wt"><div class="wt-l">Latest</div><div class="wt-list">${latest.map(t => `<div><span>${catMark(t.category)} ${esc(t.description || t.category)}</span><span class="num ${t.type === 'expense' && !t.transferGroup ? '' : 'pos'}">${t.transferGroup ? '⇄ ' : t.type === 'expense' ? '−' : '+'}${money(t.amount, t.currency || home)}</span></div>`).join('') || '<span class="wt-s">Nothing yet</span>'}</div></div>`;
+  const tileFeed = `<div class="wt"><div class="wt-l">Latest</div><div class="wt-list">${latest.map(t => `<div><span>${catMark(t.category)} ${esc(t.description || catName(t))}</span><span class="num ${t.type === 'expense' && !t.transferGroup ? '' : 'pos'}">${t.transferGroup ? '⇄ ' : t.type === 'expense' ? '−' : '+'}${money(t.amount, t.currency || home)}</span></div>`).join('') || '<span class="wt-s">Nothing yet</span>'}</div></div>`;
   grid.innerHTML = tileWorth + tileToday + tileMonth + tileChart + tileBudgets + tileBills + tileHigh + tileFeed;
 }
 

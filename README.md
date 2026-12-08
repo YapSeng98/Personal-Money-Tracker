@@ -155,9 +155,11 @@ the rules live in a marked block in `index.html`:
 ```
 
 `index.html` is the source. `node tools/sync-shared-rules.js` copies the block
-verbatim into `supabase/functions/pfmt-notify/shared-money-rules.js`, and
+verbatim into `supabase/functions/_shared/shared-money-rules.js`, which both
+Edge Functions (pfmt-notify and pfmt-telegram) import, and
 `test/bills-and-alerts.test.js` compares the two character for character and
-fails if anyone forgot. **Never edit the generated copy.**
+fails if anyone forgot. **Never edit the generated copy.** After any change to
+the block, redeploy both functions from the same commit.
 
 ---
 

@@ -1,0 +1,862 @@
+{
+ "rev": "4ee10e7",
+ "made": "2026-12-08",
+ "madeBy": "test/e2e/run.js --make-fixtures",
+ "months": [
+  "2026-10",
+  "2026-11",
+  "2026-12"
+ ],
+ "book": "{\"transactions\":[{\"id\":\"00000000-0000-4001-8000-000000000036\",\"date\":\"2026-12-01\",\"type\":\"expense\",\"category\":\"Food & Drink\",\"amount\":12.5,\"currency\":\"SGD\",\"account\":\"DBS Checking\",\"description\":\"Kopi and toast\",\"created\":\"2026-12-01 09:38:00\"},{\"id\":\"00000000-0000-4001-8000-000000000037\",\"date\":\"2026-11-19\",\"type\":\"expense\",\"category\":\"Transport\",\"amount\":356.91,\"currency\":\"MYR\",\"account\":\"Maybank\",\"description\":\"Transport\",\"created\":\"2026-11-19 09:37:00\"},{\"id\":\"00000000-0000-4001-8000-000000000038\",\"date\":\"2026-11-16\",\"type\":\"expense\",\"category\":\"Shopping\",\"amount\":412.94,\"currency\":\"MYR\",\"account\":\"Maybank\",\"description\":\"Shopping\",\"created\":\"2026-11-16 09:36:00\"},{\"id\":\"00000000-0000-4001-8000-000000000039\",\"date\":\"2026-11-11\",\"type\":\"expense\",\"category\":\"Food & Drink\",\"amount\":533.1,\"currency\":\"MYR\",\"account\":\"Maybank\",\"description\":\"Food & Drink\",\"created\":\"2026-11-11 09:35:00\"},{\"id\":\"00000000-0000-4001-8000-000000000040\",\"date\":\"2026-11-06\",\"type\":\"expense\",\"category\":\"Health\",\"amount\":1023,\"currency\":\"MYR\",\"account\":\"Maybank\",\"description\":\"Health\",\"created\":\"2026-11-06 09:34:00\"},{\"id\":\"00000000-0000-4001-8000-000000000041\",\"date\":\"2026-11-04\",\"type\":\"expense\",\"category\":\"Entertainment\",\"amount\":1511.08,\"currency\":\"MYR\",\"account\":\"Maybank\",\"description\":\"Entertainment\",\"created\":\"2026-11-04 09:33:00\"},{\"id\":\"00000000-0000-4001-8000-000000000042\",\"date\":\"2026-11-28\",\"type\":\"expense\",\"category\":\"Groceries\",\"amount\":45.1,\"currency\":\"SGD\",\"account\":\"Cash\",\"description\":\"Wet market\",\"created\":\"2026-11-28 09:32:00\"},{\"id\":\"00000000-0000-4001-8000-000000000043\",\"date\":\"2026-11-27\",\"type\":\"income\",\"category\":\"Transfer\",\"amount\":100,\"currency\":\"USD\",\"account\":\"Wise USD\",\"description\":\"SGD to USD\",\"created\":\"2026-11-27 09:31:00\",\"transferGroup\":\"tg_3\",\"transferPeer\":\"DBS Checking\"},{\"id\":\"00000000-0000-4001-8000-000000000044\",\"date\":\"2026-11-27\",\"type\":\"expense\",\"category\":\"Transfer\",\"amount\":135,\"currency\":\"SGD\",\"account\":\"DBS Checking\",\"description\":\"SGD to USD\",\"created\":\"2026-11-27 09:30:00\",\"transferGroup\":\"tg_3\",\"transferPeer\":\"Wise USD\"},{\"id\":\"00000000-0000-4001-8000-000000000045\",\"date\":\"2026-11-28\",\"type\":\"income\",\"category\":\"Transfer\",\"amount\":5742.28,\"currency\":\"MYR\",\"account\":\"Maybank\",\"description\":\"SGD to MYR\",\"created\":\"2026-11-28 09:29:00\",\"transferGroup\":\"tg_2\",\"transferPeer\":\"DBS Checking\"},{\"id\":\"00000000-0000-4001-8000-000000000046\",\"date\":\"2026-11-28\",\"type\":\"expense\",\"category\":\"Transfer\",\"amount\":1800,\"currency\":\"SGD\",\"account\":\"DBS Checking\",\"description\":\"SGD to MYR\",\"created\":\"2026-11-28 09:28:00\",\"transferGroup\":\"tg_2\",\"transferPeer\":\"Maybank\"},{\"id\":\"00000000-0000-4001-8000-000000000047\",\"date\":\"2026-11-26\",\"type\":\"income\",\"category\":\"Transfer\",\"amount\":1000,\"currency\":\"SGD\",\"account\":\"OCBC Savings\",\"description\":\"From DBS Checking\",\"created\":\"2026-11-26 09:27:00\",\"transferGroup\":\"tg_1\",\"transferPeer\":\"DBS Checking\"},{\"id\":\"00000000-0000-4001-8000-000000000048\",\"date\":\"2026-11-26\",\"type\":\"expense\",\"category\":\"Transfer\",\"amount\":1000,\"currency\":\"SGD\",\"account\":\"DBS Checking\",\"description\":\"To OCBC Savings\",\"created\":\"2026-11-26 09:26:00\",\"transferGroup\":\"tg_1\",\"transferPeer\":\"OCBC Savings\"},{\"id\":\"00000000-0000-4001-8000-000000000049\",\"date\":\"2026-11-25\",\"type\":\"payback\",\"category\":\"Claims\",\"amount\":128.2,\"currency\":\"SGD\",\"account\":\"DBS Checking\",\"description\":\"Work travel claim\",\"created\":\"2026-11-25 09:25:00\"},{\"id\":\"00000000-0000-4001-8000-000000000050\",\"date\":\"2026-11-22\",\"type\":\"payback\",\"category\":\"Entertainment\",\"amount\":50,\"currency\":\"SGD\",\"account\":\"DBS Checking\",\"description\":\"Old IOU settled\",\"created\":\"2026-11-22 09:24:00\"},{\"id\":\"00000000-0000-4001-8000-000000000051\",\"date\":\"2026-11-21\",\"type\":\"expense\",\"category\":\"Entertainment\",\"amount\":20,\"currency\":\"SGD\",\"account\":\"DBS Checking\",\"description\":\"Movie\",\"created\":\"2026-11-21 09:23:00\"},{\"id\":\"00000000-0000-4001-8000-000000000052\",\"date\":\"2026-11-21\",\"type\":\"payback\",\"category\":\"Shopping\",\"amount\":60,\"currency\":\"SGD\",\"account\":\"DBS Checking\",\"description\":\"Friend paid back ticket\",\"created\":\"2026-11-21 09:22:00\"},{\"id\":\"00000000-0000-4001-8000-000000000053\",\"date\":\"2026-11-20\",\"type\":\"expense\",\"category\":\"Shopping\",\"amount\":60,\"currency\":\"SGD\",\"account\":\"DBS Checking\",\"description\":\"Concert tickets for two\",\"created\":\"2026-11-20 09:21:00\"},{\"id\":\"00000000-0000-4001-8000-000000000054\",\"date\":\"2026-11-18\",\"type\":\"expense\",\"category\":\"Sport\",\"amount\":13.69,\"currency\":\"SGD\",\"account\":\"DBS Checking\",\"description\":\"Badminton court\",\"created\":\"2026-11-18 09:20:00\"},{\"id\":\"00000000-0000-4001-8000-000000000055\",\"date\":\"2026-11-15\",\"type\":\"expense\",\"category\":\"Bills\",\"amount\":83.74,\"currency\":\"SGD\",\"account\":\"DBS Checking\",\"description\":\"Phone and internet\",\"created\":\"2026-11-15 09:19:00\"},{\"id\":\"00000000-0000-4001-8000-000000000056\",\"date\":\"2026-11-12\",\"type\":\"expense\",\"category\":\"Other\",\"amount\":201.95,\"currency\":\"SGD\",\"account\":\"DBS Checking\",\"description\":\"Gifts\",\"created\":\"2026-11-12 09:18:00\"},{\"id\":\"00000000-0000-4001-8000-000000000057\",\"date\":\"2026-11-10\",\"type\":\"expense\",\"category\":\"Transport\",\"amount\":168.53,\"currency\":\"SGD\",\"account\":\"DBS Checking\",\"description\":\"MRT and Grab\",\"created\":\"2026-11-10 09:17:00\"},{\"id\":\"00000000-0000-4001-8000-000000000058\",\"date\":\"2026-11-09\",\"type\":\"expense\",\"category\":\"Education\",\"amount\":222,\"currency\":\"SGD\",\"account\":\"DBS Checking\",\"description\":\"Course fee\",\"created\":\"2026-11-09 09:16:00\"},{\"id\":\"00000000-0000-4001-8000-000000000059\",\"date\":\"2026-11-07\",\"type\":\"expense\",\"category\":\"Health\",\"amount\":432,\"currency\":\"SGD\",\"account\":\"DBS Checking\",\"description\":\"Dental\",\"created\":\"2026-11-07 09:15:00\"},{\"id\":\"00000000-0000-4001-8000-000000000060\",\"date\":\"2026-11-05\",\"type\":\"expense\",\"category\":\"Food & Drink\",\"amount\":415,\"currency\":\"SGD\",\"account\":\"DBS Checking\",\"description\":\"Groceries and meals\",\"created\":\"2026-11-05 09:14:00\"},{\"id\":\"00000000-0000-4001-8000-000000000061\",\"date\":\"2026-11-02\",\"type\":\"expense\",\"category\":\"Rental\",\"amount\":1000,\"currency\":\"SGD\",\"account\":\"DBS Checking\",\"description\":\"Room rent\",\"created\":\"2026-11-02 09:13:00\"},{\"id\":\"00000000-0000-4001-8000-000000000062\",\"date\":\"2026-11-03\",\"type\":\"income\",\"category\":\"Freelance\",\"amount\":1.61,\"currency\":\"SGD\",\"account\":\"OCBC Savings\",\"description\":\"Interest\",\"created\":\"2026-11-03 09:12:00\"},{\"id\":\"00000000-0000-4001-8000-000000000063\",\"date\":\"2026-11-01\",\"type\":\"income\",\"category\":\"Salary\",\"amount\":4000,\"currency\":\"SGD\",\"account\":\"DBS Checking\",\"description\":\"September salary\",\"created\":\"2026-11-01 09:11:00\"},{\"id\":\"00000000-0000-4001-8000-000000000064\",\"date\":\"2026-10-12\",\"type\":\"expense\",\"category\":\"Transport\",\"amount\":343,\"currency\":\"MYR\",\"account\":\"Maybank\",\"description\":\"Transport\",\"created\":\"2026-10-12 09:10:00\"},{\"id\":\"00000000-0000-4001-8000-000000000065\",\"date\":\"2026-10-10\",\"type\":\"expense\",\"category\":\"Health\",\"amount\":2495,\"currency\":\"MYR\",\"account\":\"Maybank\",\"description\":\"Health\",\"created\":\"2026-10-10 09:09:00\"},{\"id\":\"00000000-0000-4001-8000-000000000066\",\"date\":\"2026-10-14\",\"type\":\"expense\",\"category\":\"Sport\",\"amount\":18.5,\"currency\":\"SGD\",\"account\":\"DBS Checking\",\"description\":\"Sport\",\"created\":\"2026-10-14 09:08:00\"},{\"id\":\"00000000-0000-4001-8000-000000000067\",\"date\":\"2026-10-14\",\"type\":\"expense\",\"category\":\"Bills\",\"amount\":40.8,\"currency\":\"SGD\",\"account\":\"DBS Checking\",\"description\":\"Bills\",\"created\":\"2026-10-14 09:07:00\"},{\"id\":\"00000000-0000-4001-8000-000000000068\",\"date\":\"2026-10-14\",\"type\":\"expense\",\"category\":\"Transport\",\"amount\":181,\"currency\":\"SGD\",\"account\":\"DBS Checking\",\"description\":\"Transport\",\"created\":\"2026-10-14 09:06:00\"},{\"id\":\"00000000-0000-4001-8000-000000000069\",\"date\":\"2026-10-14\",\"type\":\"expense\",\"category\":\"Other\",\"amount\":126,\"currency\":\"SGD\",\"account\":\"DBS Checking\",\"description\":\"Other\",\"created\":\"2026-10-14 09:05:00\"},{\"id\":\"00000000-0000-4001-8000-000000000070\",\"date\":\"2026-10-14\",\"type\":\"expense\",\"category\":\"Education\",\"amount\":83,\"currency\":\"SGD\",\"account\":\"DBS Checking\",\"description\":\"Education\",\"created\":\"2026-10-14 09:04:00\"},{\"id\":\"00000000-0000-4001-8000-000000000071\",\"date\":\"2026-10-14\",\"type\":\"expense\",\"category\":\"Food & Drink\",\"amount\":540,\"currency\":\"SGD\",\"account\":\"DBS Checking\",\"description\":\"Food & Drink\",\"created\":\"2026-10-14 09:03:00\"},{\"id\":\"00000000-0000-4001-8000-000000000072\",\"date\":\"2026-10-14\",\"type\":\"expense\",\"category\":\"Health\",\"amount\":273,\"currency\":\"SGD\",\"account\":\"DBS Checking\",\"description\":\"Health\",\"created\":\"2026-10-14 09:02:00\"},{\"id\":\"00000000-0000-4001-8000-000000000073\",\"date\":\"2026-10-14\",\"type\":\"expense\",\"category\":\"Rental\",\"amount\":600,\"currency\":\"SGD\",\"account\":\"DBS Checking\",\"description\":\"Rental\",\"created\":\"2026-10-14 09:01:00\"},{\"id\":\"00000000-0000-4001-8000-000000000074\",\"date\":\"2026-10-01\",\"type\":\"income\",\"category\":\"Salary\",\"amount\":4000,\"currency\":\"SGD\",\"account\":\"DBS Checking\",\"description\":\"August salary\",\"created\":\"2026-10-01 09:00:00\"},{\"id\":\"00000000-0000-4001-8000-000000000075\",\"date\":\"2026-11-08\",\"type\":\"expense\",\"category\":\"Travel\",\"amount\":64.2,\"currency\":\"AUD\",\"account\":\"CommBank AUD\",\"description\":\"Sydney cafe 咖啡\",\"notes\":\"\",\"created\":\"2026-11-08 10:02:00\"},{\"id\":\"00000000-0000-4001-8000-000000000076\",\"date\":\"2026-11-20\",\"type\":\"income\",\"category\":\"Investment Gain/Loss\",\"amount\":12.75,\"currency\":\"USDT\",\"account\":\"Binance\",\"description\":\"Market gain\",\"notes\":\"\",\"created\":\"2026-11-20 10:03:00\"},{\"id\":\"00000000-0000-4001-8000-000000000077\",\"date\":\"2026-11-14\",\"type\":\"expense\",\"category\":\"Investment\",\"amount\":400,\"currency\":\"SGD\",\"account\":\"DBS Checking\",\"description\":\"Buy ETF\",\"notes\":\"\",\"created\":\"2026-11-14 10:04:00\",\"transferGroup\":\"ag_fix1\",\"transferPeer\":\"MooMoo\"},{\"id\":\"00000000-0000-4001-8000-000000000078\",\"date\":\"2026-11-14\",\"type\":\"asset\",\"category\":\"Investment\",\"amount\":400,\"currency\":\"SGD\",\"account\":\"MooMoo\",\"description\":\"Buy ETF\",\"notes\":\"\",\"created\":\"2026-11-14 10:05:00\",\"transferGroup\":\"ag_fix1\",\"transferPeer\":\"DBS Checking\"},{\"id\":\"00000000-0000-4001-8000-000000000079\",\"date\":\"2026-11-12\",\"type\":\"expense\",\"category\":\"Food & Drink\",\"amount\":90,\"currency\":\"SGD\",\"account\":\"DBS Checking\",\"description\":\"Dinner for three\",\"notes\":\"Alex owes #dinner\",\"created\":\"2026-11-12 10:01:00\",\"owedBy\":\"Alex\"},{\"id\":\"00000000-0000-4001-8000-000000000080\",\"date\":\"2026-11-16\",\"type\":\"payback\",\"category\":\"Food & Drink\",\"amount\":30,\"currency\":\"SGD\",\"account\":\"DBS Checking\",\"description\":\"Alex paid his share\",\"notes\":\"\",\"created\":\"2026-11-16 10:06:00\",\"settles\":\"00000000-0000-4001-8000-000000000079\"},{\"id\":\"00000000-0000-4001-8000-000000000081\",\"date\":\"2026-11-17\",\"type\":\"expense\",\"category\":\"Health\",\"amount\":45,\"currency\":\"SGD\",\"account\":\"DBS Checking\",\"description\":\"Pharmacy\",\"notes\":\"\",\"created\":\"2026-11-17 10:07:00\",\"receiptPath\":\"test-user/receipt-1.jpg\"},{\"id\":\"00000000-0000-4001-8000-000000000082\",\"date\":\"2026-10-03\",\"type\":\"expense\",\"category\":\"Bills\",\"amount\":15.9,\"currency\":\"SGD\",\"account\":\"DBS Checking\",\"description\":\"Cloud storage\",\"notes\":\"\",\"created\":\"2026-10-03 10:08:00\",\"isRecurring\":true,\"recurringFrequency\":\"monthly\",\"nextRunDate\":\"2099-01-03\"},{\"id\":\"00000000-0000-4001-8000-000000000901\",\"created\":\"2026-11-25 18:00:00\",\"type\":\"expense\",\"amount\":300,\"category\":\"Other\",\"description\":\"Balance correction\",\"account\":\"DBS Checking\",\"currency\":\"SGD\",\"date\":\"2026-11-25\",\"notes\":\"Balance updated to S$7,938.09\"},{\"id\":\"00000000-0000-4001-8000-000000000902\",\"created\":\"2026-10-27 18:00:00\",\"type\":\"income\",\"amount\":42.1,\"category\":\"Other\",\"description\":\"Balance correction\",\"account\":\"OCBC Savings\",\"currency\":\"SGD\",\"date\":\"2026-10-27\",\"notes\":\"Balance updated to S$12,042.10\"},{\"id\":\"00000000-0000-4001-8000-000000000903\",\"created\":\"2026-11-28 18:00:00\",\"type\":\"income\",\"amount\":55.5,\"category\":\"Gain/Loss\",\"description\":\"Market gain\",\"account\":\"MooMoo\",\"currency\":\"SGD\",\"date\":\"2026-11-28\",\"notes\":\"Balance updated to S$1,455.50\"},{\"id\":\"00000000-0000-4001-8000-000000000904\",\"created\":\"2026-11-28 18:00:00\",\"type\":\"expense\",\"amount\":20,\"category\":\"Gain/Loss\",\"description\":\"Market loss\",\"account\":\"Binance\",\"currency\":\"USDT\",\"date\":\"2026-11-28\",\"notes\":\"Balance updated to USDT 492.75\"},{\"id\":\"00000000-0000-4001-8000-000000000950\",\"date\":\"2026-11-05\",\"type\":\"expense\",\"category\":\"Investment\",\"amount\":200,\"currency\":\"SGD\",\"account\":\"DBS Checking\",\"description\":\"Top up MooMoo\",\"notes\":\"\",\"created\":\"2026-11-05 09:00:00\"}],\"budgets\":[{\"id\":\"00000000-0000-4001-8000-000000000016\",\"category\":\"Health\",\"currency\":\"SGD\",\"amount\":480,\"rollover\":true,\"alertAmount\":400},{\"id\":\"00000000-0000-4001-8000-000000000017\",\"category\":\"Food & Drink\",\"currency\":\"SGD\",\"amount\":450,\"alertAmount\":380},{\"id\":\"00000000-0000-4001-8000-000000000018\",\"category\":\"Education\",\"currency\":\"SGD\",\"amount\":200,\"alertAmount\":80},{\"id\":\"00000000-0000-4001-8000-000000000019\",\"category\":\"Other\",\"currency\":\"SGD\",\"amount\":440},{\"id\":\"00000000-0000-4001-8000-000000000020\",\"category\":\"Transport\",\"currency\":\"SGD\",\"amount\":160},{\"id\":\"00000000-0000-4001-8000-000000000021\",\"category\":\"Shopping\",\"currency\":\"SGD\",\"amount\":100},{\"id\":\"00000000-0000-4001-8000-000000000022\",\"category\":\"Entertainment\",\"currency\":\"MYR\",\"amount\":500},{\"id\":\"00000000-0000-4001-8000-000000000023\",\"category\":\"Health\",\"currency\":\"MYR\",\"amount\":800},{\"id\":\"00000000-0000-4001-8000-000000000024\",\"category\":\"Food & Drink\",\"currency\":\"MYR\",\"amount\":500},{\"id\":\"00000000-0000-4001-8000-000000000025\",\"category\":\"Shopping\",\"currency\":\"MYR\",\"amount\":500}],\"bills\":[{\"id\":\"00000000-0000-4001-8000-000000000029\",\"name\":\"Phone and internet\",\"amount\":83.74,\"currency\":\"SGD\",\"category\":\"Bills\",\"account\":\"DBS Checking\",\"dueDay\":15,\"amountVaries\":false,\"isActive\":true,\"notes\":\"\"},{\"id\":\"00000000-0000-4001-8000-000000000030\",\"name\":\"Room rent\",\"amount\":1000,\"currency\":\"SGD\",\"category\":\"Rental\",\"account\":\"\",\"dueDay\":31,\"amountVaries\":false,\"isActive\":true,\"notes\":\"due on the 31st\"},{\"id\":\"00000000-0000-4001-8000-000000000031\",\"name\":\"Streaming\",\"amount\":55,\"currency\":\"MYR\",\"category\":\"Entertainment\",\"account\":\"Maybank\",\"dueDay\":20,\"amountVaries\":true,\"isActive\":true,\"notes\":\"\"},{\"id\":\"00000000-0000-4001-8000-000000000032\",\"name\":\"Gym\",\"amount\":120,\"currency\":\"SGD\",\"category\":\"Sport\",\"account\":\"\",\"dueDay\":1,\"amountVaries\":false,\"isActive\":false,\"notes\":\"\"}],\"goals\":[{\"id\":\"00000000-0000-4001-8000-000000000026\",\"name\":\"Emergency fund\",\"icon\":\"🛟\",\"target\":20000,\"current\":13043.71,\"monthly\":500,\"date\":\"2027-12-31\",\"remarks\":\"Six months\",\"currency\":\"SGD\",\"linkedAccount\":\"OCBC Savings\",\"status\":\"in_progress\"},{\"id\":\"00000000-0000-4001-8000-000000000027\",\"name\":\"Japan trip 日本\",\"icon\":\"✈️\",\"target\":4000,\"current\":1500,\"monthly\":300,\"date\":\"2027-06-01\",\"remarks\":\"\",\"currency\":\"SGD\",\"linkedAccount\":\"\"},{\"id\":\"00000000-0000-4001-8000-000000000028\",\"name\":\"New laptop\",\"icon\":\"💻\",\"target\":6000,\"current\":6000,\"monthly\":0,\"date\":\"\",\"remarks\":\"\",\"currency\":\"MYR\",\"linkedAccount\":\"\"}],\"accounts\":[{\"id\":\"00000000-0000-4001-8000-000000000009\",\"name\":\"DBS Checking\",\"type\":\"Checking\",\"institution\":\"DBS\",\"balance\":5000,\"currency\":\"SGD\",\"icon\":\"🏦\"},{\"id\":\"00000000-0000-4001-8000-000000000010\",\"name\":\"OCBC Savings\",\"type\":\"Savings\",\"institution\":\"OCBC\",\"balance\":12000,\"currency\":\"SGD\",\"icon\":\"🏦\"},{\"id\":\"00000000-0000-4001-8000-000000000011\",\"name\":\"Maybank\",\"type\":\"Savings\",\"institution\":\"Maybank\",\"balance\":2000,\"currency\":\"MYR\",\"icon\":\"🏦\"},{\"id\":\"00000000-0000-4001-8000-000000000012\",\"name\":\"Wise USD\",\"type\":\"Wallet\",\"institution\":\"Wise\",\"balance\":250,\"currency\":\"USD\",\"icon\":\"💳\"},{\"id\":\"00000000-0000-4001-8000-000000000013\",\"name\":\"CommBank AUD\",\"type\":\"Savings\",\"institution\":\"CommBank\",\"balance\":300,\"currency\":\"AUD\",\"icon\":\"🏦\"},{\"id\":\"00000000-0000-4001-8000-000000000014\",\"name\":\"Binance\",\"type\":\"Crypto\",\"institution\":\"Binance\",\"balance\":500,\"currency\":\"USDT\",\"icon\":\"🪙\"},{\"id\":\"00000000-0000-4001-8000-000000000015\",\"name\":\"MooMoo\",\"type\":\"Investment\",\"institution\":\"Moomoo\",\"balance\":1000,\"currency\":\"SGD\",\"icon\":\"📈\"}],\"nextId\":100,\"filterMonth\":\"2026-11\",\"geminiKey\":\"\",\"aiModel\":\"\",\"outbox\":[],\"importPrefs\":{},\"outboxRejected\":[],\"budgetCur\":\"\",\"lastSync\":null,\"currency\":\"SGD\",\"language\":\"en\",\"budgetAlerts\":true,\"nowAssist\":true,\"balancesMasked\":true,\"appLockEnabled\":false,\"appLockPinHash\":\"\",\"trendMonths\":12,\"trendMetric\":\"expense\",\"telegramChatId\":\"123456789\",\"notifyBudget\":true,\"notifyBills\":true,\"billLeadDays\":3,\"reviewMonth\":\"2026-11\",\"theme\":\"dark\",\"displayName\":\"Test User\",\"avatarColor\":\"#8B5CF6\",\"monthlyIncomeTarget\":5000,\"prefsPending\":{},\"prefsUser\":null,\"savedSearches\":[{\"id\":\"ss1\",\"name\":\"Grab rides\",\"f\":{\"q\":\"grab\"}},{\"id\":\"ss2\",\"name\":\"Over S$200\",\"f\":{\"min\":\"200\"}}],\"repeatDismissed\":[],\"notes\":[{\"id\":\"00000000-0000-4001-8000-000000000033\",\"text\":\"Collect dinner money from Alex\",\"kind\":\"income\",\"amount\":30,\"currency\":\"SGD\",\"dueDate\":\"2026-12-05\",\"created\":\"2026-11-12T10:00:00.000Z\",\"doneAt\":\"\",\"txnId\":\"\",\"pinned\":true,\"account\":\"\"},{\"id\":\"00000000-0000-4001-8000-000000000034\",\"text\":\"Pay road tax\",\"kind\":\"expense\",\"amount\":450,\"currency\":\"SGD\",\"dueDate\":\"2026-12-02\",\"created\":\"2026-11-20T10:00:00.000Z\",\"doneAt\":\"\",\"txnId\":\"\",\"pinned\":false,\"account\":\"DBS Checking\"},{\"id\":\"00000000-0000-4001-8000-000000000035\",\"text\":\"Check the insurance letter\",\"kind\":\"\",\"amount\":null,\"currency\":\"SGD\",\"dueDate\":\"\",\"created\":\"2026-11-21T10:00:00.000Z\",\"doneAt\":\"2026-11-22T10:00:00.000Z\",\"txnId\":\"\",\"pinned\":false,\"account\":\"\"}],\"notesSynced\":false,\"lastBackupAt\":\"\",\"lastBackupInfo\":null,\"backupSnoozeUntil\":\"\"}",
+ "bookResaved": "{\"transactions\":[{\"id\":\"00000000-0000-4001-8000-000000000036\",\"date\":\"2026-12-01\",\"type\":\"expense\",\"category\":\"Food & Drink\",\"amount\":12.5,\"currency\":\"SGD\",\"account\":\"DBS Checking\",\"description\":\"Kopi and toast\",\"created\":\"2026-12-01 09:38:00\"},{\"id\":\"00000000-0000-4001-8000-000000000037\",\"date\":\"2026-11-19\",\"type\":\"expense\",\"category\":\"Transport\",\"amount\":356.91,\"currency\":\"MYR\",\"account\":\"Maybank\",\"description\":\"Transport\",\"created\":\"2026-11-19 09:37:00\"},{\"id\":\"00000000-0000-4001-8000-000000000038\",\"date\":\"2026-11-16\",\"type\":\"expense\",\"category\":\"Shopping\",\"amount\":412.94,\"currency\":\"MYR\",\"account\":\"Maybank\",\"description\":\"Shopping\",\"created\":\"2026-11-16 09:36:00\"},{\"id\":\"00000000-0000-4001-8000-000000000039\",\"date\":\"2026-11-11\",\"type\":\"expense\",\"category\":\"Food & Drink\",\"amount\":533.1,\"currency\":\"MYR\",\"account\":\"Maybank\",\"description\":\"Food & Drink\",\"created\":\"2026-11-11 09:35:00\"},{\"id\":\"00000000-0000-4001-8000-000000000040\",\"date\":\"2026-11-06\",\"type\":\"expense\",\"category\":\"Health\",\"amount\":1023,\"currency\":\"MYR\",\"account\":\"Maybank\",\"description\":\"Health\",\"created\":\"2026-11-06 09:34:00\"},{\"id\":\"00000000-0000-4001-8000-000000000041\",\"date\":\"2026-11-04\",\"type\":\"expense\",\"category\":\"Entertainment\",\"amount\":1511.08,\"currency\":\"MYR\",\"account\":\"Maybank\",\"description\":\"Entertainment\",\"created\":\"2026-11-04 09:33:00\"},{\"id\":\"00000000-0000-4001-8000-000000000042\",\"date\":\"2026-11-28\",\"type\":\"expense\",\"category\":\"Groceries\",\"amount\":45.1,\"currency\":\"SGD\",\"account\":\"Cash\",\"description\":\"Wet market\",\"created\":\"2026-11-28 09:32:00\"},{\"id\":\"00000000-0000-4001-8000-000000000043\",\"date\":\"2026-11-27\",\"type\":\"income\",\"category\":\"Transfer\",\"amount\":100,\"currency\":\"USD\",\"account\":\"Wise USD\",\"description\":\"SGD to USD\",\"created\":\"2026-11-27 09:31:00\",\"transferGroup\":\"tg_3\",\"transferPeer\":\"DBS Checking\"},{\"id\":\"00000000-0000-4001-8000-000000000044\",\"date\":\"2026-11-27\",\"type\":\"expense\",\"category\":\"Transfer\",\"amount\":135,\"currency\":\"SGD\",\"account\":\"DBS Checking\",\"description\":\"SGD to USD\",\"created\":\"2026-11-27 09:30:00\",\"transferGroup\":\"tg_3\",\"transferPeer\":\"Wise USD\"},{\"id\":\"00000000-0000-4001-8000-000000000045\",\"date\":\"2026-11-28\",\"type\":\"income\",\"category\":\"Transfer\",\"amount\":5742.28,\"currency\":\"MYR\",\"account\":\"Maybank\",\"description\":\"SGD to MYR\",\"created\":\"2026-11-28 09:29:00\",\"transferGroup\":\"tg_2\",\"transferPeer\":\"DBS Checking\"},{\"id\":\"00000000-0000-4001-8000-000000000046\",\"date\":\"2026-11-28\",\"type\":\"expense\",\"category\":\"Transfer\",\"amount\":1800,\"currency\":\"SGD\",\"account\":\"DBS Checking\",\"description\":\"SGD to MYR\",\"created\":\"2026-11-28 09:28:00\",\"transferGroup\":\"tg_2\",\"transferPeer\":\"Maybank\"},{\"id\":\"00000000-0000-4001-8000-000000000047\",\"date\":\"2026-11-26\",\"type\":\"income\",\"category\":\"Transfer\",\"amount\":1000,\"currency\":\"SGD\",\"account\":\"OCBC Savings\",\"description\":\"From DBS Checking\",\"created\":\"2026-11-26 09:27:00\",\"transferGroup\":\"tg_1\",\"transferPeer\":\"DBS Checking\"},{\"id\":\"00000000-0000-4001-8000-000000000048\",\"date\":\"2026-11-26\",\"type\":\"expense\",\"category\":\"Transfer\",\"amount\":1000,\"currency\":\"SGD\",\"account\":\"DBS Checking\",\"description\":\"To OCBC Savings\",\"created\":\"2026-11-26 09:26:00\",\"transferGroup\":\"tg_1\",\"transferPeer\":\"OCBC Savings\"},{\"id\":\"00000000-0000-4001-8000-000000000049\",\"date\":\"2026-11-25\",\"type\":\"payback\",\"category\":\"Claims\",\"amount\":128.2,\"currency\":\"SGD\",\"account\":\"DBS Checking\",\"description\":\"Work travel claim\",\"created\":\"2026-11-25 09:25:00\"},{\"id\":\"00000000-0000-4001-8000-000000000050\",\"date\":\"2026-11-22\",\"type\":\"payback\",\"category\":\"Entertainment\",\"amount\":50,\"currency\":\"SGD\",\"account\":\"DBS Checking\",\"description\":\"Old IOU settled\",\"created\":\"2026-11-22 09:24:00\"},{\"id\":\"00000000-0000-4001-8000-000000000051\",\"date\":\"2026-11-21\",\"type\":\"expense\",\"category\":\"Entertainment\",\"amount\":20,\"currency\":\"SGD\",\"account\":\"DBS Checking\",\"description\":\"Movie\",\"created\":\"2026-11-21 09:23:00\"},{\"id\":\"00000000-0000-4001-8000-000000000052\",\"date\":\"2026-11-21\",\"type\":\"payback\",\"category\":\"Shopping\",\"amount\":60,\"currency\":\"SGD\",\"account\":\"DBS Checking\",\"description\":\"Friend paid back ticket\",\"created\":\"2026-11-21 09:22:00\"},{\"id\":\"00000000-0000-4001-8000-000000000053\",\"date\":\"2026-11-20\",\"type\":\"expense\",\"category\":\"Shopping\",\"amount\":60,\"currency\":\"SGD\",\"account\":\"DBS Checking\",\"description\":\"Concert tickets for two\",\"created\":\"2026-11-20 09:21:00\"},{\"id\":\"00000000-0000-4001-8000-000000000054\",\"date\":\"2026-11-18\",\"type\":\"expense\",\"category\":\"Sport\",\"amount\":13.69,\"currency\":\"SGD\",\"account\":\"DBS Checking\",\"description\":\"Badminton court\",\"created\":\"2026-11-18 09:20:00\"},{\"id\":\"00000000-0000-4001-8000-000000000055\",\"date\":\"2026-11-15\",\"type\":\"expense\",\"category\":\"Bills\",\"amount\":83.74,\"currency\":\"SGD\",\"account\":\"DBS Checking\",\"description\":\"Phone and internet\",\"created\":\"2026-11-15 09:19:00\"},{\"id\":\"00000000-0000-4001-8000-000000000056\",\"date\":\"2026-11-12\",\"type\":\"expense\",\"category\":\"Other\",\"amount\":201.95,\"currency\":\"SGD\",\"account\":\"DBS Checking\",\"description\":\"Gifts\",\"created\":\"2026-11-12 09:18:00\"},{\"id\":\"00000000-0000-4001-8000-000000000057\",\"date\":\"2026-11-10\",\"type\":\"expense\",\"category\":\"Transport\",\"amount\":168.53,\"currency\":\"SGD\",\"account\":\"DBS Checking\",\"description\":\"MRT and Grab\",\"created\":\"2026-11-10 09:17:00\"},{\"id\":\"00000000-0000-4001-8000-000000000058\",\"date\":\"2026-11-09\",\"type\":\"expense\",\"category\":\"Education\",\"amount\":222,\"currency\":\"SGD\",\"account\":\"DBS Checking\",\"description\":\"Course fee\",\"created\":\"2026-11-09 09:16:00\"},{\"id\":\"00000000-0000-4001-8000-000000000059\",\"date\":\"2026-11-07\",\"type\":\"expense\",\"category\":\"Health\",\"amount\":432,\"currency\":\"SGD\",\"account\":\"DBS Checking\",\"description\":\"Dental\",\"created\":\"2026-11-07 09:15:00\"},{\"id\":\"00000000-0000-4001-8000-000000000060\",\"date\":\"2026-11-05\",\"type\":\"expense\",\"category\":\"Food & Drink\",\"amount\":415,\"currency\":\"SGD\",\"account\":\"DBS Checking\",\"description\":\"Groceries and meals\",\"created\":\"2026-11-05 09:14:00\"},{\"id\":\"00000000-0000-4001-8000-000000000061\",\"date\":\"2026-11-02\",\"type\":\"expense\",\"category\":\"Rental\",\"amount\":1000,\"currency\":\"SGD\",\"account\":\"DBS Checking\",\"description\":\"Room rent\",\"created\":\"2026-11-02 09:13:00\"},{\"id\":\"00000000-0000-4001-8000-000000000062\",\"date\":\"2026-11-03\",\"type\":\"income\",\"category\":\"Freelance\",\"amount\":1.61,\"currency\":\"SGD\",\"account\":\"OCBC Savings\",\"description\":\"Interest\",\"created\":\"2026-11-03 09:12:00\"},{\"id\":\"00000000-0000-4001-8000-000000000063\",\"date\":\"2026-11-01\",\"type\":\"income\",\"category\":\"Salary\",\"amount\":4000,\"currency\":\"SGD\",\"account\":\"DBS Checking\",\"description\":\"September salary\",\"created\":\"2026-11-01 09:11:00\"},{\"id\":\"00000000-0000-4001-8000-000000000064\",\"date\":\"2026-10-12\",\"type\":\"expense\",\"category\":\"Transport\",\"amount\":343,\"currency\":\"MYR\",\"account\":\"Maybank\",\"description\":\"Transport\",\"created\":\"2026-10-12 09:10:00\"},{\"id\":\"00000000-0000-4001-8000-000000000065\",\"date\":\"2026-10-10\",\"type\":\"expense\",\"category\":\"Health\",\"amount\":2495,\"currency\":\"MYR\",\"account\":\"Maybank\",\"description\":\"Health\",\"created\":\"2026-10-10 09:09:00\"},{\"id\":\"00000000-0000-4001-8000-000000000066\",\"date\":\"2026-10-14\",\"type\":\"expense\",\"category\":\"Sport\",\"amount\":18.5,\"currency\":\"SGD\",\"account\":\"DBS Checking\",\"description\":\"Sport\",\"created\":\"2026-10-14 09:08:00\"},{\"id\":\"00000000-0000-4001-8000-000000000067\",\"date\":\"2026-10-14\",\"type\":\"expense\",\"category\":\"Bills\",\"amount\":40.8,\"currency\":\"SGD\",\"account\":\"DBS Checking\",\"description\":\"Bills\",\"created\":\"2026-10-14 09:07:00\"},{\"id\":\"00000000-0000-4001-8000-000000000068\",\"date\":\"2026-10-14\",\"type\":\"expense\",\"category\":\"Transport\",\"amount\":181,\"currency\":\"SGD\",\"account\":\"DBS Checking\",\"description\":\"Transport\",\"created\":\"2026-10-14 09:06:00\"},{\"id\":\"00000000-0000-4001-8000-000000000069\",\"date\":\"2026-10-14\",\"type\":\"expense\",\"category\":\"Other\",\"amount\":126,\"currency\":\"SGD\",\"account\":\"DBS Checking\",\"description\":\"Other\",\"created\":\"2026-10-14 09:05:00\"},{\"id\":\"00000000-0000-4001-8000-000000000070\",\"date\":\"2026-10-14\",\"type\":\"expense\",\"category\":\"Education\",\"amount\":83,\"currency\":\"SGD\",\"account\":\"DBS Checking\",\"description\":\"Education\",\"created\":\"2026-10-14 09:04:00\"},{\"id\":\"00000000-0000-4001-8000-000000000071\",\"date\":\"2026-10-14\",\"type\":\"expense\",\"category\":\"Food & Drink\",\"amount\":540,\"currency\":\"SGD\",\"account\":\"DBS Checking\",\"description\":\"Food & Drink\",\"created\":\"2026-10-14 09:03:00\"},{\"id\":\"00000000-0000-4001-8000-000000000072\",\"date\":\"2026-10-14\",\"type\":\"expense\",\"category\":\"Health\",\"amount\":273,\"currency\":\"SGD\",\"account\":\"DBS Checking\",\"description\":\"Health\",\"created\":\"2026-10-14 09:02:00\"},{\"id\":\"00000000-0000-4001-8000-000000000073\",\"date\":\"2026-10-14\",\"type\":\"expense\",\"category\":\"Rental\",\"amount\":600,\"currency\":\"SGD\",\"account\":\"DBS Checking\",\"description\":\"Rental\",\"created\":\"2026-10-14 09:01:00\"},{\"id\":\"00000000-0000-4001-8000-000000000074\",\"date\":\"2026-10-01\",\"type\":\"income\",\"category\":\"Salary\",\"amount\":4000,\"currency\":\"SGD\",\"account\":\"DBS Checking\",\"description\":\"August salary\",\"created\":\"2026-10-01 09:00:00\"},{\"id\":\"00000000-0000-4001-8000-000000000075\",\"date\":\"2026-11-08\",\"type\":\"expense\",\"category\":\"Travel\",\"amount\":64.2,\"currency\":\"AUD\",\"account\":\"CommBank AUD\",\"description\":\"Sydney cafe 咖啡\",\"notes\":\"\",\"created\":\"2026-11-08 10:02:00\"},{\"id\":\"00000000-0000-4001-8000-000000000076\",\"date\":\"2026-11-20\",\"type\":\"income\",\"category\":\"Investment Gain/Loss\",\"amount\":12.75,\"currency\":\"USDT\",\"account\":\"Binance\",\"description\":\"Market gain\",\"notes\":\"\",\"created\":\"2026-11-20 10:03:00\"},{\"id\":\"00000000-0000-4001-8000-000000000077\",\"date\":\"2026-11-14\",\"type\":\"expense\",\"category\":\"Investment\",\"amount\":400,\"currency\":\"SGD\",\"account\":\"DBS Checking\",\"description\":\"Buy ETF\",\"notes\":\"\",\"created\":\"2026-11-14 10:04:00\",\"transferGroup\":\"ag_fix1\",\"transferPeer\":\"MooMoo\"},{\"id\":\"00000000-0000-4001-8000-000000000078\",\"date\":\"2026-11-14\",\"type\":\"asset\",\"category\":\"Investment\",\"amount\":400,\"currency\":\"SGD\",\"account\":\"MooMoo\",\"description\":\"Buy ETF\",\"notes\":\"\",\"created\":\"2026-11-14 10:05:00\",\"transferGroup\":\"ag_fix1\",\"transferPeer\":\"DBS Checking\"},{\"id\":\"00000000-0000-4001-8000-000000000079\",\"date\":\"2026-11-12\",\"type\":\"expense\",\"category\":\"Food & Drink\",\"amount\":90,\"currency\":\"SGD\",\"account\":\"DBS Checking\",\"description\":\"Dinner for three\",\"notes\":\"Alex owes #dinner\",\"created\":\"2026-11-12 10:01:00\",\"owedBy\":\"Alex\"},{\"id\":\"00000000-0000-4001-8000-000000000080\",\"date\":\"2026-11-16\",\"type\":\"payback\",\"category\":\"Food & Drink\",\"amount\":30,\"currency\":\"SGD\",\"account\":\"DBS Checking\",\"description\":\"Alex paid his share\",\"notes\":\"\",\"created\":\"2026-11-16 10:06:00\",\"settles\":\"00000000-0000-4001-8000-000000000079\"},{\"id\":\"00000000-0000-4001-8000-000000000081\",\"date\":\"2026-11-17\",\"type\":\"expense\",\"category\":\"Health\",\"amount\":45,\"currency\":\"SGD\",\"account\":\"DBS Checking\",\"description\":\"Pharmacy\",\"notes\":\"\",\"created\":\"2026-11-17 10:07:00\",\"receiptPath\":\"test-user/receipt-1.jpg\"},{\"id\":\"00000000-0000-4001-8000-000000000082\",\"date\":\"2026-10-03\",\"type\":\"expense\",\"category\":\"Bills\",\"amount\":15.9,\"currency\":\"SGD\",\"account\":\"DBS Checking\",\"description\":\"Cloud storage\",\"notes\":\"\",\"created\":\"2026-10-03 10:08:00\",\"isRecurring\":true,\"recurringFrequency\":\"monthly\",\"nextRunDate\":\"2099-01-03\"},{\"id\":\"00000000-0000-4001-8000-000000000901\",\"created\":\"2026-11-25 18:00:00\",\"type\":\"expense\",\"amount\":300,\"category\":\"Other\",\"description\":\"Balance correction\",\"account\":\"DBS Checking\",\"currency\":\"SGD\",\"date\":\"2026-11-25\",\"notes\":\"Balance updated to S$7,938.09\"},{\"id\":\"00000000-0000-4001-8000-000000000902\",\"created\":\"2026-10-27 18:00:00\",\"type\":\"income\",\"amount\":42.1,\"category\":\"Other\",\"description\":\"Balance correction\",\"account\":\"OCBC Savings\",\"currency\":\"SGD\",\"date\":\"2026-10-27\",\"notes\":\"Balance updated to S$12,042.10\"},{\"id\":\"00000000-0000-4001-8000-000000000903\",\"created\":\"2026-11-28 18:00:00\",\"type\":\"income\",\"amount\":55.5,\"category\":\"Gain/Loss\",\"description\":\"Market gain\",\"account\":\"MooMoo\",\"currency\":\"SGD\",\"date\":\"2026-11-28\",\"notes\":\"Balance updated to S$1,455.50\"},{\"id\":\"00000000-0000-4001-8000-000000000904\",\"created\":\"2026-11-28 18:00:00\",\"type\":\"expense\",\"amount\":20,\"category\":\"Gain/Loss\",\"description\":\"Market loss\",\"account\":\"Binance\",\"currency\":\"USDT\",\"date\":\"2026-11-28\",\"notes\":\"Balance updated to USDT 492.75\"},{\"id\":\"00000000-0000-4001-8000-000000000950\",\"date\":\"2026-11-05\",\"type\":\"expense\",\"category\":\"Investment\",\"amount\":200,\"currency\":\"SGD\",\"account\":\"DBS Checking\",\"description\":\"Top up MooMoo\",\"notes\":\"\",\"created\":\"2026-11-05 09:00:00\"}],\"budgets\":[{\"id\":\"00000000-0000-4001-8000-000000000016\",\"category\":\"Health\",\"currency\":\"SGD\",\"amount\":480,\"rollover\":true,\"alertAmount\":400},{\"id\":\"00000000-0000-4001-8000-000000000017\",\"category\":\"Food & Drink\",\"currency\":\"SGD\",\"amount\":450,\"alertAmount\":380},{\"id\":\"00000000-0000-4001-8000-000000000018\",\"category\":\"Education\",\"currency\":\"SGD\",\"amount\":200,\"alertAmount\":80},{\"id\":\"00000000-0000-4001-8000-000000000019\",\"category\":\"Other\",\"currency\":\"SGD\",\"amount\":440},{\"id\":\"00000000-0000-4001-8000-000000000020\",\"category\":\"Transport\",\"currency\":\"SGD\",\"amount\":160},{\"id\":\"00000000-0000-4001-8000-000000000021\",\"category\":\"Shopping\",\"currency\":\"SGD\",\"amount\":100},{\"id\":\"00000000-0000-4001-8000-000000000022\",\"category\":\"Entertainment\",\"currency\":\"MYR\",\"amount\":500},{\"id\":\"00000000-0000-4001-8000-000000000023\",\"category\":\"Health\",\"currency\":\"MYR\",\"amount\":800},{\"id\":\"00000000-0000-4001-8000-000000000024\",\"category\":\"Food & Drink\",\"currency\":\"MYR\",\"amount\":500},{\"id\":\"00000000-0000-4001-8000-000000000025\",\"category\":\"Shopping\",\"currency\":\"MYR\",\"amount\":500}],\"bills\":[{\"id\":\"00000000-0000-4001-8000-000000000029\",\"name\":\"Phone and internet\",\"amount\":83.74,\"currency\":\"SGD\",\"category\":\"Bills\",\"account\":\"DBS Checking\",\"dueDay\":15,\"amountVaries\":false,\"isActive\":true,\"notes\":\"\"},{\"id\":\"00000000-0000-4001-8000-000000000030\",\"name\":\"Room rent\",\"amount\":1000,\"currency\":\"SGD\",\"category\":\"Rental\",\"account\":\"\",\"dueDay\":31,\"amountVaries\":false,\"isActive\":true,\"notes\":\"due on the 31st\"},{\"id\":\"00000000-0000-4001-8000-000000000031\",\"name\":\"Streaming\",\"amount\":55,\"currency\":\"MYR\",\"category\":\"Entertainment\",\"account\":\"Maybank\",\"dueDay\":20,\"amountVaries\":true,\"isActive\":true,\"notes\":\"\"},{\"id\":\"00000000-0000-4001-8000-000000000032\",\"name\":\"Gym\",\"amount\":120,\"currency\":\"SGD\",\"category\":\"Sport\",\"account\":\"\",\"dueDay\":1,\"amountVaries\":false,\"isActive\":false,\"notes\":\"\"}],\"goals\":[{\"id\":\"00000000-0000-4001-8000-000000000026\",\"name\":\"Emergency fund\",\"icon\":\"🛟\",\"target\":20000,\"current\":13043.71,\"monthly\":500,\"date\":\"2027-12-31\",\"remarks\":\"Six months\",\"currency\":\"SGD\",\"linkedAccount\":\"OCBC Savings\",\"status\":\"in_progress\"},{\"id\":\"00000000-0000-4001-8000-000000000027\",\"name\":\"Japan trip 日本\",\"icon\":\"✈️\",\"target\":4000,\"current\":1500,\"monthly\":300,\"date\":\"2027-06-01\",\"remarks\":\"\",\"currency\":\"SGD\",\"linkedAccount\":\"\"},{\"id\":\"00000000-0000-4001-8000-000000000028\",\"name\":\"New laptop\",\"icon\":\"💻\",\"target\":6000,\"current\":6000,\"monthly\":0,\"date\":\"\",\"remarks\":\"\",\"currency\":\"MYR\",\"linkedAccount\":\"\"}],\"accounts\":[{\"id\":\"00000000-0000-4001-8000-000000000009\",\"name\":\"DBS Checking\",\"type\":\"Checking\",\"institution\":\"DBS\",\"balance\":5000,\"currency\":\"SGD\",\"icon\":\"🏦\"},{\"id\":\"00000000-0000-4001-8000-000000000010\",\"name\":\"OCBC Savings\",\"type\":\"Savings\",\"institution\":\"OCBC\",\"balance\":12000,\"currency\":\"SGD\",\"icon\":\"🏦\"},{\"id\":\"00000000-0000-4001-8000-000000000011\",\"name\":\"Maybank\",\"type\":\"Savings\",\"institution\":\"Maybank\",\"balance\":2000,\"currency\":\"MYR\",\"icon\":\"🏦\"},{\"id\":\"00000000-0000-4001-8000-000000000012\",\"name\":\"Wise USD\",\"type\":\"Wallet\",\"institution\":\"Wise\",\"balance\":250,\"currency\":\"USD\",\"icon\":\"💳\"},{\"id\":\"00000000-0000-4001-8000-000000000013\",\"name\":\"CommBank AUD\",\"type\":\"Savings\",\"institution\":\"CommBank\",\"balance\":300,\"currency\":\"AUD\",\"icon\":\"🏦\"},{\"id\":\"00000000-0000-4001-8000-000000000014\",\"name\":\"Binance\",\"type\":\"Crypto\",\"institution\":\"Binance\",\"balance\":500,\"currency\":\"USDT\",\"icon\":\"🪙\"},{\"id\":\"00000000-0000-4001-8000-000000000015\",\"name\":\"MooMoo\",\"type\":\"Investment\",\"institution\":\"Moomoo\",\"balance\":1000,\"currency\":\"SGD\",\"icon\":\"📈\"}],\"nextId\":100,\"filterMonth\":\"2026-11\",\"geminiKey\":\"\",\"aiModel\":\"\",\"outbox\":[],\"importPrefs\":{},\"outboxRejected\":[],\"budgetCur\":\"SGD\",\"lastSync\":null,\"currency\":\"SGD\",\"language\":\"en\",\"budgetAlerts\":true,\"nowAssist\":true,\"balancesMasked\":true,\"appLockEnabled\":false,\"appLockPinHash\":\"\",\"trendMonths\":12,\"trendMetric\":\"expense\",\"telegramChatId\":\"123456789\",\"notifyBudget\":true,\"notifyBills\":true,\"billLeadDays\":3,\"reviewMonth\":\"2026-11\",\"theme\":\"dark\",\"displayName\":\"Test User\",\"avatarColor\":\"#8B5CF6\",\"monthlyIncomeTarget\":5000,\"prefsPending\":{},\"prefsUser\":null,\"savedSearches\":[{\"id\":\"ss1\",\"name\":\"Grab rides\",\"f\":{\"q\":\"grab\"}},{\"id\":\"ss2\",\"name\":\"Over S$200\",\"f\":{\"min\":\"200\"}}],\"repeatDismissed\":[],\"notes\":[{\"id\":\"00000000-0000-4001-8000-000000000033\",\"text\":\"Collect dinner money from Alex\",\"kind\":\"income\",\"amount\":30,\"currency\":\"SGD\",\"dueDate\":\"2026-12-05\",\"created\":\"2026-11-12T10:00:00.000Z\",\"doneAt\":\"\",\"txnId\":\"\",\"pinned\":true,\"account\":\"\"},{\"id\":\"00000000-0000-4001-8000-000000000034\",\"text\":\"Pay road tax\",\"kind\":\"expense\",\"amount\":450,\"currency\":\"SGD\",\"dueDate\":\"2026-12-02\",\"created\":\"2026-11-20T10:00:00.000Z\",\"doneAt\":\"\",\"txnId\":\"\",\"pinned\":false,\"account\":\"DBS Checking\"},{\"id\":\"00000000-0000-4001-8000-000000000035\",\"text\":\"Check the insurance letter\",\"kind\":\"\",\"amount\":null,\"currency\":\"SGD\",\"dueDate\":\"\",\"created\":\"2026-11-21T10:00:00.000Z\",\"doneAt\":\"2026-11-22T10:00:00.000Z\",\"txnId\":\"\",\"pinned\":false,\"account\":\"\"}],\"notesSynced\":false,\"lastBackupAt\":\"\",\"lastBackupInfo\":null,\"backupSnoozeUntil\":\"\"}",
+ "backup": "{\n  \"pfmt_backup\": {\n    \"format_version\": 3,\n    \"exported_at\": \"2026-12-08T02:52:56.801Z\",\n    \"app_version\": \"62ef990f\",\n    \"user\": \"qa-test@example.invalid\",\n    \"base_currency\": \"SGD\",\n    \"counts\": {\n      \"accounts\": 7,\n      \"transactions\": 52,\n      \"budgets\": 10,\n      \"goals\": 3,\n      \"bills\": 4,\n      \"notes\": 3,\n      \"receipts\": 1\n    },\n    \"pending_sync\": 0,\n    \"secrets_included\": false,\n    \"complete\": true,\n    \"receipt_files_included\": false\n  },\n  \"categories\": [\n    {\n      \"category_name\": \"Bills\",\n      \"icon_emoji\": \"🏠\",\n      \"color_hex\": \"#EDA100\"\n    },\n    {\n      \"category_name\": \"Claims\",\n      \"icon_emoji\": \"🧾\",\n      \"color_hex\": \"#98A2B3\"\n    },\n    {\n      \"category_name\": \"Education\",\n      \"icon_emoji\": \"📚\",\n      \"color_hex\": \"#EDA100\"\n    },\n    {\n      \"category_name\": \"Entertainment\",\n      \"icon_emoji\": \"🎬\",\n      \"color_hex\": \"#008300\"\n    },\n    {\n      \"category_name\": \"Food & Drink\",\n      \"icon_emoji\": \"🍜\",\n      \"color_hex\": \"#EB6834\"\n    },\n    {\n      \"category_name\": \"Freelance\",\n      \"icon_emoji\": \"💻\",\n      \"color_hex\": \"#2A78D6\"\n    },\n    {\n      \"category_name\": \"Gain/Loss\",\n      \"icon_emoji\": \"📊\",\n      \"color_hex\": \"#6250D6\"\n    },\n    {\n      \"category_name\": \"Groceries\",\n      \"icon_emoji\": \"🛒\",\n      \"color_hex\": \"#1BAF7A\"\n    },\n    {\n      \"category_name\": \"Health\",\n      \"icon_emoji\": \"🏥\",\n      \"color_hex\": \"#E34948\"\n    },\n    {\n      \"category_name\": \"Investment\",\n      \"icon_emoji\": \"📈\",\n      \"color_hex\": \"#6250D6\"\n    },\n    {\n      \"category_name\": \"Investment Gain/Loss\",\n      \"icon_emoji\": \"💰\",\n      \"color_hex\": \"#6B7280\"\n    },\n    {\n      \"category_name\": \"Other\",\n      \"icon_emoji\": \"💰\",\n      \"color_hex\": \"#98A2B3\"\n    },\n    {\n      \"category_name\": \"Rental\",\n      \"icon_emoji\": \"🔑\",\n      \"color_hex\": \"#2A78D6\"\n    },\n    {\n      \"category_name\": \"Salary\",\n      \"icon_emoji\": \"💼\",\n      \"color_hex\": \"#008300\"\n    },\n    {\n      \"category_name\": \"Shopping\",\n      \"icon_emoji\": \"🛍️\",\n      \"color_hex\": \"#6250D6\"\n    },\n    {\n      \"category_name\": \"Sport\",\n      \"icon_emoji\": \"⚽\",\n      \"color_hex\": \"#008300\"\n    },\n    {\n      \"category_name\": \"Transfer\",\n      \"icon_emoji\": \"🔄\",\n      \"color_hex\": \"#2A78D6\"\n    },\n    {\n      \"category_name\": \"Transport\",\n      \"icon_emoji\": \"🚇\",\n      \"color_hex\": \"#E87BA4\"\n    },\n    {\n      \"category_name\": \"Travel\",\n      \"icon_emoji\": \"✈️\",\n      \"color_hex\": \"#1BAF7A\"\n    }\n  ],\n  \"accounts\": [\n    {\n      \"id\": \"00000000-0000-4001-8000-000000000009\",\n      \"name\": \"DBS Checking\",\n      \"type\": \"Checking\",\n      \"institution\": \"DBS\",\n      \"currency\": \"SGD\",\n      \"starting_balance\": 5000,\n      \"is_active\": true,\n      \"icon\": \"🏦\",\n      \"sort_order\": null,\n      \"created_at\": null,\n      \"effective_balance\": 4790.59\n    },\n    {\n      \"id\": \"00000000-0000-4001-8000-000000000010\",\n      \"name\": \"OCBC Savings\",\n      \"type\": \"Savings\",\n      \"institution\": \"OCBC\",\n      \"currency\": \"SGD\",\n      \"starting_balance\": 12000,\n      \"is_active\": true,\n      \"icon\": \"🏦\",\n      \"sort_order\": null,\n      \"created_at\": null,\n      \"effective_balance\": 13043.71\n    },\n    {\n      \"id\": \"00000000-0000-4001-8000-000000000011\",\n      \"name\": \"Maybank\",\n      \"type\": \"Savings\",\n      \"institution\": \"Maybank\",\n      \"currency\": \"MYR\",\n      \"starting_balance\": 2000,\n      \"is_active\": true,\n      \"icon\": \"🏦\",\n      \"sort_order\": null,\n      \"created_at\": null,\n      \"effective_balance\": 1067.25\n    },\n    {\n      \"id\": \"00000000-0000-4001-8000-000000000012\",\n      \"name\": \"Wise USD\",\n      \"type\": \"Wallet\",\n      \"institution\": \"Wise\",\n      \"currency\": \"USD\",\n      \"starting_balance\": 250,\n      \"is_active\": true,\n      \"icon\": \"💳\",\n      \"sort_order\": null,\n      \"created_at\": null,\n      \"effective_balance\": 350\n    },\n    {\n      \"id\": \"00000000-0000-4001-8000-000000000013\",\n      \"name\": \"CommBank AUD\",\n      \"type\": \"Savings\",\n      \"institution\": \"CommBank\",\n      \"currency\": \"AUD\",\n      \"starting_balance\": 300,\n      \"is_active\": true,\n      \"icon\": \"🏦\",\n      \"sort_order\": null,\n      \"created_at\": null,\n      \"effective_balance\": 235.8\n    },\n    {\n      \"id\": \"00000000-0000-4001-8000-000000000014\",\n      \"name\": \"Binance\",\n      \"type\": \"Crypto\",\n      \"institution\": \"Binance\",\n      \"currency\": \"USDT\",\n      \"starting_balance\": 500,\n      \"is_active\": true,\n      \"icon\": \"🪙\",\n      \"sort_order\": null,\n      \"created_at\": null,\n      \"effective_balance\": 492.75\n    },\n    {\n      \"id\": \"00000000-0000-4001-8000-000000000015\",\n      \"name\": \"MooMoo\",\n      \"type\": \"Investment\",\n      \"institution\": \"Moomoo\",\n      \"currency\": \"SGD\",\n      \"starting_balance\": 1000,\n      \"is_active\": true,\n      \"icon\": \"📈\",\n      \"sort_order\": null,\n      \"created_at\": null,\n      \"effective_balance\": 1455.5\n    }\n  ],\n  \"transactions\": [\n    {\n      \"id\": \"00000000-0000-4001-8000-000000000036\",\n      \"type\": \"expense\",\n      \"amount\": 12.5,\n      \"description\": \"Kopi and toast\",\n      \"category\": \"Food & Drink\",\n      \"account\": \"DBS Checking\",\n      \"date\": \"2026-12-01\",\n      \"notes\": \"\",\n      \"currency\": \"SGD\",\n      \"transfer_group\": null,\n      \"transfer_peer\": null,\n      \"is_recurring\": false,\n      \"recurring_frequency\": \"\",\n      \"next_run_date\": null,\n      \"recurring_source\": null,\n      \"owed_by\": null,\n      \"settles\": null,\n      \"receipt_path\": null,\n      \"created_at\": \"2026-12-01T09:38:00Z\"\n    },\n    {\n      \"id\": \"00000000-0000-4001-8000-000000000037\",\n      \"type\": \"expense\",\n      \"amount\": 356.91,\n      \"description\": \"Transport\",\n      \"category\": \"Transport\",\n      \"account\": \"Maybank\",\n      \"date\": \"2026-11-19\",\n      \"notes\": \"\",\n      \"currency\": \"MYR\",\n      \"transfer_group\": null,\n      \"transfer_peer\": null,\n      \"is_recurring\": false,\n      \"recurring_frequency\": \"\",\n      \"next_run_date\": null,\n      \"recurring_source\": null,\n      \"owed_by\": null,\n      \"settles\": null,\n      \"receipt_path\": null,\n      \"created_at\": \"2026-11-19T09:37:00Z\"\n    },\n    {\n      \"id\": \"00000000-0000-4001-8000-000000000038\",\n      \"type\": \"expense\",\n      \"amount\": 412.94,\n      \"description\": \"Shopping\",\n      \"category\": \"Shopping\",\n      \"account\": \"Maybank\",\n      \"date\": \"2026-11-16\",\n      \"notes\": \"\",\n      \"currency\": \"MYR\",\n      \"transfer_group\": null,\n      \"transfer_peer\": null,\n      \"is_recurring\": false,\n      \"recurring_frequency\": \"\",\n      \"next_run_date\": null,\n      \"recurring_source\": null,\n      \"owed_by\": null,\n      \"settles\": null,\n      \"receipt_path\": null,\n      \"created_at\": \"2026-11-16T09:36:00Z\"\n    },\n    {\n      \"id\": \"00000000-0000-4001-8000-000000000039\",\n      \"type\": \"expense\",\n      \"amount\": 533.1,\n      \"description\": \"Food & Drink\",\n      \"category\": \"Food & Drink\",\n      \"account\": \"Maybank\",\n      \"date\": \"2026-11-11\",\n      \"notes\": \"\",\n      \"currency\": \"MYR\",\n      \"transfer_group\": null,\n      \"transfer_peer\": null,\n      \"is_recurring\": false,\n      \"recurring_frequency\": \"\",\n      \"next_run_date\": null,\n      \"recurring_source\": null,\n      \"owed_by\": null,\n      \"settles\": null,\n      \"receipt_path\": null,\n      \"created_at\": \"2026-11-11T09:35:00Z\"\n    },\n    {\n      \"id\": \"00000000-0000-4001-8000-000000000040\",\n      \"type\": \"expense\",\n      \"amount\": 1023,\n      \"description\": \"Health\",\n      \"category\": \"Health\",\n      \"account\": \"Maybank\",\n      \"date\": \"2026-11-06\",\n      \"notes\": \"\",\n      \"currency\": \"MYR\",\n      \"transfer_group\": null,\n      \"transfer_peer\": null,\n      \"is_recurring\": false,\n      \"recurring_frequency\": \"\",\n      \"next_run_date\": null,\n      \"recurring_source\": null,\n      \"owed_by\": null,\n      \"settles\": null,\n      \"receipt_path\": null,\n      \"created_at\": \"2026-11-06T09:34:00Z\"\n    },\n    {\n      \"id\": \"00000000-0000-4001-8000-000000000041\",\n      \"type\": \"expense\",\n      \"amount\": 1511.08,\n      \"description\": \"Entertainment\",\n      \"category\": \"Entertainment\",\n      \"account\": \"Maybank\",\n      \"date\": \"2026-11-04\",\n      \"notes\": \"\",\n      \"currency\": \"MYR\",\n      \"transfer_group\": null,\n      \"transfer_peer\": null,\n      \"is_recurring\": false,\n      \"recurring_frequency\": \"\",\n      \"next_run_date\": null,\n      \"recurring_source\": null,\n      \"owed_by\": null,\n      \"settles\": null,\n      \"receipt_path\": null,\n      \"created_at\": \"2026-11-04T09:33:00Z\"\n    },\n    {\n      \"id\": \"00000000-0000-4001-8000-000000000042\",\n      \"type\": \"expense\",\n      \"amount\": 45.1,\n      \"description\": \"Wet market\",\n      \"category\": \"Groceries\",\n      \"account\": \"Cash\",\n      \"date\": \"2026-11-28\",\n      \"notes\": \"\",\n      \"currency\": \"SGD\",\n      \"transfer_group\": null,\n      \"transfer_peer\": null,\n      \"is_recurring\": false,\n      \"recurring_frequency\": \"\",\n      \"next_run_date\": null,\n      \"recurring_source\": null,\n      \"owed_by\": null,\n      \"settles\": null,\n      \"receipt_path\": null,\n      \"created_at\": \"2026-11-28T09:32:00Z\"\n    },\n    {\n      \"id\": \"00000000-0000-4001-8000-000000000043\",\n      \"type\": \"income\",\n      \"amount\": 100,\n      \"description\": \"SGD to USD\",\n      \"category\": \"Transfer\",\n      \"account\": \"Wise USD\",\n      \"date\": \"2026-11-27\",\n      \"notes\": \"\",\n      \"currency\": \"USD\",\n      \"transfer_group\": \"tg_3\",\n      \"transfer_peer\": \"DBS Checking\",\n      \"is_recurring\": false,\n      \"recurring_frequency\": \"\",\n      \"next_run_date\": null,\n      \"recurring_source\": null,\n      \"owed_by\": null,\n      \"settles\": null,\n      \"receipt_path\": null,\n      \"created_at\": \"2026-11-27T09:31:00Z\"\n    },\n    {\n      \"id\": \"00000000-0000-4001-8000-000000000044\",\n      \"type\": \"expense\",\n      \"amount\": 135,\n      \"description\": \"SGD to USD\",\n      \"category\": \"Transfer\",\n      \"account\": \"DBS Checking\",\n      \"date\": \"2026-11-27\",\n      \"notes\": \"\",\n      \"currency\": \"SGD\",\n      \"transfer_group\": \"tg_3\",\n      \"transfer_peer\": \"Wise USD\",\n      \"is_recurring\": false,\n      \"recurring_frequency\": \"\",\n      \"next_run_date\": null,\n      \"recurring_source\": null,\n      \"owed_by\": null,\n      \"settles\": null,\n      \"receipt_path\": null,\n      \"created_at\": \"2026-11-27T09:30:00Z\"\n    },\n    {\n      \"id\": \"00000000-0000-4001-8000-000000000045\",\n      \"type\": \"income\",\n      \"amount\": 5742.28,\n      \"description\": \"SGD to MYR\",\n      \"category\": \"Transfer\",\n      \"account\": \"Maybank\",\n      \"date\": \"2026-11-28\",\n      \"notes\": \"\",\n      \"currency\": \"MYR\",\n      \"transfer_group\": \"tg_2\",\n      \"transfer_peer\": \"DBS Checking\",\n      \"is_recurring\": false,\n      \"recurring_frequency\": \"\",\n      \"next_run_date\": null,\n      \"recurring_source\": null,\n      \"owed_by\": null,\n      \"settles\": null,\n      \"receipt_path\": null,\n      \"created_at\": \"2026-11-28T09:29:00Z\"\n    },\n    {\n      \"id\": \"00000000-0000-4001-8000-000000000046\",\n      \"type\": \"expense\",\n      \"amount\": 1800,\n      \"description\": \"SGD to MYR\",\n      \"category\": \"Transfer\",\n      \"account\": \"DBS Checking\",\n      \"date\": \"2026-11-28\",\n      \"notes\": \"\",\n      \"currency\": \"SGD\",\n      \"transfer_group\": \"tg_2\",\n      \"transfer_peer\": \"Maybank\",\n      \"is_recurring\": false,\n      \"recurring_frequency\": \"\",\n      \"next_run_date\": null,\n      \"recurring_source\": null,\n      \"owed_by\": null,\n      \"settles\": null,\n      \"receipt_path\": null,\n      \"created_at\": \"2026-11-28T09:28:00Z\"\n    },\n    {\n      \"id\": \"00000000-0000-4001-8000-000000000047\",\n      \"type\": \"income\",\n      \"amount\": 1000,\n      \"description\": \"From DBS Checking\",\n      \"category\": \"Transfer\",\n      \"account\": \"OCBC Savings\",\n      \"date\": \"2026-11-26\",\n      \"notes\": \"\",\n      \"currency\": \"SGD\",\n      \"transfer_group\": \"tg_1\",\n      \"transfer_peer\": \"DBS Checking\",\n      \"is_recurring\": false,\n      \"recurring_frequency\": \"\",\n      \"next_run_date\": null,\n      \"recurring_source\": null,\n      \"owed_by\": null,\n      \"settles\": null,\n      \"receipt_path\": null,\n      \"created_at\": \"2026-11-26T09:27:00Z\"\n    },\n    {\n      \"id\": \"00000000-0000-4001-8000-000000000048\",\n      \"type\": \"expense\",\n      \"amount\": 1000,\n      \"description\": \"To OCBC Savings\",\n      \"category\": \"Transfer\",\n      \"account\": \"DBS Checking\",\n      \"date\": \"2026-11-26\",\n      \"notes\": \"\",\n      \"currency\": \"SGD\",\n      \"transfer_group\": \"tg_1\",\n      \"transfer_peer\": \"OCBC Savings\",\n      \"is_recurring\": false,\n      \"recurring_frequency\": \"\",\n      \"next_run_date\": null,\n      \"recurring_source\": null,\n      \"owed_by\": null,\n      \"settles\": null,\n      \"receipt_path\": null,\n      \"created_at\": \"2026-11-26T09:26:00Z\"\n    },\n    {\n      \"id\": \"00000000-0000-4001-8000-000000000049\",\n      \"type\": \"payback\",\n      \"amount\": 128.2,\n      \"description\": \"Work travel claim\",\n      \"category\": \"Claims\",\n      \"account\": \"DBS Checking\",\n      \"date\": \"2026-11-25\",\n      \"notes\": \"\",\n      \"currency\": \"SGD\",\n      \"transfer_group\": null,\n      \"transfer_peer\": null,\n      \"is_recurring\": false,\n      \"recurring_frequency\": \"\",\n      \"next_run_date\": null,\n      \"recurring_source\": null,\n      \"owed_by\": null,\n      \"settles\": null,\n      \"receipt_path\": null,\n      \"created_at\": \"2026-11-25T09:25:00Z\"\n    },\n    {\n      \"id\": \"00000000-0000-4001-8000-000000000050\",\n      \"type\": \"payback\",\n      \"amount\": 50,\n      \"description\": \"Old IOU settled\",\n      \"category\": \"Entertainment\",\n      \"account\": \"DBS Checking\",\n      \"date\": \"2026-11-22\",\n      \"notes\": \"\",\n      \"currency\": \"SGD\",\n      \"transfer_group\": null,\n      \"transfer_peer\": null,\n      \"is_recurring\": false,\n      \"recurring_frequency\": \"\",\n      \"next_run_date\": null,\n      \"recurring_source\": null,\n      \"owed_by\": null,\n      \"settles\": null,\n      \"receipt_path\": null,\n      \"created_at\": \"2026-11-22T09:24:00Z\"\n    },\n    {\n      \"id\": \"00000000-0000-4001-8000-000000000051\",\n      \"type\": \"expense\",\n      \"amount\": 20,\n      \"description\": \"Movie\",\n      \"category\": \"Entertainment\",\n      \"account\": \"DBS Checking\",\n      \"date\": \"2026-11-21\",\n      \"notes\": \"\",\n      \"currency\": \"SGD\",\n      \"transfer_group\": null,\n      \"transfer_peer\": null,\n      \"is_recurring\": false,\n      \"recurring_frequency\": \"\",\n      \"next_run_date\": null,\n      \"recurring_source\": null,\n      \"owed_by\": null,\n      \"settles\": null,\n      \"receipt_path\": null,\n      \"created_at\": \"2026-11-21T09:23:00Z\"\n    },\n    {\n      \"id\": \"00000000-0000-4001-8000-000000000052\",\n      \"type\": \"payback\",\n      \"amount\": 60,\n      \"description\": \"Friend paid back ticket\",\n      \"category\": \"Shopping\",\n      \"account\": \"DBS Checking\",\n      \"date\": \"2026-11-21\",\n      \"notes\": \"\",\n      \"currency\": \"SGD\",\n      \"transfer_group\": null,\n      \"transfer_peer\": null,\n      \"is_recurring\": false,\n      \"recurring_frequency\": \"\",\n      \"next_run_date\": null,\n      \"recurring_source\": null,\n      \"owed_by\": null,\n      \"settles\": null,\n      \"receipt_path\": null,\n      \"created_at\": \"2026-11-21T09:22:00Z\"\n    },\n    {\n      \"id\": \"00000000-0000-4001-8000-000000000053\",\n      \"type\": \"expense\",\n      \"amount\": 60,\n      \"description\": \"Concert tickets for two\",\n      \"category\": \"Shopping\",\n      \"account\": \"DBS Checking\",\n      \"date\": \"2026-11-20\",\n      \"notes\": \"\",\n      \"currency\": \"SGD\",\n      \"transfer_group\": null,\n      \"transfer_peer\": null,\n      \"is_recurring\": false,\n      \"recurring_frequency\": \"\",\n      \"next_run_date\": null,\n      \"recurring_source\": null,\n      \"owed_by\": null,\n      \"settles\": null,\n      \"receipt_path\": null,\n      \"created_at\": \"2026-11-20T09:21:00Z\"\n    },\n    {\n      \"id\": \"00000000-0000-4001-8000-000000000054\",\n      \"type\": \"expense\",\n      \"amount\": 13.69,\n      \"description\": \"Badminton court\",\n      \"category\": \"Sport\",\n      \"account\": \"DBS Checking\",\n      \"date\": \"2026-11-18\",\n      \"notes\": \"\",\n      \"currency\": \"SGD\",\n      \"transfer_group\": null,\n      \"transfer_peer\": null,\n      \"is_recurring\": false,\n      \"recurring_frequency\": \"\",\n      \"next_run_date\": null,\n      \"recurring_source\": null,\n      \"owed_by\": null,\n      \"settles\": null,\n      \"receipt_path\": null,\n      \"created_at\": \"2026-11-18T09:20:00Z\"\n    },\n    {\n      \"id\": \"00000000-0000-4001-8000-000000000055\",\n      \"type\": \"expense\",\n      \"amount\": 83.74,\n      \"description\": \"Phone and internet\",\n      \"category\": \"Bills\",\n      \"account\": \"DBS Checking\",\n      \"date\": \"2026-11-15\",\n      \"notes\": \"\",\n      \"currency\": \"SGD\",\n      \"transfer_group\": null,\n      \"transfer_peer\": null,\n      \"is_recurring\": false,\n      \"recurring_frequency\": \"\",\n      \"next_run_date\": null,\n      \"recurring_source\": null,\n      \"owed_by\": null,\n      \"settles\": null,\n      \"receipt_path\": null,\n      \"created_at\": \"2026-11-15T09:19:00Z\"\n    },\n    {\n      \"id\": \"00000000-0000-4001-8000-000000000056\",\n      \"type\": \"expense\",\n      \"amount\": 201.95,\n      \"description\": \"Gifts\",\n      \"category\": \"Other\",\n      \"account\": \"DBS Checking\",\n      \"date\": \"2026-11-12\",\n      \"notes\": \"\",\n      \"currency\": \"SGD\",\n      \"transfer_group\": null,\n      \"transfer_peer\": null,\n      \"is_recurring\": false,\n      \"recurring_frequency\": \"\",\n      \"next_run_date\": null,\n      \"recurring_source\": null,\n      \"owed_by\": null,\n      \"settles\": null,\n      \"receipt_path\": null,\n      \"created_at\": \"2026-11-12T09:18:00Z\"\n    },\n    {\n      \"id\": \"00000000-0000-4001-8000-000000000057\",\n      \"type\": \"expense\",\n      \"amount\": 168.53,\n      \"description\": \"MRT and Grab\",\n      \"category\": \"Transport\",\n      \"account\": \"DBS Checking\",\n      \"date\": \"2026-11-10\",\n      \"notes\": \"\",\n      \"currency\": \"SGD\",\n      \"transfer_group\": null,\n      \"transfer_peer\": null,\n      \"is_recurring\": false,\n      \"recurring_frequency\": \"\",\n      \"next_run_date\": null,\n      \"recurring_source\": null,\n      \"owed_by\": null,\n      \"settles\": null,\n      \"receipt_path\": null,\n      \"created_at\": \"2026-11-10T09:17:00Z\"\n    },\n    {\n      \"id\": \"00000000-0000-4001-8000-000000000058\",\n      \"type\": \"expense\",\n      \"amount\": 222,\n      \"description\": \"Course fee\",\n      \"category\": \"Education\",\n      \"account\": \"DBS Checking\",\n      \"date\": \"2026-11-09\",\n      \"notes\": \"\",\n      \"currency\": \"SGD\",\n      \"transfer_group\": null,\n      \"transfer_peer\": null,\n      \"is_recurring\": false,\n      \"recurring_frequency\": \"\",\n      \"next_run_date\": null,\n      \"recurring_source\": null,\n      \"owed_by\": null,\n      \"settles\": null,\n      \"receipt_path\": null,\n      \"created_at\": \"2026-11-09T09:16:00Z\"\n    },\n    {\n      \"id\": \"00000000-0000-4001-8000-000000000059\",\n      \"type\": \"expense\",\n      \"amount\": 432,\n      \"description\": \"Dental\",\n      \"category\": \"Health\",\n      \"account\": \"DBS Checking\",\n      \"date\": \"2026-11-07\",\n      \"notes\": \"\",\n      \"currency\": \"SGD\",\n      \"transfer_group\": null,\n      \"transfer_peer\": null,\n      \"is_recurring\": false,\n      \"recurring_frequency\": \"\",\n      \"next_run_date\": null,\n      \"recurring_source\": null,\n      \"owed_by\": null,\n      \"settles\": null,\n      \"receipt_path\": null,\n      \"created_at\": \"2026-11-07T09:15:00Z\"\n    },\n    {\n      \"id\": \"00000000-0000-4001-8000-000000000060\",\n      \"type\": \"expense\",\n      \"amount\": 415,\n      \"description\": \"Groceries and meals\",\n      \"category\": \"Food & Drink\",\n      \"account\": \"DBS Checking\",\n      \"date\": \"2026-11-05\",\n      \"notes\": \"\",\n      \"currency\": \"SGD\",\n      \"transfer_group\": null,\n      \"transfer_peer\": null,\n      \"is_recurring\": false,\n      \"recurring_frequency\": \"\",\n      \"next_run_date\": null,\n      \"recurring_source\": null,\n      \"owed_by\": null,\n      \"settles\": null,\n      \"receipt_path\": null,\n      \"created_at\": \"2026-11-05T09:14:00Z\"\n    },\n    {\n      \"id\": \"00000000-0000-4001-8000-000000000061\",\n      \"type\": \"expense\",\n      \"amount\": 1000,\n      \"description\": \"Room rent\",\n      \"category\": \"Rental\",\n      \"account\": \"DBS Checking\",\n      \"date\": \"2026-11-02\",\n      \"notes\": \"\",\n      \"currency\": \"SGD\",\n      \"transfer_group\": null,\n      \"transfer_peer\": null,\n      \"is_recurring\": false,\n      \"recurring_frequency\": \"\",\n      \"next_run_date\": null,\n      \"recurring_source\": null,\n      \"owed_by\": null,\n      \"settles\": null,\n      \"receipt_path\": null,\n      \"created_at\": \"2026-11-02T09:13:00Z\"\n    },\n    {\n      \"id\": \"00000000-0000-4001-8000-000000000062\",\n      \"type\": \"income\",\n      \"amount\": 1.61,\n      \"description\": \"Interest\",\n      \"category\": \"Freelance\",\n      \"account\": \"OCBC Savings\",\n      \"date\": \"2026-11-03\",\n      \"notes\": \"\",\n      \"currency\": \"SGD\",\n      \"transfer_group\": null,\n      \"transfer_peer\": null,\n      \"is_recurring\": false,\n      \"recurring_frequency\": \"\",\n      \"next_run_date\": null,\n      \"recurring_source\": null,\n      \"owed_by\": null,\n      \"settles\": null,\n      \"receipt_path\": null,\n      \"created_at\": \"2026-11-03T09:12:00Z\"\n    },\n    {\n      \"id\": \"00000000-0000-4001-8000-000000000063\",\n      \"type\": \"income\",\n      \"amount\": 4000,\n      \"description\": \"September salary\",\n      \"category\": \"Salary\",\n      \"account\": \"DBS Checking\",\n      \"date\": \"2026-11-01\",\n      \"notes\": \"\",\n      \"currency\": \"SGD\",\n      \"transfer_group\": null,\n      \"transfer_peer\": null,\n      \"is_recurring\": false,\n      \"recurring_frequency\": \"\",\n      \"next_run_date\": null,\n      \"recurring_source\": null,\n      \"owed_by\": null,\n      \"settles\": null,\n      \"receipt_path\": null,\n      \"created_at\": \"2026-11-01T09:11:00Z\"\n    },\n    {\n      \"id\": \"00000000-0000-4001-8000-000000000064\",\n      \"type\": \"expense\",\n      \"amount\": 343,\n      \"description\": \"Transport\",\n      \"category\": \"Transport\",\n      \"account\": \"Maybank\",\n      \"date\": \"2026-10-12\",\n      \"notes\": \"\",\n      \"currency\": \"MYR\",\n      \"transfer_group\": null,\n      \"transfer_peer\": null,\n      \"is_recurring\": false,\n      \"recurring_frequency\": \"\",\n      \"next_run_date\": null,\n      \"recurring_source\": null,\n      \"owed_by\": null,\n      \"settles\": null,\n      \"receipt_path\": null,\n      \"created_at\": \"2026-10-12T09:10:00Z\"\n    },\n    {\n      \"id\": \"00000000-0000-4001-8000-000000000065\",\n      \"type\": \"expense\",\n      \"amount\": 2495,\n      \"description\": \"Health\",\n      \"category\": \"Health\",\n      \"account\": \"Maybank\",\n      \"date\": \"2026-10-10\",\n      \"notes\": \"\",\n      \"currency\": \"MYR\",\n      \"transfer_group\": null,\n      \"transfer_peer\": null,\n      \"is_recurring\": false,\n      \"recurring_frequency\": \"\",\n      \"next_run_date\": null,\n      \"recurring_source\": null,\n      \"owed_by\": null,\n      \"settles\": null,\n      \"receipt_path\": null,\n      \"created_at\": \"2026-10-10T09:09:00Z\"\n    },\n    {\n      \"id\": \"00000000-0000-4001-8000-000000000066\",\n      \"type\": \"expense\",\n      \"amount\": 18.5,\n      \"description\": \"Sport\",\n      \"category\": \"Sport\",\n      \"account\": \"DBS Checking\",\n      \"date\": \"2026-10-14\",\n      \"notes\": \"\",\n      \"currency\": \"SGD\",\n      \"transfer_group\": null,\n      \"transfer_peer\": null,\n      \"is_recurring\": false,\n      \"recurring_frequency\": \"\",\n      \"next_run_date\": null,\n      \"recurring_source\": null,\n      \"owed_by\": null,\n      \"settles\": null,\n      \"receipt_path\": null,\n      \"created_at\": \"2026-10-14T09:08:00Z\"\n    },\n    {\n      \"id\": \"00000000-0000-4001-8000-000000000067\",\n      \"type\": \"expense\",\n      \"amount\": 40.8,\n      \"description\": \"Bills\",\n      \"category\": \"Bills\",\n      \"account\": \"DBS Checking\",\n      \"date\": \"2026-10-14\",\n      \"notes\": \"\",\n      \"currency\": \"SGD\",\n      \"transfer_group\": null,\n      \"transfer_peer\": null,\n      \"is_recurring\": false,\n      \"recurring_frequency\": \"\",\n      \"next_run_date\": null,\n      \"recurring_source\": null,\n      \"owed_by\": null,\n      \"settles\": null,\n      \"receipt_path\": null,\n      \"created_at\": \"2026-10-14T09:07:00Z\"\n    },\n    {\n      \"id\": \"00000000-0000-4001-8000-000000000068\",\n      \"type\": \"expense\",\n      \"amount\": 181,\n      \"description\": \"Transport\",\n      \"category\": \"Transport\",\n      \"account\": \"DBS Checking\",\n      \"date\": \"2026-10-14\",\n      \"notes\": \"\",\n      \"currency\": \"SGD\",\n      \"transfer_group\": null,\n      \"transfer_peer\": null,\n      \"is_recurring\": false,\n      \"recurring_frequency\": \"\",\n      \"next_run_date\": null,\n      \"recurring_source\": null,\n      \"owed_by\": null,\n      \"settles\": null,\n      \"receipt_path\": null,\n      \"created_at\": \"2026-10-14T09:06:00Z\"\n    },\n    {\n      \"id\": \"00000000-0000-4001-8000-000000000069\",\n      \"type\": \"expense\",\n      \"amount\": 126,\n      \"description\": \"Other\",\n      \"category\": \"Other\",\n      \"account\": \"DBS Checking\",\n      \"date\": \"2026-10-14\",\n      \"notes\": \"\",\n      \"currency\": \"SGD\",\n      \"transfer_group\": null,\n      \"transfer_peer\": null,\n      \"is_recurring\": false,\n      \"recurring_frequency\": \"\",\n      \"next_run_date\": null,\n      \"recurring_source\": null,\n      \"owed_by\": null,\n      \"settles\": null,\n      \"receipt_path\": null,\n      \"created_at\": \"2026-10-14T09:05:00Z\"\n    },\n    {\n      \"id\": \"00000000-0000-4001-8000-000000000070\",\n      \"type\": \"expense\",\n      \"amount\": 83,\n      \"description\": \"Education\",\n      \"category\": \"Education\",\n      \"account\": \"DBS Checking\",\n      \"date\": \"2026-10-14\",\n      \"notes\": \"\",\n      \"currency\": \"SGD\",\n      \"transfer_group\": null,\n      \"transfer_peer\": null,\n      \"is_recurring\": false,\n      \"recurring_frequency\": \"\",\n      \"next_run_date\": null,\n      \"recurring_source\": null,\n      \"owed_by\": null,\n      \"settles\": null,\n      \"receipt_path\": null,\n      \"created_at\": \"2026-10-14T09:04:00Z\"\n    },\n    {\n      \"id\": \"00000000-0000-4001-8000-000000000071\",\n      \"type\": \"expense\",\n      \"amount\": 540,\n      \"description\": \"Food & Drink\",\n      \"category\": \"Food & Drink\",\n      \"account\": \"DBS Checking\",\n      \"date\": \"2026-10-14\",\n      \"notes\": \"\",\n      \"currency\": \"SGD\",\n      \"transfer_group\": null,\n      \"transfer_peer\": null,\n      \"is_recurring\": false,\n      \"recurring_frequency\": \"\",\n      \"next_run_date\": null,\n      \"recurring_source\": null,\n      \"owed_by\": null,\n      \"settles\": null,\n      \"receipt_path\": null,\n      \"created_at\": \"2026-10-14T09:03:00Z\"\n    },\n    {\n      \"id\": \"00000000-0000-4001-8000-000000000072\",\n      \"type\": \"expense\",\n      \"amount\": 273,\n      \"description\": \"Health\",\n      \"category\": \"Health\",\n      \"account\": \"DBS Checking\",\n      \"date\": \"2026-10-14\",\n      \"notes\": \"\",\n      \"currency\": \"SGD\",\n      \"transfer_group\": null,\n      \"transfer_peer\": null,\n      \"is_recurring\": false,\n      \"recurring_frequency\": \"\",\n      \"next_run_date\": null,\n      \"recurring_source\": null,\n      \"owed_by\": null,\n      \"settles\": null,\n      \"receipt_path\": null,\n      \"created_at\": \"2026-10-14T09:02:00Z\"\n    },\n    {\n      \"id\": \"00000000-0000-4001-8000-000000000073\",\n      \"type\": \"expense\",\n      \"amount\": 600,\n      \"description\": \"Rental\",\n      \"category\": \"Rental\",\n      \"account\": \"DBS Checking\",\n      \"date\": \"2026-10-14\",\n      \"notes\": \"\",\n      \"currency\": \"SGD\",\n      \"transfer_group\": null,\n      \"transfer_peer\": null,\n      \"is_recurring\": false,\n      \"recurring_frequency\": \"\",\n      \"next_run_date\": null,\n      \"recurring_source\": null,\n      \"owed_by\": null,\n      \"settles\": null,\n      \"receipt_path\": null,\n      \"created_at\": \"2026-10-14T09:01:00Z\"\n    },\n    {\n      \"id\": \"00000000-0000-4001-8000-000000000074\",\n      \"type\": \"income\",\n      \"amount\": 4000,\n      \"description\": \"August salary\",\n      \"category\": \"Salary\",\n      \"account\": \"DBS Checking\",\n      \"date\": \"2026-10-01\",\n      \"notes\": \"\",\n      \"currency\": \"SGD\",\n      \"transfer_group\": null,\n      \"transfer_peer\": null,\n      \"is_recurring\": false,\n      \"recurring_frequency\": \"\",\n      \"next_run_date\": null,\n      \"recurring_source\": null,\n      \"owed_by\": null,\n      \"settles\": null,\n      \"receipt_path\": null,\n      \"created_at\": \"2026-10-01T09:00:00Z\"\n    },\n    {\n      \"id\": \"00000000-0000-4001-8000-000000000075\",\n      \"type\": \"expense\",\n      \"amount\": 64.2,\n      \"description\": \"Sydney cafe 咖啡\",\n      \"category\": \"Travel\",\n      \"account\": \"CommBank AUD\",\n      \"date\": \"2026-11-08\",\n      \"notes\": \"\",\n      \"currency\": \"AUD\",\n      \"transfer_group\": null,\n      \"transfer_peer\": null,\n      \"is_recurring\": false,\n      \"recurring_frequency\": \"\",\n      \"next_run_date\": null,\n      \"recurring_source\": null,\n      \"owed_by\": null,\n      \"settles\": null,\n      \"receipt_path\": null,\n      \"created_at\": \"2026-11-08T10:02:00Z\"\n    },\n    {\n      \"id\": \"00000000-0000-4001-8000-000000000076\",\n      \"type\": \"income\",\n      \"amount\": 12.75,\n      \"description\": \"Market gain\",\n      \"category\": \"Investment Gain/Loss\",\n      \"account\": \"Binance\",\n      \"date\": \"2026-11-20\",\n      \"notes\": \"\",\n      \"currency\": \"USDT\",\n      \"transfer_group\": null,\n      \"transfer_peer\": null,\n      \"is_recurring\": false,\n      \"recurring_frequency\": \"\",\n      \"next_run_date\": null,\n      \"recurring_source\": null,\n      \"owed_by\": null,\n      \"settles\": null,\n      \"receipt_path\": null,\n      \"created_at\": \"2026-11-20T10:03:00Z\"\n    },\n    {\n      \"id\": \"00000000-0000-4001-8000-000000000077\",\n      \"type\": \"expense\",\n      \"amount\": 400,\n      \"description\": \"Buy ETF\",\n      \"category\": \"Investment\",\n      \"account\": \"DBS Checking\",\n      \"date\": \"2026-11-14\",\n      \"notes\": \"\",\n      \"currency\": \"SGD\",\n      \"transfer_group\": \"ag_fix1\",\n      \"transfer_peer\": \"MooMoo\",\n      \"is_recurring\": false,\n      \"recurring_frequency\": \"\",\n      \"next_run_date\": null,\n      \"recurring_source\": null,\n      \"owed_by\": null,\n      \"settles\": null,\n      \"receipt_path\": null,\n      \"created_at\": \"2026-11-14T10:04:00Z\"\n    },\n    {\n      \"id\": \"00000000-0000-4001-8000-000000000078\",\n      \"type\": \"asset\",\n      \"amount\": 400,\n      \"description\": \"Buy ETF\",\n      \"category\": \"Investment\",\n      \"account\": \"MooMoo\",\n      \"date\": \"2026-11-14\",\n      \"notes\": \"\",\n      \"currency\": \"SGD\",\n      \"transfer_group\": \"ag_fix1\",\n      \"transfer_peer\": \"DBS Checking\",\n      \"is_recurring\": false,\n      \"recurring_frequency\": \"\",\n      \"next_run_date\": null,\n      \"recurring_source\": null,\n      \"owed_by\": null,\n      \"settles\": null,\n      \"receipt_path\": null,\n      \"created_at\": \"2026-11-14T10:05:00Z\"\n    },\n    {\n      \"id\": \"00000000-0000-4001-8000-000000000079\",\n      \"type\": \"expense\",\n      \"amount\": 90,\n      \"description\": \"Dinner for three\",\n      \"category\": \"Food & Drink\",\n      \"account\": \"DBS Checking\",\n      \"date\": \"2026-11-12\",\n      \"notes\": \"Alex owes #dinner\",\n      \"currency\": \"SGD\",\n      \"transfer_group\": null,\n      \"transfer_peer\": null,\n      \"is_recurring\": false,\n      \"recurring_frequency\": \"\",\n      \"next_run_date\": null,\n      \"recurring_source\": null,\n      \"owed_by\": \"Alex\",\n      \"settles\": null,\n      \"receipt_path\": null,\n      \"created_at\": \"2026-11-12T10:01:00Z\"\n    },\n    {\n      \"id\": \"00000000-0000-4001-8000-000000000080\",\n      \"type\": \"payback\",\n      \"amount\": 30,\n      \"description\": \"Alex paid his share\",\n      \"category\": \"Food & Drink\",\n      \"account\": \"DBS Checking\",\n      \"date\": \"2026-11-16\",\n      \"notes\": \"\",\n      \"currency\": \"SGD\",\n      \"transfer_group\": null,\n      \"transfer_peer\": null,\n      \"is_recurring\": false,\n      \"recurring_frequency\": \"\",\n      \"next_run_date\": null,\n      \"recurring_source\": null,\n      \"owed_by\": null,\n      \"settles\": \"00000000-0000-4001-8000-000000000079\",\n      \"receipt_path\": null,\n      \"created_at\": \"2026-11-16T10:06:00Z\"\n    },\n    {\n      \"id\": \"00000000-0000-4001-8000-000000000081\",\n      \"type\": \"expense\",\n      \"amount\": 45,\n      \"description\": \"Pharmacy\",\n      \"category\": \"Health\",\n      \"account\": \"DBS Checking\",\n      \"date\": \"2026-11-17\",\n      \"notes\": \"\",\n      \"currency\": \"SGD\",\n      \"transfer_group\": null,\n      \"transfer_peer\": null,\n      \"is_recurring\": false,\n      \"recurring_frequency\": \"\",\n      \"next_run_date\": null,\n      \"recurring_source\": null,\n      \"owed_by\": null,\n      \"settles\": null,\n      \"receipt_path\": \"test-user/receipt-1.jpg\",\n      \"created_at\": \"2026-11-17T10:07:00Z\"\n    },\n    {\n      \"id\": \"00000000-0000-4001-8000-000000000082\",\n      \"type\": \"expense\",\n      \"amount\": 15.9,\n      \"description\": \"Cloud storage\",\n      \"category\": \"Bills\",\n      \"account\": \"DBS Checking\",\n      \"date\": \"2026-10-03\",\n      \"notes\": \"\",\n      \"currency\": \"SGD\",\n      \"transfer_group\": null,\n      \"transfer_peer\": null,\n      \"is_recurring\": true,\n      \"recurring_frequency\": \"monthly\",\n      \"next_run_date\": \"2099-01-03\",\n      \"recurring_source\": null,\n      \"owed_by\": null,\n      \"settles\": null,\n      \"receipt_path\": null,\n      \"created_at\": \"2026-10-03T10:08:00Z\"\n    },\n    {\n      \"id\": \"00000000-0000-4001-8000-000000000901\",\n      \"type\": \"expense\",\n      \"amount\": 300,\n      \"description\": \"Balance correction\",\n      \"category\": \"Other\",\n      \"account\": \"DBS Checking\",\n      \"date\": \"2026-11-25\",\n      \"notes\": \"Balance updated to S$7,938.09\",\n      \"currency\": \"SGD\",\n      \"transfer_group\": null,\n      \"transfer_peer\": null,\n      \"is_recurring\": false,\n      \"recurring_frequency\": \"\",\n      \"next_run_date\": null,\n      \"recurring_source\": null,\n      \"owed_by\": null,\n      \"settles\": null,\n      \"receipt_path\": null,\n      \"created_at\": \"2026-11-25T18:00:00Z\"\n    },\n    {\n      \"id\": \"00000000-0000-4001-8000-000000000902\",\n      \"type\": \"income\",\n      \"amount\": 42.1,\n      \"description\": \"Balance correction\",\n      \"category\": \"Other\",\n      \"account\": \"OCBC Savings\",\n      \"date\": \"2026-10-27\",\n      \"notes\": \"Balance updated to S$12,042.10\",\n      \"currency\": \"SGD\",\n      \"transfer_group\": null,\n      \"transfer_peer\": null,\n      \"is_recurring\": false,\n      \"recurring_frequency\": \"\",\n      \"next_run_date\": null,\n      \"recurring_source\": null,\n      \"owed_by\": null,\n      \"settles\": null,\n      \"receipt_path\": null,\n      \"created_at\": \"2026-10-27T18:00:00Z\"\n    },\n    {\n      \"id\": \"00000000-0000-4001-8000-000000000903\",\n      \"type\": \"income\",\n      \"amount\": 55.5,\n      \"description\": \"Market gain\",\n      \"category\": \"Gain/Loss\",\n      \"account\": \"MooMoo\",\n      \"date\": \"2026-11-28\",\n      \"notes\": \"Balance updated to S$1,455.50\",\n      \"currency\": \"SGD\",\n      \"transfer_group\": null,\n      \"transfer_peer\": null,\n      \"is_recurring\": false,\n      \"recurring_frequency\": \"\",\n      \"next_run_date\": null,\n      \"recurring_source\": null,\n      \"owed_by\": null,\n      \"settles\": null,\n      \"receipt_path\": null,\n      \"created_at\": \"2026-11-28T18:00:00Z\"\n    },\n    {\n      \"id\": \"00000000-0000-4001-8000-000000000904\",\n      \"type\": \"expense\",\n      \"amount\": 20,\n      \"description\": \"Market loss\",\n      \"category\": \"Gain/Loss\",\n      \"account\": \"Binance\",\n      \"date\": \"2026-11-28\",\n      \"notes\": \"Balance updated to USDT 492.75\",\n      \"currency\": \"USDT\",\n      \"transfer_group\": null,\n      \"transfer_peer\": null,\n      \"is_recurring\": false,\n      \"recurring_frequency\": \"\",\n      \"next_run_date\": null,\n      \"recurring_source\": null,\n      \"owed_by\": null,\n      \"settles\": null,\n      \"receipt_path\": null,\n      \"created_at\": \"2026-11-28T18:00:00Z\"\n    },\n    {\n      \"id\": \"00000000-0000-4001-8000-000000000950\",\n      \"type\": \"expense\",\n      \"amount\": 200,\n      \"description\": \"Top up MooMoo\",\n      \"category\": \"Investment\",\n      \"account\": \"DBS Checking\",\n      \"date\": \"2026-11-05\",\n      \"notes\": \"\",\n      \"currency\": \"SGD\",\n      \"transfer_group\": null,\n      \"transfer_peer\": null,\n      \"is_recurring\": false,\n      \"recurring_frequency\": \"\",\n      \"next_run_date\": null,\n      \"recurring_source\": null,\n      \"owed_by\": null,\n      \"settles\": null,\n      \"receipt_path\": null,\n      \"created_at\": \"2026-11-05T09:00:00Z\"\n    }\n  ],\n  \"budgets\": [\n    {\n      \"id\": \"00000000-0000-4001-8000-000000000016\",\n      \"category\": \"Health\",\n      \"currency\": \"SGD\",\n      \"amount\": 480,\n      \"alert_amount\": 400,\n      \"rollover\": true,\n      \"spent\": 0,\n      \"period_start\": null,\n      \"period_end\": null,\n      \"created_at\": null\n    },\n    {\n      \"id\": \"00000000-0000-4001-8000-000000000017\",\n      \"category\": \"Food & Drink\",\n      \"currency\": \"SGD\",\n      \"amount\": 450,\n      \"alert_amount\": 380,\n      \"rollover\": false,\n      \"spent\": 0,\n      \"period_start\": null,\n      \"period_end\": null,\n      \"created_at\": null\n    },\n    {\n      \"id\": \"00000000-0000-4001-8000-000000000018\",\n      \"category\": \"Education\",\n      \"currency\": \"SGD\",\n      \"amount\": 200,\n      \"alert_amount\": 80,\n      \"rollover\": false,\n      \"spent\": 0,\n      \"period_start\": null,\n      \"period_end\": null,\n      \"created_at\": null\n    },\n    {\n      \"id\": \"00000000-0000-4001-8000-000000000019\",\n      \"category\": \"Other\",\n      \"currency\": \"SGD\",\n      \"amount\": 440,\n      \"alert_amount\": 0,\n      \"rollover\": false,\n      \"spent\": 0,\n      \"period_start\": null,\n      \"period_end\": null,\n      \"created_at\": null\n    },\n    {\n      \"id\": \"00000000-0000-4001-8000-000000000020\",\n      \"category\": \"Transport\",\n      \"currency\": \"SGD\",\n      \"amount\": 160,\n      \"alert_amount\": 0,\n      \"rollover\": false,\n      \"spent\": 0,\n      \"period_start\": null,\n      \"period_end\": null,\n      \"created_at\": null\n    },\n    {\n      \"id\": \"00000000-0000-4001-8000-000000000021\",\n      \"category\": \"Shopping\",\n      \"currency\": \"SGD\",\n      \"amount\": 100,\n      \"alert_amount\": 0,\n      \"rollover\": false,\n      \"spent\": 0,\n      \"period_start\": null,\n      \"period_end\": null,\n      \"created_at\": null\n    },\n    {\n      \"id\": \"00000000-0000-4001-8000-000000000022\",\n      \"category\": \"Entertainment\",\n      \"currency\": \"MYR\",\n      \"amount\": 500,\n      \"alert_amount\": 0,\n      \"rollover\": false,\n      \"spent\": 0,\n      \"period_start\": null,\n      \"period_end\": null,\n      \"created_at\": null\n    },\n    {\n      \"id\": \"00000000-0000-4001-8000-000000000023\",\n      \"category\": \"Health\",\n      \"currency\": \"MYR\",\n      \"amount\": 800,\n      \"alert_amount\": 0,\n      \"rollover\": false,\n      \"spent\": 0,\n      \"period_start\": null,\n      \"period_end\": null,\n      \"created_at\": null\n    },\n    {\n      \"id\": \"00000000-0000-4001-8000-000000000024\",\n      \"category\": \"Food & Drink\",\n      \"currency\": \"MYR\",\n      \"amount\": 500,\n      \"alert_amount\": 0,\n      \"rollover\": false,\n      \"spent\": 0,\n      \"period_start\": null,\n      \"period_end\": null,\n      \"created_at\": null\n    },\n    {\n      \"id\": \"00000000-0000-4001-8000-000000000025\",\n      \"category\": \"Shopping\",\n      \"currency\": \"MYR\",\n      \"amount\": 500,\n      \"alert_amount\": 0,\n      \"rollover\": false,\n      \"spent\": 0,\n      \"period_start\": null,\n      \"period_end\": null,\n      \"created_at\": null\n    }\n  ],\n  \"bills\": [\n    {\n      \"id\": \"00000000-0000-4001-8000-000000000029\",\n      \"name\": \"Phone and internet\",\n      \"amount\": 83.74,\n      \"currency\": \"SGD\",\n      \"category\": \"Bills\",\n      \"account\": \"DBS Checking\",\n      \"due_day\": 15,\n      \"amount_varies\": false,\n      \"is_active\": true,\n      \"notes\": \"\",\n      \"created_at\": null\n    },\n    {\n      \"id\": \"00000000-0000-4001-8000-000000000030\",\n      \"name\": \"Room rent\",\n      \"amount\": 1000,\n      \"currency\": \"SGD\",\n      \"category\": \"Rental\",\n      \"account\": \"\",\n      \"due_day\": 31,\n      \"amount_varies\": false,\n      \"is_active\": true,\n      \"notes\": \"due on the 31st\",\n      \"created_at\": null\n    },\n    {\n      \"id\": \"00000000-0000-4001-8000-000000000031\",\n      \"name\": \"Streaming\",\n      \"amount\": 55,\n      \"currency\": \"MYR\",\n      \"category\": \"Entertainment\",\n      \"account\": \"Maybank\",\n      \"due_day\": 20,\n      \"amount_varies\": true,\n      \"is_active\": true,\n      \"notes\": \"\",\n      \"created_at\": null\n    },\n    {\n      \"id\": \"00000000-0000-4001-8000-000000000032\",\n      \"name\": \"Gym\",\n      \"amount\": 120,\n      \"currency\": \"SGD\",\n      \"category\": \"Sport\",\n      \"account\": \"\",\n      \"due_day\": 1,\n      \"amount_varies\": false,\n      \"is_active\": false,\n      \"notes\": \"\",\n      \"created_at\": null\n    }\n  ],\n  \"goals\": [\n    {\n      \"id\": \"00000000-0000-4001-8000-000000000026\",\n      \"name\": \"Emergency fund\",\n      \"icon\": \"🛟\",\n      \"target\": 20000,\n      \"current\": 13043.71,\n      \"monthly\": 500,\n      \"target_date\": \"2027-12-31\",\n      \"remarks\": \"Six months\",\n      \"currency\": \"SGD\",\n      \"linked_account\": \"OCBC Savings\",\n      \"created_at\": null\n    },\n    {\n      \"id\": \"00000000-0000-4001-8000-000000000027\",\n      \"name\": \"Japan trip 日本\",\n      \"icon\": \"✈️\",\n      \"target\": 4000,\n      \"current\": 1500,\n      \"monthly\": 300,\n      \"target_date\": \"2027-06-01\",\n      \"remarks\": \"\",\n      \"currency\": \"SGD\",\n      \"linked_account\": \"\",\n      \"created_at\": null\n    },\n    {\n      \"id\": \"00000000-0000-4001-8000-000000000028\",\n      \"name\": \"New laptop\",\n      \"icon\": \"💻\",\n      \"target\": 6000,\n      \"current\": 6000,\n      \"monthly\": 0,\n      \"target_date\": null,\n      \"remarks\": \"\",\n      \"currency\": \"MYR\",\n      \"linked_account\": \"\",\n      \"created_at\": null\n    }\n  ],\n  \"notes\": [\n    {\n      \"id\": \"00000000-0000-4001-8000-000000000033\",\n      \"body\": \"Collect dinner money from Alex\",\n      \"amount\": 30,\n      \"currency\": \"SGD\",\n      \"due_date\": \"2026-12-05\",\n      \"kind\": \"income\",\n      \"account\": null,\n      \"pinned\": true,\n      \"done_at\": null,\n      \"txn_id\": null,\n      \"created_at\": \"2026-11-12T10:00:00.000Z\"\n    },\n    {\n      \"id\": \"00000000-0000-4001-8000-000000000034\",\n      \"body\": \"Pay road tax\",\n      \"amount\": 450,\n      \"currency\": \"SGD\",\n      \"due_date\": \"2026-12-02\",\n      \"kind\": \"expense\",\n      \"account\": \"DBS Checking\",\n      \"pinned\": false,\n      \"done_at\": null,\n      \"txn_id\": null,\n      \"created_at\": \"2026-11-20T10:00:00.000Z\"\n    },\n    {\n      \"id\": \"00000000-0000-4001-8000-000000000035\",\n      \"body\": \"Check the insurance letter\",\n      \"amount\": null,\n      \"currency\": \"SGD\",\n      \"due_date\": null,\n      \"kind\": null,\n      \"account\": null,\n      \"pinned\": false,\n      \"done_at\": \"2026-11-22T10:00:00.000Z\",\n      \"txn_id\": null,\n      \"created_at\": \"2026-11-21T10:00:00.000Z\"\n    }\n  ],\n  \"preferences\": {\n    \"currency\": \"SGD\",\n    \"language\": \"en\",\n    \"theme\": \"dark\",\n    \"budget_alerts\": true,\n    \"now_assist\": true,\n    \"balances_masked\": true,\n    \"trend_months\": 12,\n    \"trend_metric\": \"expense\",\n    \"display_name\": \"Test User\",\n    \"avatar_color\": \"#8B5CF6\",\n    \"monthly_income_target\": 5000,\n    \"telegram_chat_id\": \"123456789\",\n    \"notify_budget\": true,\n    \"notify_bills\": true,\n    \"bill_lead_days\": 3,\n    \"saved_searches\": [\n      {\n        \"id\": \"ss1\",\n        \"name\": \"Grab rides\",\n        \"f\": {\n          \"q\": \"grab\"\n        }\n      },\n      {\n        \"id\": \"ss2\",\n        \"name\": \"Over S$200\",\n        \"f\": {\n          \"min\": \"200\"\n        }\n      }\n    ]\n  },\n  \"device\": {\n    \"account_order\": [],\n    \"import_prefs\": {},\n    \"fx_rates_own\": {},\n    \"repeat_dismissed\": []\n  }\n}",
+ "figures": {
+  "counts": {
+   "transactions": 52,
+   "accounts": 7,
+   "budgets": 10,
+   "goals": 3,
+   "bills": 4
+  },
+  "balances": {
+   "DBS Checking SGD": 4790.59,
+   "OCBC Savings SGD": 13043.71,
+   "Maybank MYR": 1067.25,
+   "Wise USD USD": 350,
+   "CommBank AUD AUD": 235.8,
+   "Binance USDT": 492.75,
+   "MooMoo SGD": 1455.5
+  },
+  "statements": {
+   "2026-10": [
+    {
+     "cur": "SGD",
+     "moneyIn": 4042.1,
+     "moneyOut": 1878.2,
+     "net": 2163.9,
+     "kept": 2163.9,
+     "openTot": 18000,
+     "closeTot": 20163.9,
+     "accounts": [
+      [
+       "DBS Checking",
+       5000,
+       7121.8,
+       10
+      ],
+      [
+       "OCBC Savings",
+       12000,
+       12042.1,
+       1
+      ],
+      [
+       "MooMoo",
+       1000,
+       1000,
+       0
+      ]
+     ],
+     "unlinked": 0,
+     "income": [
+      {
+       "cat": "Salary",
+       "amt": 4000
+      },
+      {
+       "cat": "Other",
+       "amt": 42.1
+      }
+     ],
+     "spending": [
+      {
+       "cat": "Rental",
+       "amt": 600,
+       "spent": 600,
+       "back": 0
+      },
+      {
+       "cat": "Food & Drink",
+       "amt": 540,
+       "spent": 540,
+       "back": 0
+      },
+      {
+       "cat": "Health",
+       "amt": 273,
+       "spent": 273,
+       "back": 0
+      },
+      {
+       "cat": "Transport",
+       "amt": 181,
+       "spent": 181,
+       "back": 0
+      },
+      {
+       "cat": "Other",
+       "amt": 126,
+       "spent": 126,
+       "back": 0
+      },
+      {
+       "cat": "Education",
+       "amt": 83,
+       "spent": 83,
+       "back": 0
+      },
+      {
+       "cat": "Bills",
+       "amt": 56.7,
+       "spent": 56.7,
+       "back": 0
+      },
+      {
+       "cat": "Sport",
+       "amt": 18.5,
+       "spent": 18.5,
+       "back": 0
+      }
+     ]
+    },
+    {
+     "cur": "AUD",
+     "moneyIn": 0,
+     "moneyOut": 0,
+     "net": 0,
+     "kept": 0,
+     "openTot": 300,
+     "closeTot": 300,
+     "accounts": [
+      [
+       "CommBank AUD",
+       300,
+       300,
+       0
+      ]
+     ],
+     "unlinked": 0,
+     "income": [],
+     "spending": []
+    },
+    {
+     "cur": "MYR",
+     "moneyIn": 0,
+     "moneyOut": 2838,
+     "net": -2838,
+     "kept": -2838,
+     "openTot": 2000,
+     "closeTot": -838,
+     "accounts": [
+      [
+       "Maybank",
+       2000,
+       -838,
+       2
+      ]
+     ],
+     "unlinked": 0,
+     "income": [],
+     "spending": [
+      {
+       "cat": "Health",
+       "amt": 2495,
+       "spent": 2495,
+       "back": 0
+      },
+      {
+       "cat": "Transport",
+       "amt": 343,
+       "spent": 343,
+       "back": 0
+      }
+     ]
+    },
+    {
+     "cur": "USD",
+     "moneyIn": 0,
+     "moneyOut": 0,
+     "net": 0,
+     "kept": 0,
+     "openTot": 250,
+     "closeTot": 250,
+     "accounts": [
+      [
+       "Wise USD",
+       250,
+       250,
+       0
+      ]
+     ],
+     "unlinked": 0,
+     "income": [],
+     "spending": []
+    },
+    {
+     "cur": "USDT",
+     "moneyIn": 0,
+     "moneyOut": 0,
+     "net": 0,
+     "kept": 0,
+     "openTot": 500,
+     "closeTot": 500,
+     "accounts": [
+      [
+       "Binance",
+       500,
+       500,
+       0
+      ]
+     ],
+     "unlinked": 0,
+     "income": [],
+     "spending": []
+    }
+   ],
+   "2026-11": [
+    {
+     "cur": "SGD",
+     "moneyIn": 4235.31,
+     "moneyOut": 5142.01,
+     "net": -906.7,
+     "kept": 850.1,
+     "openTot": 20163.9,
+     "closeTot": 19302.3,
+     "accounts": [
+      [
+       "DBS Checking",
+       7121.8,
+       4803.09,
+       23
+      ],
+      [
+       "OCBC Savings",
+       12042.1,
+       13043.71,
+       2
+      ],
+      [
+       "MooMoo",
+       1000,
+       1455.5,
+       2
+      ]
+     ],
+     "unlinked": 1,
+     "income": [
+      {
+       "cat": "Salary",
+       "amt": 4000
+      },
+      {
+       "cat": "Gain/Loss",
+       "amt": 55.5
+      },
+      {
+       "cat": "Freelance",
+       "amt": 1.61
+      }
+     ],
+     "spending": [
+      {
+       "cat": "Rental",
+       "amt": 1000,
+       "spent": 1000,
+       "back": 0
+      },
+      {
+       "cat": "Other",
+       "amt": 501.95,
+       "spent": 501.95,
+       "back": 0
+      },
+      {
+       "cat": "Health",
+       "amt": 477,
+       "spent": 477,
+       "back": 0
+      },
+      {
+       "cat": "Food & Drink",
+       "amt": 475,
+       "spent": 505,
+       "back": 30
+      },
+      {
+       "cat": "Education",
+       "amt": 222,
+       "spent": 222,
+       "back": 0
+      },
+      {
+       "cat": "Investment",
+       "amt": 200,
+       "spent": 200,
+       "back": 0
+      },
+      {
+       "cat": "Transport",
+       "amt": 168.53,
+       "spent": 168.53,
+       "back": 0
+      },
+      {
+       "cat": "Bills",
+       "amt": 83.74,
+       "spent": 83.74,
+       "back": 0
+      },
+      {
+       "cat": "Groceries",
+       "amt": 45.1,
+       "spent": 45.1,
+       "back": 0
+      },
+      {
+       "cat": "Entertainment",
+       "amt": 20,
+       "spent": 20,
+       "back": 0
+      },
+      {
+       "cat": "Sport",
+       "amt": 13.69,
+       "spent": 13.69,
+       "back": 0
+      },
+      {
+       "cat": "Shopping",
+       "amt": 0,
+       "spent": 60,
+       "back": 60
+      }
+     ]
+    },
+    {
+     "cur": "AUD",
+     "moneyIn": 0,
+     "moneyOut": 64.2,
+     "net": -64.2,
+     "kept": -64.2,
+     "openTot": 300,
+     "closeTot": 235.8,
+     "accounts": [
+      [
+       "CommBank AUD",
+       300,
+       235.8,
+       1
+      ]
+     ],
+     "unlinked": 0,
+     "income": [],
+     "spending": [
+      {
+       "cat": "Travel",
+       "amt": 64.2,
+       "spent": 64.2,
+       "back": 0
+      }
+     ]
+    },
+    {
+     "cur": "MYR",
+     "moneyIn": 5742.28,
+     "moneyOut": 3837.03,
+     "net": 1905.25,
+     "kept": -3837.03,
+     "openTot": -838,
+     "closeTot": 1067.25,
+     "accounts": [
+      [
+       "Maybank",
+       -838,
+       1067.25,
+       6
+      ]
+     ],
+     "unlinked": 0,
+     "income": [],
+     "spending": [
+      {
+       "cat": "Entertainment",
+       "amt": 1511.08,
+       "spent": 1511.08,
+       "back": 0
+      },
+      {
+       "cat": "Health",
+       "amt": 1023,
+       "spent": 1023,
+       "back": 0
+      },
+      {
+       "cat": "Food & Drink",
+       "amt": 533.1,
+       "spent": 533.1,
+       "back": 0
+      },
+      {
+       "cat": "Shopping",
+       "amt": 412.94,
+       "spent": 412.94,
+       "back": 0
+      },
+      {
+       "cat": "Transport",
+       "amt": 356.91,
+       "spent": 356.91,
+       "back": 0
+      }
+     ]
+    },
+    {
+     "cur": "USD",
+     "moneyIn": 100,
+     "moneyOut": 0,
+     "net": 100,
+     "kept": 0,
+     "openTot": 250,
+     "closeTot": 350,
+     "accounts": [
+      [
+       "Wise USD",
+       250,
+       350,
+       1
+      ]
+     ],
+     "unlinked": 0,
+     "income": [],
+     "spending": []
+    },
+    {
+     "cur": "USDT",
+     "moneyIn": 12.75,
+     "moneyOut": 20,
+     "net": -7.25,
+     "kept": -7.25,
+     "openTot": 500,
+     "closeTot": 492.75,
+     "accounts": [
+      [
+       "Binance",
+       500,
+       492.75,
+       2
+      ]
+     ],
+     "unlinked": 0,
+     "income": [
+      {
+       "cat": "Investment Gain/Loss",
+       "amt": 12.75
+      }
+     ],
+     "spending": [
+      {
+       "cat": "Gain/Loss",
+       "amt": 20,
+       "spent": 20,
+       "back": 0
+      }
+     ]
+    }
+   ],
+   "2026-12": [
+    {
+     "cur": "SGD",
+     "moneyIn": 0,
+     "moneyOut": 12.5,
+     "net": -12.5,
+     "kept": -12.5,
+     "openTot": 19302.3,
+     "closeTot": 19289.8,
+     "accounts": [
+      [
+       "DBS Checking",
+       4803.09,
+       4790.59,
+       1
+      ],
+      [
+       "OCBC Savings",
+       13043.71,
+       13043.71,
+       0
+      ],
+      [
+       "MooMoo",
+       1455.5,
+       1455.5,
+       0
+      ]
+     ],
+     "unlinked": 0,
+     "income": [],
+     "spending": [
+      {
+       "cat": "Food & Drink",
+       "amt": 12.5,
+       "spent": 12.5,
+       "back": 0
+      }
+     ]
+    },
+    {
+     "cur": "AUD",
+     "moneyIn": 0,
+     "moneyOut": 0,
+     "net": 0,
+     "kept": 0,
+     "openTot": 235.8,
+     "closeTot": 235.8,
+     "accounts": [
+      [
+       "CommBank AUD",
+       235.8,
+       235.8,
+       0
+      ]
+     ],
+     "unlinked": 0,
+     "income": [],
+     "spending": []
+    },
+    {
+     "cur": "MYR",
+     "moneyIn": 0,
+     "moneyOut": 0,
+     "net": 0,
+     "kept": 0,
+     "openTot": 1067.25,
+     "closeTot": 1067.25,
+     "accounts": [
+      [
+       "Maybank",
+       1067.25,
+       1067.25,
+       0
+      ]
+     ],
+     "unlinked": 0,
+     "income": [],
+     "spending": []
+    },
+    {
+     "cur": "USD",
+     "moneyIn": 0,
+     "moneyOut": 0,
+     "net": 0,
+     "kept": 0,
+     "openTot": 350,
+     "closeTot": 350,
+     "accounts": [
+      [
+       "Wise USD",
+       350,
+       350,
+       0
+      ]
+     ],
+     "unlinked": 0,
+     "income": [],
+     "spending": []
+    },
+    {
+     "cur": "USDT",
+     "moneyIn": 0,
+     "moneyOut": 0,
+     "net": 0,
+     "kept": 0,
+     "openTot": 492.75,
+     "closeTot": 492.75,
+     "accounts": [
+      [
+       "Binance",
+       492.75,
+       492.75,
+       0
+      ]
+     ],
+     "unlinked": 0,
+     "income": [],
+     "spending": []
+    }
+   ]
+  },
+  "budgets": {
+   "2026-10": [
+    [
+     "Education",
+     "SGD",
+     83,
+     200
+    ],
+    [
+     "Entertainment",
+     "MYR",
+     0,
+     500
+    ],
+    [
+     "Food & Drink",
+     "MYR",
+     0,
+     500
+    ],
+    [
+     "Food & Drink",
+     "SGD",
+     540,
+     450
+    ],
+    [
+     "Health",
+     "MYR",
+     2495,
+     800
+    ],
+    [
+     "Health",
+     "SGD",
+     273,
+     960
+    ],
+    [
+     "Other",
+     "SGD",
+     126,
+     440
+    ],
+    [
+     "Shopping",
+     "MYR",
+     0,
+     500
+    ],
+    [
+     "Shopping",
+     "SGD",
+     0,
+     100
+    ],
+    [
+     "Transport",
+     "SGD",
+     181,
+     160
+    ]
+   ],
+   "2026-11": [
+    [
+     "Education",
+     "SGD",
+     222,
+     200
+    ],
+    [
+     "Entertainment",
+     "MYR",
+     1511.08,
+     500
+    ],
+    [
+     "Food & Drink",
+     "MYR",
+     533.1,
+     500
+    ],
+    [
+     "Food & Drink",
+     "SGD",
+     475,
+     450
+    ],
+    [
+     "Health",
+     "MYR",
+     1023,
+     800
+    ],
+    [
+     "Health",
+     "SGD",
+     477,
+     687
+    ],
+    [
+     "Other",
+     "SGD",
+     501.95,
+     440
+    ],
+    [
+     "Shopping",
+     "MYR",
+     412.94,
+     500
+    ],
+    [
+     "Shopping",
+     "SGD",
+     0,
+     100
+    ],
+    [
+     "Transport",
+     "SGD",
+     168.53,
+     160
+    ]
+   ],
+   "2026-12": [
+    [
+     "Education",
+     "SGD",
+     0,
+     200
+    ],
+    [
+     "Entertainment",
+     "MYR",
+     0,
+     500
+    ],
+    [
+     "Food & Drink",
+     "MYR",
+     0,
+     500
+    ],
+    [
+     "Food & Drink",
+     "SGD",
+     12.5,
+     450
+    ],
+    [
+     "Health",
+     "MYR",
+     0,
+     800
+    ],
+    [
+     "Health",
+     "SGD",
+     0,
+     483
+    ],
+    [
+     "Other",
+     "SGD",
+     0,
+     440
+    ],
+    [
+     "Shopping",
+     "MYR",
+     0,
+     500
+    ],
+    [
+     "Shopping",
+     "SGD",
+     0,
+     100
+    ],
+    [
+     "Transport",
+     "SGD",
+     0,
+     160
+    ]
+   ]
+  },
+  "bills": {
+   "2026-10": [
+    [
+     "Gym",
+     null
+    ],
+    [
+     "Phone and internet",
+     null
+    ],
+    [
+     "Room rent",
+     null
+    ],
+    [
+     "Streaming",
+     null
+    ]
+   ],
+   "2026-11": [
+    [
+     "Gym",
+     null
+    ],
+    [
+     "Phone and internet",
+     "00000000-0000-4001-8000-000000000055"
+    ],
+    [
+     "Room rent",
+     "00000000-0000-4001-8000-000000000061"
+    ],
+    [
+     "Streaming",
+     "00000000-0000-4001-8000-000000000041"
+    ]
+   ],
+   "2026-12": [
+    [
+     "Gym",
+     null
+    ],
+    [
+     "Phone and internet",
+     null
+    ],
+    [
+     "Room rent",
+     null
+    ],
+    [
+     "Streaming",
+     null
+    ]
+   ]
+  },
+  "goals": [
+   [
+    "Emergency fund",
+    20000,
+    13043.71,
+    500,
+    "2027-12-31",
+    "SGD",
+    "OCBC Savings"
+   ],
+   [
+    "Japan trip 日本",
+    4000,
+    1500,
+    300,
+    "2027-06-01",
+    "SGD",
+    ""
+   ],
+   [
+    "New laptop",
+    6000,
+    6000,
+    0,
+    "",
+    "MYR",
+    ""
+   ]
+  ]
+ }
+}

@@ -53,12 +53,12 @@ function extract(name) {
   throw new Error(`could not find ${name} in index.html`);
 }
 
-const NAMES = ['PFMT_CLAIMS_CATEGORY', 'pfmtIsFlow', 'pfmtPaybackOffsets', 'paybackOffsets', 'isFlow',
+const NAMES = ['PFMT_CLAIMS_CATEGORY', 'pfmtIsFlow', 'PFMT_MARKET_CATEGORY', 'PFMT_CORRECTION_CATEGORY', 'pfmtAdjustKind', 'pfmtIsEarnOrSpend', 'pfmtPaybackOffsets', 'paybackOffsets', 'isFlow',
   'legsByGroup', 'transferPartner', 'isCrossCurrencyLeg', 'isAssetGroup', 'localYM', 'localDateStr',
   'daysInMonth', 'daysSoFarIn', 'summaryMonthKeys', 'monthlyInOut', 'monthFlowData', 'curStats',
   'txnBalanceEffect', 'effectiveBal', 'stmtKind', 'monthsBetween', 'buildStatement', 'stmtNum',
   'stmtMonthEnd', 'stmtGapNote', 'stmtFlowNote', 'fmtDate', 'getMonthLabel', 'CUR_NAME', 'statementSheets', 'csvCell', 'sheetsToCSV',
-  'pairProblems'];
+  'pairProblems', 'TRANSLATIONS', 't', 'pfmtCategoryLabel', 'catName', 'spendCatName'];
 const state = { currency: 'SGD', filterMonth: '2026-01', transactions: [], accounts: [] };
 const OPTIONAL = new Set();
 const src = 'let _legIndex = null, _legIndexOf = null, _legIndexLen = -1, _legIndexVer = -1, _txnVersion = 0;\n'
@@ -142,7 +142,14 @@ function randomBook(fromMk, toMk) {
       const wrong = accounts.find(x => x.currency !== cur);
       if (wrong) row({ type: 'expense', amount: money(), category: pick(CATS), account: wrong.name, currency: cur, date: d });
     } else if (k < 0.96) row({ type: pick(['expense', 'income']), amount: money(), category: 'Transfer', account: a.name, currency: cur, date: d, transferGroup: `tg_lone_${++g}` });
-    else if (k < 0.98) row({ type: 'transfer', amount: money(), category: 'Transfer', account: a.name, currency: cur, date: d });
+    else if (k < 0.97) row({ type: 'transfer', amount: money(), category: 'Transfer', account: a.name, currency: cur, date: d });
+    else if (k < 0.98) {                                       // Update balance (B-36), and a look-alike that stays spending
+      const j = rnd(), type = pick(['income', 'expense']);
+      if (j < 0.35) row({ type, amount: money(), category: 'Gain/Loss', description: type === 'income' ? 'Market gain' : 'Market loss', notes: 'Balance updated to 1.00', account: a.name, currency: cur, date: d });
+      else if (j < 0.6) row({ type, amount: money(), category: 'Balance correction', description: 'Balance correction', notes: 'Balance updated to 1.00', account: a.name, currency: cur, date: d });
+      else if (j < 0.85) row({ type, amount: money(), category: 'Other', description: pick(['Balance correction', ' Balance correction ']), notes: 'Balance updated to 1.00', account: a.name, currency: cur, date: d });
+      else row({ type, amount: money(), category: 'Other', description: 'Balance correction', notes: pick(['', 'Fixed by hand', 'Balance updated']), account: a.name, currency: cur, date: d });
+    }
     else {                                                     // a payback bigger than everything in its category
       const cat = pick(CATS);
       row({ type: 'expense', amount: 10, category: cat, account: a.name, currency: cur, date: d });
@@ -177,9 +184,16 @@ function flowOf(t) {
   if (t.type === 'asset') return 0;                            // a holding recorded without a funding account
   return t.type === 'income' ? t.amount : -t.amount;
 }
+// B-36, written out independently of pfmtAdjustKind: Gain/Loss is a market
+// move, "Balance correction" a correction, and so is an Other row exactly as
+// Update balance wrote it before that category existed.
+const refAdjust = t => t.transferGroup ? null
+  : t.category === 'Gain/Loss' ? 'mkt'
+  : t.category === 'Balance correction' ? 'cor'
+  : t.category === 'Other' && (t.description || '').trim() === 'Balance correction' && (t.notes || '').startsWith('Balance updated to ') ? 'cor' : null;
 function refFlow(cur, mk) {
   const rows = state.transactions.filter(t => curOf(t) === cur && t.date.slice(0, 7) === mk);
-  let inc = 0, xIn = 0, xOut = 0, back = 0, exp = 0;
+  let inc = 0, xIn = 0, xOut = 0, back = 0, exp = 0, mktIn = 0, mktOut = 0, corIn = 0, corOut = 0;
   const spent = {}, paid = {};
   rows.forEach(t => {
     if (t.type === 'payback') { if (t.category === 'Claims') back += t.amount; else paid[t.category] = (paid[t.category] || 0) + t.amount; return; }
@@ -189,12 +203,15 @@ function refFlow(cur, mk) {
       if (p && curOf(p) !== cur && t.type === 'expense') xOut += t.amount;
       return;
     }
+    const adj = (t.type === 'income' || t.type === 'expense') && refAdjust(t);
+    if (adj === 'mkt') { if (t.type === 'income') mktIn += t.amount; else mktOut += t.amount; return; }
+    if (adj === 'cor') { if (t.type === 'income') corIn += t.amount; else corOut += t.amount; return; }
     if (t.type === 'income') inc += t.amount;
     if (t.type === 'expense') spent[t.category] = (spent[t.category] || 0) + t.amount;
   });
   Object.keys(spent).forEach(c => { const b = paid[c] || 0; exp += b > spent[c] ? spent[c] : spent[c] - b; });
   Object.keys(paid).forEach(c => { if (paid[c] > (spent[c] || 0)) back += paid[c]; });
-  return { inc, exp, xIn, xOut, back };
+  return { inc, exp, xIn, xOut, back, mktIn, mktOut, corIn, corOut };
 }
 
 function checkStatement(st, label, opts = {}) {
@@ -250,21 +267,24 @@ function checkStatement(st, label, opts = {}) {
        `${label}: the balances table's totals add up`);
 
     // Money in and out, against an independent tally, month by month.
-    const ref = { inc: 0, exp: 0, xIn: 0, xOut: 0, back: 0 };
-    st.months.forEach(mk => { const r = refFlow(c, mk); Object.keys(ref).forEach(k => { ref[k] += Math.round(r[k] * 100) / 100; }); });
-    ['inc', 'exp', 'xIn', 'xOut', 'back'].forEach(k => ok(same(s.flow[k], ref[k]), `${label}: ${k} matches an independent tally`, `${c} ${k} ${s.flow[k]} vs ${ref[k]}`));
-    ok(same(s.moneyIn, s.flow.inc + s.flow.back + s.flow.xIn) && same(s.moneyOut, s.flow.exp + s.flow.xOut)
+    const FLOW = ['inc', 'exp', 'xIn', 'xOut', 'back', 'mktIn', 'mktOut', 'corIn', 'corOut'];
+    const ref = {}; FLOW.forEach(k => { ref[k] = 0; });
+    st.months.forEach(mk => { const r = refFlow(c, mk); FLOW.forEach(k => { ref[k] += Math.round(r[k] * 100) / 100; }); });
+    FLOW.forEach(k => ok(same(s.flow[k], ref[k]), `${label}: ${k} matches an independent tally`, `${c} ${k} ${s.flow[k]} vs ${ref[k]}`));
+    // Market moves and corrections are money in and out on lines of their own
+    // (B-36): in Net, never in income, spending or Kept.
+    ok(same(s.moneyIn, s.flow.inc + s.flow.back + s.flow.xIn + s.flow.mktIn + s.flow.corIn) && same(s.moneyOut, s.flow.exp + s.flow.xOut + s.flow.mktOut + s.flow.corOut)
        && same(s.net, s.moneyIn - s.moneyOut) && same(s.kept, s.flow.inc - s.flow.exp), `${label}: money in, out, net and kept are built from their parts`);
     if (st.months.length === 1) {
       const cs = API.curStats(c, state.transactions.filter(t => t.date.slice(0, 7) === st.fromMk), st.fromMk);
-      ok(['inc', 'exp', 'xIn', 'xOut', 'back'].every(k => same(cs[k], s.flow[k])) && same(cs.net, s.net),
-         `${label}: the statement agrees with the dashboard (curStats)`, `${c} ${JSON.stringify(s.flow)} vs ${JSON.stringify({ inc: cs.inc, exp: cs.exp, xIn: cs.xIn, xOut: cs.xOut, back: cs.back })}`);
+      ok(FLOW.every(k => same(cs[k], s.flow[k])) && same(cs.net, s.net) && same(cs.market, s.flow.mktIn - s.flow.mktOut) && same(cs.corr, s.flow.corIn - s.flow.corOut),
+         `${label}: the statement agrees with the dashboard (curStats)`, `${c} ${JSON.stringify(s.flow)} vs ${JSON.stringify(Object.fromEntries(FLOW.map(k => [k, cs[k]])))}`);
     }
     // Columns foot, using the figures as printed (rounded to the cent).
     ok(same(s.income.reduce((v, x) => v + cents(x.amt), 0) / 100, s.flow.inc), `${label}: the income lines add up to Total income`, `${c} ${s.income.map(x => x.amt)} vs ${s.flow.inc}`);
     ok(same(s.spending.reduce((v, x) => v + cents(x.amt), 0) / 100, s.flow.exp), `${label}: the spending lines add up to Total spending`, `${c} ${s.spending.map(x => x.amt)} vs ${s.flow.exp}`);
     ok(s.spending.every(x => same(x.amt, x.spent - x.back) && x.back <= x.spent + 0.005 && x.amt >= -0.005), `${label}: a category never shows more paid back than spent`);
-    ok(same(s.byMonth.reduce((v, r) => v + cents(r.inc - r.exp + r.xIn - r.xOut + r.back), 0) / 100, s.net), `${label}: the months add up to the period`);
+    ok(same(s.byMonth.reduce((v, r) => v + cents(r.inc - r.exp + r.xIn - r.xOut + r.back + r.mktIn - r.mktOut + r.corIn - r.corOut), 0) / 100, s.net), `${label}: the months add up to the period`);
 
     // The gap between balances and cash flow, explained cause by cause.
     const rows = expected.filter(t => curOf(t) === c);

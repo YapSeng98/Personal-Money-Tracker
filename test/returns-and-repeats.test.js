@@ -16,7 +16,7 @@
  *   • Repeat suggestions on hand-made cases: three months in a row is offered,
  *     two is not, a gap is not, twice in a month is not, a drifting day or
  *     amount is not, a row already repeating is not, Not now is remembered,
- *     and transfers are never offered.
+ *     and transfers, market moves and corrections are never offered.
  */
 'use strict';
 const fs = require('fs');
@@ -39,7 +39,7 @@ function extract(name) {
   }
   throw new Error(`could not find ${name} in index.html`);
 }
-const NAMES = ['pfmtPrevMonth', 'pfmtDaysInMonth', 'GAIN_LOSS_CATEGORY', 'txnBalanceEffect', 'effectiveBal', 'balanceOn',
+const NAMES = ['pfmtPrevMonth', 'pfmtDaysInMonth', 'PFMT_MARKET_CATEGORY', 'PFMT_CORRECTION_CATEGORY', 'pfmtIsFlow', 'pfmtAdjustKind', 'pfmtIsEarnOrSpend', 'GAIN_LOSS_CATEGORY', 'txnBalanceEffect', 'effectiveBal', 'balanceOn',
   'monthEndDate', 'monthReturn', 'periodReturn', 'repeatSuggestions', 'PFMT_CLAIMS_CATEGORY', 'owedItems'];
 const state = { currency: 'SGD', transactions: [], accounts: [] };
 const API = new Function('state', NAMES.map(extract).join('\n') + `; return {${NAMES.join(',')}};`)(state);
@@ -128,6 +128,17 @@ ok(sug([T(1, '2026-09-03'), T(2, '2026-10-03'), T(3, '2026-11-03'), T(9, '2026-0
 ok(sug([T(1, '2026-09-03'), T(2, '2026-10-03'), T(3, '2026-11-03'), T(9, '2026-06-03', { isRecurring: true, description: 'Netflix', amount: 18 })]).length === 1, 'repeat: an unrelated repeating row in the same category does not hide it');
 ok(sug([T(1, '2026-09-03', { recurringSource: 'x' }), T(2, '2026-10-03', { recurringSource: 'x' }), T(3, '2026-11-03', { recurringSource: 'x' })]).length === 0, 'repeat: rows the app added on a schedule are never offered');
 ok(sug([T(1, '2026-09-03', { transferGroup: 'a' }), T(2, '2026-10-03', { transferGroup: 'b' }), T(3, '2026-11-03', { transferGroup: 'c' })]).length === 0, 'repeat: transfers are never offered');
+// B-36: Update balance rows, monthly or not, are never a repeat (Finance).
+{
+  const G = { type: 'income', category: 'Gain/Loss', description: 'Market gain', account: 'KenTrade', amount: 100 };
+  ok(sug([T(1, '2026-09-30', G), T(2, '2026-10-31', G), T(3, '2026-11-28', G)]).length === 0, 'repeat: a monthly market gain is never offered');
+  const N = { category: 'Balance correction', description: 'Balance correction' };
+  const O = { category: 'Other', description: 'Balance correction', notes: 'Balance updated to S$1.00' };
+  ok(sug([T(1, '2026-09-03', N), T(2, '2026-10-03', N), T(3, '2026-11-03', N)]).length === 0
+     && sug([T(1, '2026-09-03', O), T(2, '2026-10-03', O), T(3, '2026-11-03', O)]).length === 0, 'repeat: balance corrections, new or old, are never offered');
+  ok(sug([T(1, '2026-09-03', { description: 'Balance correction' }), T(2, '2026-10-03', { description: 'Balance correction' }), T(3, '2026-11-03', { description: 'Balance correction' })]).length === 1,
+     'repeat: a row that only looks like a correction (Health, no note) is still offered');
+}
 const key = r[0].key;
 ok(sug([T(1, '2026-09-03'), T(2, '2026-10-03'), T(3, '2026-11-03')], '2026-11-28', [key]).length === 0, 'repeat: Not now is remembered');
 ok(sug([T(1, '2026-09-25', { type: 'income', description: 'Salary', category: 'Salary', amount: 4000 }), T(2, '2026-10-25', { type: 'income', description: 'Salary', category: 'Salary', amount: 4100 }), T(3, '2026-11-25', { type: 'income', description: 'Salary', category: 'Salary', amount: 4000 })]).length === 1,

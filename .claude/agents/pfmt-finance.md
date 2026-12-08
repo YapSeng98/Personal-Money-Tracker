@@ -36,7 +36,7 @@ Formulas:
 - Budget limit = amount, plus last month's unused when roll over is on.
 - Currencies never mix. The only conversion is the approximate total on Accounts, and the transfer rate preview in the form, both at the rates in `state.fx`.
 
-The rules live in one marked block in index.html: `PFMT SHARED MONEY RULES — v1 — BEGIN` … `END`. `supabase/functions/pfmt-notify/shared-money-rules.js` is generated from it by `node tools/sync-shared-rules.js`, and `test/bills-and-alerts.test.js` fails if the two differ.
+The rules live in one marked block in index.html: `PFMT SHARED MONEY RULES — v1 — BEGIN` … `END`. `supabase/functions/_shared/shared-money-rules.js` is generated from it by `node tools/sync-shared-rules.js`, and `test/bills-and-alerts.test.js` fails if the two differ.
 
 ## How you review
 1. Find every place the change reaches: the rules block, the screens that show the figure, the statement, insights, the wall display, the Telegram notifier.

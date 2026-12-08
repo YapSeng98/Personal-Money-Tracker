@@ -425,6 +425,44 @@ ok(/Bulk<\/b> is over budget — S\$1,500\.00 of S\$1,400\.00/.test(bulkText),
    'with Supabase capping each answer at 1,000 rows, all 1,500 are counted', bulkText);
 TXNS.splice(-1500); BUDGETS.pop();
 
+// ── B-42: a row stored with transfer_group '' is spending, as in the app ──
+// The app tests !transferGroup, so '' and null are both "not a transfer". A
+// S$20 row with '' counts; a S$1,000 transfer leg does not.
+sent.length = 0; writes.length = 0;
+TXNS.push({ id: 'x-blank', type: 'expense', amount: 20, description: 'Snacks', category: 'Other', account: 'DBS Checking',
+            date: '2026-09-05', currency: 'SGD', transfer_group: '' },
+          { id: 'x-leg', type: 'expense', amount: 1000, description: 'To savings', category: 'Other', account: 'DBS Checking',
+            date: '2026-09-05', currency: 'SGD', transfer_group: 'tg-9' });
+r = await post({ mode: 'check', today: '2026-09-09', month: '2026-09', category: 'Other', currency: 'SGD' }, { Authorization: 'Bearer good-jwt' });
+ok(/S\$420\.00 of S\$440\.00/.test(sent[0]?.text ?? ''), 'a row with transfer_group \'\' counts as spending, a transfer leg does not (S$400 + S$20)', sent[0]?.text);
+TXNS.splice(-2);
+
+// ── B-36: an old balance correction is not spending (the alerts agree with the app) ──
+// Update balance used to write "Other / Balance correction" with the note
+// "Balance updated to …"; the shared rules know it by those three, and by the
+// new "Balance correction" category. Neither moves the Other budget.
+sent.length = 0; writes.length = 0;
+TXNS.push({ id: 'x-oldfix', type: 'expense', amount: 300, description: 'Balance correction', category: 'Other', account: 'DBS Checking',
+            date: '2026-09-06', currency: 'SGD', transfer_group: null, notes: 'Balance updated to S$1,200.00' },
+          { id: 'x-newfix', type: 'expense', amount: 50, description: 'Balance correction', category: 'Balance correction', account: 'DBS Checking',
+            date: '2026-09-06', currency: 'SGD', transfer_group: null, notes: 'Balance updated to S$1,150.00' },
+          { id: 'x-real', type: 'expense', amount: 10, description: 'Balance correction', category: 'Other', account: 'DBS Checking',
+            date: '2026-09-06', currency: 'SGD', transfer_group: null, notes: 'typed by hand' });
+r = await post({ mode: 'check', today: '2026-09-09', month: '2026-09', category: 'Other', currency: 'SGD' }, { Authorization: 'Bearer good-jwt' });
+ok(/S\$410\.00 of S\$440\.00/.test(sent[0]?.text ?? ''),
+   'old and new balance corrections are not Other spending; a row that only looks like one still is (S$400 + S$10)', sent[0]?.text);
+TXNS.splice(-3);
+
+// ── B-37: a budget on Investment reads "Investment costs" in the alert ──
+sent.length = 0; writes.length = 0;
+BUDGETS.push({ id: 'g-inv', category: 'Investment', amount: 100, alert_amount: 80, currency: 'SGD', rollover: false });
+TXNS.push({ id: 'x-fee', type: 'expense', amount: 90, description: 'Platform fee', category: 'Investment', account: 'DBS Checking',
+            date: '2026-09-07', currency: 'SGD', transfer_group: null });
+r = await post({ mode: 'check', today: '2026-09-09', month: '2026-09', category: 'Investment', currency: 'SGD' }, { Authorization: 'Bearer good-jwt' });
+ok(/<b>Investment costs<\/b> has passed S\$80\.00/.test(sent[0]?.text ?? '') && !/<b>Investment<\/b>/.test(sent[0]?.text ?? ''),
+   'the alert names the budget "Investment costs", as the app does', sent[0]?.text);
+BUDGETS.pop(); TXNS.pop();
+
 // ── S-04: a server fault is answered in plain words, the detail only logged ──
 FAIL_BUDGETS = true;
 const realError = console.error; const logged = []; console.error = (...a) => logged.push(a.map(String).join(' '));

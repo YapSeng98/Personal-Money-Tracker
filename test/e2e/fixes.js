@@ -11,6 +11,9 @@
   // as it is now, and every figure must come out the same as the old app
   // showed. The files are in test/e2e/fixtures/, made by --make-fixtures.
   //
+  // &batch=1 (default), 1b or all picks the plan items (run.js --fixes=1b).
+  // The old-data gate runs every time; with 1b it expects B-36's moves.
+  //
   // ?view=fixture runs in the OLD app instead: it builds the rich test book,
   // saves it the way the app saves, exports a complete backup, and reports the
   // figures, for run.js to write into the fixture file.
@@ -124,6 +127,29 @@
       state.reviewMonth = M1; state.filterMonth = M1;
       renderAll();
     }
+    // Rows only Update balance writes, made by the old app's own balanceUpdateRow,
+    // so the 1b old-data gate has old corrections and market moves (B-36), plus
+    // a possible top-up (B-37) and a budget with the bug's S$80 alert (B-41):
+    // opening the book must change none of them.
+    function updateBalanceRows() {
+      if (typeof balanceUpdateRow !== 'function') return;
+      const M1 = prevMonthKey(localYM()), M2 = prevMonthKey(M1);
+      let k = 900;   // ids of their own, clear of richBook's (1–99) and of the top-up's (950)
+      const add = (name, delta, date) => { const acc = state.accounts.find(a => a.name === name); if (!acc) return;
+        const row = balanceUpdateRow(acc, Math.round((balanceOn(acc, date) + delta) * 100) / 100, date);
+        if (row) state.transactions.push(Object.assign({ id: uuid(++k, 1), created: date + ' 18:00:00' }, row)); };
+      add('DBS Checking', -300, M1 + '-25');
+      add('OCBC Savings', 42.1, M2 + '-27');
+      add('MooMoo', 55.5, M1 + '-28');
+      add('Binance', -20, M1 + '-28');
+      state.transactions.push({ id: uuid(950, 1), date: M1 + '-05', type: 'expense', category: 'Investment', amount: 200, currency: 'SGD', account: 'DBS Checking',
+        description: 'Top up MooMoo', notes: '', created: M1 + '-05 09:00:00' });
+      const b = state.budgets.find(x => (x.currency || 'SGD') === 'SGD' && +x.amount !== 100 && !['Health', 'Food & Drink', 'Other'].includes(x.category));
+      if (b) b.alertAmount = 80;
+      // Draw once, as the app does after Update balance, so a goal linked to a
+      // corrected account is in step before the book is saved.
+      renderAll();
+    }
     // A format-2 file's rows as the database holds them, by the documented
     // mapping (architect.md PM-03: sys_id is id, created is created_at,
     // monthly_contribution is monthly). Format 2 holds no notes.
@@ -175,6 +201,7 @@
     if (FIXVIEW === 'fixture') {
       try {
         richBook();
+        updateBalanceRows();
         const months = [...new Set(state.transactions.map(t => t.date.slice(0, 7)))].sort();
         state.userId = UID; state.userEmail = 'qa-test@example.invalid'; state.outbox = []; state.outboxRejected = [];
         saveState();
@@ -195,9 +222,11 @@
       bills: state.bills || [], notes: state.notes || [], currency: state.currency, language: state.language, reviewMonth: state.reviewMonth, filterMonth: state.filterMonth }));
     const M0 = localYM(), M1 = prevMonthKey(M0);
     function reset() {
-      document.querySelectorAll('.modal.open').forEach(m => m.classList.remove('open'));
+      document.querySelectorAll('.modal.open, .modal-backdrop.open').forEach(m => m.classList.remove('open'));
+      state.language = SEED.language || 'en'; if (typeof applyLanguage === 'function') applyLanguage();
       if (typeof _pendingUndo !== 'undefined' && _pendingUndo) { try { clearTimeout(_pendingUndo.timer); } catch (e) {} _pendingUndo = null; }
-      Object.assign(state, JSON.parse(JSON.stringify(SEED)), { userId: null, userEmail: '', outbox: [], outboxRejected: [] });
+      // A fresh device each section: Data check answers kept on this device (B-37, B-41) too.
+      Object.assign(state, JSON.parse(JSON.stringify(SEED)), { userId: null, userEmail: '', outbox: [], outboxRejected: [], costConfirmed: [], alertKept: [] });
       Object.assign(window.__sb, { failWrites: false, failWith: null, tables: {}, apply: false, without: {}, noTables: [], readDelay: 0, writeDelay: 0, onSelect: null, pg: false });
       window.__sb.calls.length = 0;
       renderAll();
@@ -216,7 +245,10 @@
       fillTransferPeers();
       return map;
     }
-    const section = async (id, fn) => {
+    const BATCH = P.get('batch') || '1';
+    const runs = b => b === 'old' || BATCH === 'all' || BATCH.split(',').includes(b);
+    const section = async (id, fn, batch = '1') => {
+      if (!runs(batch)) return;
       try { await fn(); } catch (e) { R.push({ ok: false, name: `${id}: the checks ran to the end`, detail: e.stack }); }
       reset();
     };
@@ -460,7 +492,9 @@
       $('#budget-amount').value = '1000'; $('#budget-amount').dispatchEvent(new Event('input', { bubbles: true }));
       await saveBudget(); await wait(20);
       const nb = state.budgets.find(b => b.category === 'Bills' && b.currency === 'SGD');
-      ok(nb && Number(nb.alertAmount) === 800, 'B-07: Add Budget with a S$1,000 limit and Alert left alone saves an alert of S$800, not S$80', nb && nb.alertAmount);
+      // Batch 1 stored 800; 1b (Q10) stores 0, meaning 80% of the limit. Either way it warns at S$800.
+      const lv = amount => { const a = nb && pfmtBudgetAlerts([nb], [{ id: 'b07-x', date: M0 + '-01', type: 'expense', category: 'Bills', amount, currency: 'SGD', account: 'DBS Checking', description: 'Phone' }], M0, 'SGD')[0]; return a ? a.level : 'none'; };
+      ok(nb && lv(799.99) === 'none' && lv(800) === 'near', 'B-07: Add Budget with a S$1,000 limit and Alert left alone warns at S$800, not S$80', nb && `stored ${nb.alertAmount}: ${lv(80)} at S$80, ${lv(799.99)} at S$799.99, ${lv(800)} at S$800`);
       // No alert amount, S$400 with S$300 rolled over: "near" from S$560 (80% of S$700).
       state.budgets.push({ id: 'b07', category: 'Travel', currency: 'SGD', amount: 400, alertAmount: 0, rollover: true });
       state.transactions.push({ id: 'b07-last', date: M1 + '-10', type: 'expense', category: 'Travel', amount: 100, currency: 'SGD', account: 'DBS Checking', description: 'Bus pass', created: M1 + '-10 09:00:00' });
@@ -507,54 +541,541 @@
       ok(tabs.length > 1 && /SGD/.test(tabs[0]), 'B-38: the Budgets tabs put SGD first', tabs.join(' | '));
     });
 
+    // ══ Batch 1b · --fixes=1b ═══════════════════════════════════════════════
+    // PLAN.md B-36, B-37, B-41, B-14, Q10 and nit 5, with the exact wording of
+    // review/batch1b-wording.md. Each check fails on 4ee10e7
+    // (run.js --fixes=1b --rev=4ee10e7) and passes once 1b is in.
+    const txt = el => (el ? el.textContent : '').replace(/\s+/g, ' ').trim();
+    const shown = el => !!el && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
+    const button = (root, re) => $$('button, a, [role="button"]', root || document).find(b => re.test(txt(b)) && shown(b));
+    // The smallest block inside root whose text matches re and that holds a button.
+    const itemWith = (root, re) => $$('div, li, section', root).filter(e => re.test(txt(e)) && e.querySelector('button, a')).sort((a, b) => a.querySelectorAll('*').length - b.querySelectorAll('*').length)[0] || null;
+    let qn = 0;
+    const addAcc = (name, type, currency, balance) => { const a = { id: 'qa-acc-' + (++qn), name, type, institution: name, balance, currency, icon: '' }; state.accounts.push(a); return a; };
+    const addTxn = o => { const t = Object.assign({ id: 'qa-t-' + (++qn), notes: '', created: o.date + ' 09:00:00' }, o); state.transactions.push(t); return t; };
+    // Update balance as the owner does it: the window, the figure, Record.
+    async function updateBalance(acc, actual, date) {
+      const before = new Set(state.transactions.map(t => t.id));
+      openBalanceModal(acc.id); $('#bal-date').value = date; $('#bal-actual').value = String(actual); renderBalanceDiff();
+      const said = txt($('#balance-modal'));
+      await saveBalanceUpdate(); await wait(10);
+      return { row: state.transactions.find(t => !before.has(t.id)) || null, said };
+    }
+    const heroText = () => { showView('dashboard'); renderDashboard(); const h = $('#hero-balance'); return txt(h && (h.closest('.balance-hero') || h.parentElement)); };
+    const openText = () => $$('.modal-backdrop.open').map(txt).join(' | ');
+    const sumAmt = list => r2((list || []).reduce((s, x) => s + (+x.amt || 0), 0));
+    const near = (a, b) => Math.abs(a - b) < 0.005;
+    const backupDevice = async () => { const b = await captureDownload(() => exportFullBackup()); try { const f = JSON.parse(b.text); return f.device || (f.pfmt_backup || {}).device || {}; } catch (e) { return {}; } };
+
+    // ── B-36 · Market moves and balance corrections: in Net, not income or spending ──
+    await section('B-36', async () => {
+      state.currency = 'SGD';
+      const D = M1 + '-28', Y = +M1.slice(0, 4);
+      state.reviewMonth = state.filterMonth = M1;
+      const ken = addAcc('KenTrade', 'Investment', 'MYR', 5000);
+      renderAll();
+      const st = cur => curStats(cur, state.transactions, M1);
+      const rate = () => txt($('#kpi-savings-rate') && $('#kpi-savings-rate').closest('.kpi'));
+      const yrInc = cur => ((yearReview(state.transactions, state.accounts, Y, localDateStr(), state.currency).byCur[cur]) || {}).income || 0;
+      const trend = (cur, metric) => ((trendTotals([M1], metric)[cur]) || {})[M1] || 0;
+      const sec = cur => buildStatement(M1).sections.find(s => s.cur === cur) || {};
+
+      // KenTrade RM5,000 → RM5,226.70.
+      heroText();
+      const rate0 = rate(), my0 = st('MYR'), yr0 = yrInc('MYR'), tr0 = trend('MYR', 'income'), s0 = sec('MYR');
+      const g = await updateBalance(ken, 5226.70, D);
+      ok(/will be recorded as a market gain on/.test(g.said) && /It changes the balance and Net, not income or spending\./.test(g.said) && !/\(Gain\/Loss\)/.test(g.said),
+         'B-36: the Update balance window says "…recorded as a market gain on … It changes the balance and Net, not income or spending."', g.said.slice(0, 300));
+      ok(g.row && g.row.category === 'Gain/Loss' && g.row.type === 'income' && near(g.row.amount, 226.7), '(set-up) the gain is a Gain/Loss row of RM226.70', g.row && JSON.stringify(g.row));
+      ok(near(effectiveBal(ken), 5226.70), 'B-36: KenTrade reads RM5,226.70', effectiveBal(ken));
+      const my1 = st('MYR');
+      ok(near(my1.inc, my0.inc), 'B-36: MYR income does not move (RM0.00 here): a market gain is not income', `${my0.inc} → ${my1.inc}`);
+      ok(near(my1.exp, my0.exp) && near(my1.net - my0.net, 226.7), 'B-36: ...MYR spending does not move, and Net rises by exactly RM226.70', `exp ${my0.exp} → ${my1.exp}, net ${my0.net} → ${my1.net}`);
+      const hero1 = heroText();
+      ok(/\+RM226\.70 market gain/.test(hero1) && !/\+RM226\.70 income/.test(hero1), 'B-36: Net shows "+RM226.70 market gain", not "+RM226.70 income"', hero1.slice(0, 400));
+      ok(rate() === rate0, 'B-36: the savings rate does not move', `${rate0} → ${rate()}`);
+      const ret = investmentReturns(localDateStr()).find(x => x.acc.name === 'KenTrade');
+      ok(ret && ret.m3 !== null && (ret.m3 * 100).toFixed(1) === '4.5', 'B-36: Investment returns still shows 4.5% for KenTrade', ret && ret.m3);
+      ok(near(trend('MYR', 'income'), tr0), 'B-36: Analytics income (MYR) leaves the gain out', `${tr0} → ${trend('MYR', 'income')}`);
+      ok(near(yrInc('MYR'), yr0), 'B-36: Year in review income (MYR) leaves the gain out', `${yr0} → ${yrInc('MYR')}`);
+      const s1 = sec('MYR');
+      ok(near(sumAmt(s1.income), sumAmt(s0.income)), 'B-36: the statement\'s MYR income leaves the gain out', `${sumAmt(s0.income)} → ${sumAmt(s1.income)}`);
+      ok(near((s1.moneyIn || 0) - (s0.moneyIn || 0), 226.7) && near((s1.net || 0) - (s0.net || 0), 226.7), 'B-36: ...but the gain is still in Money in and Net, so the statement reconciles',
+         `in ${s0.moneyIn} → ${s1.moneyIn}, net ${s0.net} → ${s1.net}`);
+      const day1 = dayTotalHTML(state.transactions.filter(t => t.date === D));
+      ok(/Market gain, not income or spending/.test(day1), 'B-36: the day total shows the gain as its own figure ("Market gain, not income or spending")', day1.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 200));
+
+      // DBS −S$300: a balance correction.
+      const dbs = state.accounts.find(a => a.name === 'DBS Checking');
+      const sg0 = st('SGD'), other0 = getBudgetSpent('Other', 'SGD', M1), te0 = trend('SGD', 'expense'), ss0 = sec('SGD');
+      const c = await updateBalance(dbs, r2(balanceOn(dbs, D) - 300), D);
+      ok(/will be recorded as a balance correction on/.test(c.said) && /If a transaction is missing, add it instead/.test(c.said), 'B-36: the window says "…recorded as a balance correction on…", and keeps the tip', c.said.slice(0, 300));
+      ok(c.row && c.row.category === 'Balance correction' && c.row.type === 'expense' && near(c.row.amount, 300), 'B-36: a new correction is stored under "Balance correction", not Other', c.row && JSON.stringify(c.row));
+      const sg1 = st('SGD');
+      ok(near(sg1.exp, sg0.exp) && near(getBudgetSpent('Other', 'SGD', M1), other0), 'B-36: −S$300 is not spending, and not in the Other budget', `exp ${sg0.exp} → ${sg1.exp}, Other ${other0} → ${getBudgetSpent('Other', 'SGD', M1)}`);
+      ok(near(sg0.net - sg1.net, 300), 'B-36: ...and SGD Net falls by exactly S$300', `${sg0.net} → ${sg1.net}`);
+      const hero2 = heroText();
+      ok(/[−-]S\$300\.00 balance correction/.test(hero2), 'B-36: Net shows "−S$300.00 balance correction"', hero2.slice(0, 400));
+      ok(near(trend('SGD', 'expense'), te0), 'B-36: Analytics spending (SGD) leaves it out', `${te0} → ${trend('SGD', 'expense')}`);
+      const ss1 = sec('SGD');
+      ok(near(sumAmt(ss1.spending), sumAmt(ss0.spending)) && near((ss1.moneyOut || 0) - (ss0.moneyOut || 0), 300), 'B-36: the statement leaves it out of spending but keeps it in Money out',
+         `spending ${sumAmt(ss0.spending)} → ${sumAmt(ss1.spending)}, out ${ss0.moneyOut} → ${ss1.moneyOut}`);
+      ok(/Balance correction, not income or spending/.test(dayTotalHTML(state.transactions.filter(t => t.date === D))), 'B-36: the day total shows the correction as its own figure');
+      openStatement(M1); await wait(20);
+      const stw = openText();
+      ok(/Market gains/.test(stw) && /Balance corrections/.test(stw) && /Market gains and losses, and balance corrections, are in Net but not in income or spending\./.test(stw),
+         'B-36: the statement window lists "Market gains" and "Balance corrections", with the note under the summary', stw.slice(0, 300));
+      document.querySelectorAll('.modal-backdrop.open').forEach(m => m.classList.remove('open'));
+
+      // Old corrections: recognised read-only, by all three marks.
+      const ocbc = state.accounts.find(a => a.name === 'OCBC Savings') || dbs;
+      const sg2 = st('SGD'), oth2 = getBudgetSpent('Other', 'SGD', M1);
+      const old = addTxn({ date: M1 + '-11', type: 'expense', category: 'Other', amount: 120, currency: 'SGD', account: ocbc.name, description: ' Balance correction ', notes: 'Balance updated to S$1,234.00' });
+      addTxn({ date: M1 + '-12', type: 'income', category: 'Other', amount: 45, currency: 'SGD', account: ocbc.name, description: 'Balance correction', notes: 'Balance updated to S$1,279.00' });
+      const sg3 = st('SGD');
+      ok(near(sg3.exp, sg2.exp) && near(sg3.inc, sg2.inc) && near(getBudgetSpent('Other', 'SGD', M1), oth2),
+         'B-36: an old correction (Other, "Balance correction", notes "Balance updated to …") is neither spending nor income, nor in the Other budget',
+         `exp ${sg2.exp} → ${sg3.exp}, inc ${sg2.inc} → ${sg3.inc}, Other ${oth2} → ${getBudgetSpent('Other', 'SGD', M1)}`);
+      ok(near(sg3.net - sg2.net, 45 - 120), 'B-36: ...Net still moves by it (−S$75)', `${sg2.net} → ${sg3.net}`);
+      ok(old.category === 'Other' && old.description === ' Balance correction ', 'B-36: ...and the old row is not rewritten');
+      [['Other', 'Balance correction', 'fixed by hand', 7], ['Food & Drink', 'Balance correction', 'Balance updated to S$9.00', 11],
+       ['Other', 'Balance correction for cafe', 'Balance updated to S$9.00', 13], ['Other', 'Balance correction', 'balance updated to S$9.00', 17]]
+        .forEach(([category, description, notes, amount]) => addTxn({ date: M1 + '-13', type: 'expense', category, amount, currency: 'SGD', account: ocbc.name, description, notes }));
+      ok(near(st('SGD').exp - sg3.exp, 48), 'B-36: rows that only look like old corrections still count as spending (S$48)', `${sg3.exp} → ${st('SGD').exp}`);
+
+      // Running high never flags Gain/Loss.
+      const bin = addAcc('QA Coins', 'Crypto', 'USDT', 1000);
+      let m = M1;
+      for (let i = 0; i < 3; i++) { m = prevMonthKey(m); addTxn({ date: m + '-15', type: 'expense', category: 'Gain/Loss', amount: 10, currency: 'USDT', account: bin.name, description: 'Market loss', notes: 'Balance updated to USDT 990.00' }); }
+      addTxn({ date: M1 + '-05', type: 'expense', category: 'Gain/Loss', amount: 400, currency: 'USDT', account: bin.name, description: 'Market loss', notes: 'Balance updated to USDT 590.00' });
+      const highs = pfmtSpendTrends(state.transactions, M1, pfmtDaysInMonth(M1), state.currency).map(x => x.category + ' ' + x.currency);
+      ok(!highs.some(x => /^Gain\/Loss /.test(x)), 'B-36: running high never flags Gain/Loss', highs.join(', ') || 'none');
+
+      // Monthly In & Out: Market and Corrections columns, only when present.
+      showView('analytics'); if (typeof renderAnalytics === 'function') renderAnalytics(); await wait(20);
+      const mio = $$('.panel').find(p => /Monthly In & Out/.test(txt(p.querySelector('.panel-title'))));
+      const heads = mio ? $$('th, [role="columnheader"], .mio-h, .mio-head', mio).map(txt).join(' | ') : '';
+      ok(/\bMarket\b/.test(heads) && /\bCorrections\b/.test(heads), 'B-36: Monthly In & Out has "Market" and "Corrections" columns when there are any', heads.slice(0, 300) || (mio ? txt(mio).slice(0, 200) : 'no panel'));
+    }, '1b');
+
+    // A market loss on its own.
+    await section('B-36 loss', async () => {
+      state.currency = 'SGD'; state.reviewMonth = state.filterMonth = M1;
+      const ken = addAcc('KenTrade', 'Investment', 'MYR', 5000);
+      renderAll();
+      const my0 = curStats('MYR', state.transactions, M1);
+      const l = await updateBalance(ken, 4900, M1 + '-28');
+      const my1 = curStats('MYR', state.transactions, M1);
+      ok(l.row && l.row.category === 'Gain/Loss' && l.row.type === 'expense' && near(l.row.amount, 100), '(set-up) the loss is a Gain/Loss row of RM100', l.row && JSON.stringify(l.row));
+      ok(near(my1.exp, my0.exp) && near(my0.net - my1.net, 100), 'B-36: a RM100 market loss leaves MYR spending unchanged and lowers Net by RM100', `exp ${my0.exp} → ${my1.exp}, net ${my0.net} → ${my1.net}`);
+      const h = heroText();
+      ok(/[−-]RM100\.00 market loss/.test(h), 'B-36: Net shows "−RM100.00 market loss"', h.slice(0, 400));
+    }, '1b');
+
+    // ── B-14 · Year in review "Kept" follows the savings rate rule ───────────
+    await section('B-14', async () => {
+      state.currency = 'SGD';
+      const Y = +M1.slice(0, 4), d = M1 + '-10';
+      state.transactions = []; state.budgets = []; state.goals = []; state.bills = [];
+      state.accounts = [{ id: 'qa-dbs', name: 'DBS Checking', type: 'Savings', institution: 'DBS', balance: 5000, currency: 'SGD', icon: '' },
+                        { id: 'qa-may', name: 'Maybank', type: 'Savings', institution: 'Maybank', balance: 5000, currency: 'MYR', icon: '' },
+                        { id: 'qa-bin', name: 'Binance', type: 'Crypto', institution: 'Binance', balance: 1000, currency: 'USDT', icon: '' }];
+      addTxn({ date: d, type: 'income', category: 'Salary', amount: 1000, currency: 'SGD', account: 'DBS Checking', description: 'Pay' });
+      addTxn({ date: d, type: 'expense', category: 'Food & Drink', amount: 300, currency: 'SGD', account: 'DBS Checking', description: 'Food' });
+      addTxn({ date: d, type: 'income', category: 'Salary', amount: 522, currency: 'MYR', account: 'Maybank', description: 'Part-time pay' });
+      addTxn({ date: d, type: 'expense', category: 'Rental', amount: 3026, currency: 'MYR', account: 'Maybank', description: 'Rent' });
+      addTxn({ date: d, type: 'income', category: 'Investment', amount: 17, currency: 'USDT', account: 'Binance', description: 'Staking reward' });
+      addTxn({ date: d, type: 'income', category: 'Gain/Loss', amount: 805, currency: 'USDT', account: 'Binance', description: 'Market gain', notes: 'Balance updated to USDT 1,805.00' });
+      addTxn({ date: d, type: 'expense', category: 'Other', amount: 337.86, currency: 'USDT', account: 'Binance', description: 'Card spend' });
+      renderAll(); openYearReview(Y); await wait(20);
+      const tile = (cur, label) => { const s = $$('#year-body .yr-cur').find(x => txt(x.querySelector('.yr-cur-h')) === cur);
+        const t = s && $$('.yr-tile', s).find(x => txt(x.querySelector('.yr-tile-l')) === label); return t ? txt(t.querySelector('.yr-tile-v')) : '(none)'; };
+      ok(tile('SGD', 'Kept') === '70.0%', '(control) SGD S$1,000 in, S$300 spent: Kept 70.0%', tile('SGD', 'Kept'));
+      ok(tile('MYR', 'Kept') === 'N/A', 'B-14: MYR RM522 in, RM3,026 spent: Kept is N/A, not −479.7%', tile('MYR', 'Kept'));
+      ok(tile('USDT', 'Kept') === 'N/A', 'B-14: USDT 17 income (805 market gain left out), 337.86 spent: Kept is N/A, not −1,887.4%', tile('USDT', 'Kept'));
+      ok(/(^|[^\d,])17\.00\b/.test(tile('USDT', 'Income')), 'B-14/B-36: Year in review USDT income is 17.00, without the market gain', tile('USDT', 'Income'));
+    }, '1b');
+
+    // ── B-37 · "Investment costs": the label ─────────────────────────────────
+    await section('B-37 label', async () => {
+      state.currency = 'SGD'; state.reviewMonth = state.filterMonth = M1;
+      addAcc('KenTrade', 'Investment', 'MYR', 10000); addAcc('MooMoo', 'Investment', 'SGD', 1000);
+      const D = M1 + '-06';
+      const fee = addTxn({ date: D, type: 'expense', category: 'Investment', amount: 12, currency: 'MYR', account: 'Maybank', description: 'Platform fee' });
+      const div = addTxn({ date: D, type: 'income', category: 'Investment', amount: 40, currency: 'MYR', account: 'Maybank', description: 'Dividend' });
+      addTxn({ date: D, type: 'expense', category: 'Investment', amount: 400, currency: 'SGD', account: 'DBS Checking', description: 'Buy ETF', transferGroup: 'ag_qa37' });
+      addTxn({ date: D, type: 'asset', category: 'Investment', amount: 400, currency: 'SGD', account: 'MooMoo', description: 'Buy ETF', transferGroup: 'ag_qa37' });
+      fillTransferPeers(); renderAll();
+      showView('transactions'); renderTransactions(); await wait(10);
+      const tagged = $$('#view-transactions .txn-row').filter(r => /Investment costs/.test(txt(r))).map(r => r.dataset.tid);
+      ok(tagged.length === 1 && tagged[0] === String(fee.id), 'B-37: in Transactions only the Expense + Investment row reads "Investment costs" (not the dividend, not the purchase)', tagged.join(', ') || 'none');
+      const divRow = txt($(`#view-transactions .txn-row[data-tid="${div.id}"]`));
+      ok(/Investment/.test(divRow) && !/Investment costs/.test(divRow), 'B-37: the dividend still reads "Investment"', divRow.slice(0, 150));
+      ok(state.transactions.filter(t => t.category === 'Investment').length === 4, 'B-37: stored categories stay "Investment" (label only)');
+      openTxnModal(); setType('expense', $('#tab-expense')); await wait(5);
+      const optE = $$('#txn-cat option').find(o => o.value === 'Investment');
+      ok(optE && /Investment costs/.test(txt(optE)), 'B-37: the Expense category list shows "Investment costs" (the value stays Investment)', optE && txt(optE));
+      setType('income', $('#tab-income')); await wait(5);
+      const optI = $$('#txn-cat option').find(o => o.value === 'Investment');
+      ok(!optI || !/Investment costs/.test(txt(optI)), 'B-37: the Income list keeps "Investment"', optI && txt(optI));
+      closeTxnModal();
+      const fo = $$('#filter-cat option').filter(o => /Invest/.test(o.value + txt(o)));
+      ok(fo.length === 1 && fo[0].value === 'Investment' && /Investment · Investment costs/.test(txt(fo[0])), 'B-37: the category filter has one entry, "Investment · Investment costs", with the stored value',
+         fo.map(o => `${o.value}=${txt(o)}`).join(' | '));
+      state.budgets.push({ id: 'qa-b37', category: 'Investment', currency: 'MYR', amount: 100, alertAmount: 0 });
+      state.budgetCur = 'MYR'; showView('budgets'); renderBudgets(); await wait(5);
+      const card = $$('#budget-list .budget-item').find(x => x.dataset.cat === 'Investment');
+      ok(card && /Investment costs/.test(txt(card)), 'B-37: the budget card reads "Investment costs"', card ? txt(card).slice(0, 120) : 'no card');
+      ok(near(getBudgetSpent('Investment', 'MYR', M1), 12), 'B-37: ...and still counts the RM12 fee', getBudgetSpent('Investment', 'MYR', M1));
+    }, '1b');
+
+    // ── B-37 · The form question ─────────────────────────────────────────────
+    await section('B-37 form', async () => {
+      state.currency = 'SGD';
+      addAcc('MooMoo', 'Investment', 'SGD', 1000); addAcc('KenTrade', 'Investment', 'MYR', 10000);
+      renderAll();
+      const Q = /Is this money going into your own investment account\?/;
+      const asked = () => $$('#txn-modal *').some(e => !e.children.length && Q.test(e.textContent) && shown(e));
+      const pickCat = v => { setSelectVal('txn-cat', v); $('#txn-cat').dispatchEvent(new Event('change', { bubbles: true })); };
+      const D = M1 + '-05';
+      openTxnModal(); setType('expense', $('#tab-expense'));
+      $('#txn-account').value = 'DBS Checking'; onTxnAccountChange();
+      $('#txn-amount').value = '1000'; $('#txn-date').value = D; $('#txn-notes').value = 'monthly top-up'; $('#txn-desc').value = 'Top up';
+      pickCat('Food & Drink'); await wait(5);
+      ok(!asked(), '(control) no question for other categories');
+      pickCat('Investment'); await wait(5);
+      ok(asked(), 'B-37: Expense + Investment costs asks "Is this money going into your own investment account?"');
+      const yes = button($('#txn-modal'), /^Yes, make it a transfer$/);
+      ok(!!yes, 'B-37: ...with a "Yes, make it a transfer" button');
+      if (yes) { yes.click(); await wait(10); }
+      ok(state.currentType === 'transfer', 'B-37: Yes switches the form to Transfer', state.currentType);
+      ok($('#txn-amount').value === '1000' && $('#txn-date').value === D && $('#txn-account').value === 'DBS Checking' && $('#txn-notes').value === 'monthly top-up',
+         'B-37: ...keeping the amount, date, From and note', `${$('#txn-amount').value} ${$('#txn-date').value} ${$('#txn-account').value} "${$('#txn-notes').value}"`);
+      ok($('#txn-to-account').value === 'MooMoo', 'B-37: ...with MooMoo in To (an investment account in From\'s currency first)', $('#txn-to-account').value);
+      closeTxnModal();
+      openTxnModal(); setType('expense', $('#tab-expense')); pickCat('Investment'); await wait(5);
+      const no = button($('#txn-modal'), /^No, it[’']s a cost$/);
+      ok(!!no, 'B-37: ...and a "No, it\'s a cost" button');
+      if (no) { no.click(); await wait(5); }
+      ok(no && state.currentType === 'expense' && !asked(), 'B-37: No keeps it an expense and hides the question', state.currentType);
+      closeTxnModal();
+      openTxnModal(); setType('expense', $('#tab-expense')); $('#txn-account').value = 'Maybank'; onTxnAccountChange(); pickCat('Investment');
+      $('#txn-amount').value = '12'; $('#txn-desc').value = 'Platform fee QA'; $('#txn-date').value = D;
+      await saveTransaction(); await wait(10);
+      const saved = state.transactions.find(t => t.description === 'Platform fee QA');
+      ok(saved && saved.type === 'expense' && saved.category === 'Investment', '(control) never forced: Save works without an answer', saved && JSON.stringify(saved).slice(0, 160));
+      openTxnModal(); setType('income', $('#tab-income')); pickCat('Investment'); await wait(5);
+      ok(!asked(), '(control) no question on Income (dividends)');
+      closeTxnModal();
+      state.accounts = state.accounts.filter(a => a.type !== 'Investment' && a.type !== 'Crypto'); renderAll();
+      openTxnModal(); setType('expense', $('#tab-expense')); pickCat('Investment'); await wait(5);
+      ok(!asked(), '(control) with no investment or crypto account, no question');
+      closeTxnModal();
+    }, '1b');
+
+    // ── B-37 · Data check: expenses that may be top-ups ──────────────────────
+    // One fresh book per case: the seed's own accounts plus what the case needs.
+    async function dataCheckText(build) {
+      reset(); state.currency = 'SGD'; state.reviewMonth = state.filterMonth = M1;
+      await build();
+      renderAll(); openDataCheck(); await wait(10);
+      const s = txt($('#datacheck-modal'));
+      closeDataCheck();
+      return s;
+    }
+    await section('B-37 data check', async () => {
+      const d1 = M1 + '-02';
+      const ken = bal => addAcc('KenTrade', 'Investment', 'MYR', bal);
+      const spend = (description, amount, currency, account, category, date = d1) => addTxn({ date, type: 'expense', category, amount, currency, account, description });
+      let s = await dataCheckText(() => { ken(10000); spend('Top up KenTrade', 1000, 'SGD', 'DBS Checking', 'Investment', M1 + '-03'); });
+      ok(/Top up KenTrade/.test(s) && /Mentions your account KenTrade\./.test(s), 'B-37 (a): "Top up KenTrade" S$1,000 from DBS is listed: "Mentions your account KenTrade."', s.slice(0, 300));
+      s = await dataCheckText(() => { ken(10000); spend('Moomoo deposit', 2000, 'MYR', 'Maybank', 'Investment'); });
+      ok(/Moomoo deposit/.test(s) && /Says [“"]deposit[”"] in an Investment expense\./.test(s), 'B-37 (b): "Moomoo deposit" RM2,000 is listed: Says “deposit” in an Investment expense.', s.slice(0, 300));
+      s = await dataCheckText(async () => { const k = ken(10000); spend('Fund', 5000, 'MYR', 'Maybank', 'Investment'); await updateBalance(k, 14950, addDaysStr(d1, 28)); });
+      ok(/Your next update on KenTrade, 28 days later, gained RM4,950\.00, which matches this RM5,000\.00 with a [−-]0\.33% market move\./.test(s),
+         'B-37 (c): "Fund" RM5,000, then a RM4,950 gain 28 days later on KenTrade (RM10,000): listed at −0.33%', s.slice(0, 400));
+      s = await dataCheckText(async () => { const k = ken(50000); spend('Deposit', 5000, 'MYR', 'Maybank', 'Other'); await updateBalance(k, 55550, addDaysStr(d1, 10)); });
+      ok(/gained RM5,550\.00, which matches this RM5,000\.00 with a \+1\.00% market move/.test(s), 'B-37 (c): KenTrade RM50,000, "Deposit" RM5,000 (Other), a RM5,550 gain: listed at +1.00%', s.slice(0, 400));
+      s = await dataCheckText(async () => { const k = ken(0); spend('Fund', 5000, 'MYR', 'Maybank', 'Investment'); await updateBalance(k, 4800, addDaysStr(d1, 7)); });
+      ok(/gained RM4,800\.00, which matches this RM5,000\.00 with a [−-]4\.00% market move/.test(s), 'B-37 (c): a new KenTrade, "Fund" RM5,000, a RM4,800 gain: listed at −4.00%', s.slice(0, 400));
+      s = await dataCheckText(async () => { const k = ken(10000); spend('Fund', 5000, 'MYR', 'Maybank', 'Investment'); await updateBalance(k, 14950, d1); });
+      ok(/Your next update on KenTrade, the same day, gained RM4,950\.00/.test(s), 'B-37 (c): an update the same day reads "the same day"', s.slice(0, 400));
+      s = await dataCheckText(async () => { const k = ken(0); spend('Fund A', 5000, 'MYR', 'Maybank', 'Investment'); spend('Fund B', 4990, 'MYR', 'Maybank', 'Investment', addDaysStr(d1, 1)); await updateBalance(k, 4950, addDaysStr(d1, 10)); });
+      ok(/Fund B/.test(s) && !/Fund A/.test(s), 'B-37 (c): one gain explains one expense, the closest fit (RM4,990, not RM5,000, for a RM4,950 gain)', s.slice(0, 400));
+      const none = async (label, build, desc) => { const t = await dataCheckText(build); ok(!t.includes(desc), `B-37: not listed: ${label}`, t.slice(0, 300)); };
+      await none('"EZ-Link Top-Up" S$20 (Transport)', () => { ken(10000); spend('EZ-Link Top-Up', 20, 'SGD', 'DBS Checking', 'Transport'); }, 'EZ-Link Top-Up');
+      await none('"KenTrade platform fee" RM12, booked on KenTrade', () => { ken(10000); spend('KenTrade platform fee', 12, 'MYR', 'KenTrade', 'Investment'); }, 'KenTrade platform fee');
+      await none('"Crypto course" RM300 (Education), with an account named "Crypto"', () => { addAcc('Crypto', 'Crypto', 'MYR', 500); spend('Crypto course', 300, 'MYR', 'Maybank', 'Education'); }, 'Crypto course');
+      await none('"Fund" RM5,000 with a RM2,000 gain (−60%)', async () => { const k = ken(0); spend('Fund', 5000, 'MYR', 'Maybank', 'Investment'); await updateBalance(k, 2000, addDaysStr(d1, 10)); }, 'Fund');
+      await none('"Groceries" RM200 before a RM900 KenTrade gain', async () => { const k = ken(10000); spend('Groceries', 200, 'MYR', 'Maybank', 'Food & Drink'); await updateBalance(k, 10900, addDaysStr(d1, 5)); }, 'Groceries');
+      await none('an SGD expense explained only by an MYR gain', async () => { const k = ken(0); spend('Fund SGD', 5000, 'SGD', 'DBS Checking', 'Investment'); await updateBalance(k, 4950, addDaysStr(d1, 10)); }, 'Fund SGD');
+      await none('a gain 36 days later', async () => { const k = ken(0); spend('Fund late', 5000, 'MYR', 'Maybank', 'Investment'); await updateBalance(k, 4950, addDaysStr(d1, 36)); }, 'Fund late');
+      await none('when the first update after it does not explain it', async () => { const k = ken(0); spend('Fund first', 5000, 'MYR', 'Maybank', 'Investment');
+        await updateBalance(k, 10, addDaysStr(d1, 3)); await updateBalance(k, 4960, addDaysStr(d1, 20)); }, 'Fund first');
+    }, '1b');
+
+    // ── B-37 · "It's a cost", Show, the banner and the Settings row ─────────
+    await section('B-37 cost', async () => {
+      state.currency = 'SGD'; state.reviewMonth = state.filterMonth = M1;
+      addAcc('KenTrade', 'Investment', 'MYR', 10000);
+      const r = addTxn({ date: M1 + '-03', type: 'expense', category: 'Investment', amount: 1000, currency: 'SGD', account: 'DBS Checking', description: 'Top up KenTrade' });
+      const r2x = addTxn({ date: M1 + '-04', type: 'expense', category: 'Investment', amount: 2000, currency: 'MYR', account: 'Maybank', description: 'Moomoo deposit' });
+      state.userId = UID;
+      renderAll(); showView('transactions'); await wait(10);
+      const seen = document.body.innerText.replace(/\s+/g, ' ');   // what is drawn (textContent would also read this script)
+      ok(/2 expenses may be top-ups\./.test(seen), 'B-37: the banner says "2 expenses may be top-ups."', (seen.match(/[^.]{0,60}top-up[^.]{0,60}/) || ['none'])[0]);
+      const calls0 = window.__sb.calls.length;
+      openDataCheck(); await wait(10);
+      const item = itemWith($('#datacheck-modal'), /Top up KenTrade/);
+      const cost = item && button(item, /^It[’']s a cost, don[’']t ask again$/);
+      ok(!!cost, 'B-37: a listed row offers "It\'s a cost, don\'t ask again"', item ? txt(item).slice(0, 200) : 'not listed');
+      if (cost) { cost.click(); await wait(10); }
+      await flushOutbox();
+      ok(cost && !txt($('#datacheck-modal')).includes('Top up KenTrade'), 'B-37: ...which takes it off the list');
+      ok(r.type === 'expense' && r.category === 'Investment' && r.amount === 1000, 'B-37: ...changes nothing in the row');
+      const writes = window.__sb.calls.slice(calls0).filter(c => c.op !== 'select' && c.table === 'transactions');
+      ok(!writes.length && !(state.outbox || []).some(o => o.table === 'transactions'), 'B-37: ...and sends nothing (it stays on this device until L-09)', JSON.stringify(writes).slice(0, 200));
+      closeDataCheck(); saveState(); loadState(); renderAll();
+      openDataCheck(); await wait(10);
+      ok(cost && !txt($('#datacheck-modal')).includes('Top up KenTrade'), 'B-37: after a reload it is still not listed');
+      const show = (() => { const it = itemWith($('#datacheck-modal'), /Moomoo deposit/); return it && button(it, /^Show$/); })();
+      ok(!!show, 'B-37: a listed row has a "Show" link');
+      if (show) { show.click(); await wait(50); }
+      const found = $(`#view-transactions .txn-row[data-tid="${r2x.id}"]`);
+      ok(show && !$('#datacheck-modal').classList.contains('open') && shown(found), 'B-37: Show closes Data check and finds the row in Transactions');
+      closeDataCheck();
+      const dev = await backupDevice();
+      ok((dev.cost_confirmed || []).map(String).includes(String(r.id)), 'B-37: the backup\'s device block holds cost_confirmed with that row', JSON.stringify(dev).slice(0, 200));
+      showView('settings'); setSettingsGroup('data'); await wait(10);
+      const row = $$('#view-settings .setting-row').find(x => /^Data check/.test(txt(x.querySelector('.setting-label'))));
+      ok(row && /Transfers that don.t pair up, expenses that may be top-ups, and budget alerts that look wrong/.test(txt(row)), 'B-37 (Q5): Settings › Data & backup has a "Data check" row', row ? txt(row).slice(0, 200) : 'none');
+      const now = row && button(row, /^Check now$/);
+      if (now) { now.click(); await wait(10); }
+      ok(now && $('#datacheck-modal').classList.contains('open'), 'B-37 (Q5): its "Check now" opens Data check');
+      closeDataCheck();
+    }, '1b');
+
+    // ── Data check words with nothing to look at ─────────────────────────────
+    await section('Data check', async () => {
+      state.transactions = state.transactions.filter(t => t.transferGroup || t.type !== 'expense' || t.category !== 'Investment');
+      state.budgets.forEach(b => { if (Number(b.alertAmount) === 80) b.alertAmount = 0; });
+      renderAll(); openDataCheck(); await wait(10);
+      const s = txt($('#datacheck-modal'));
+      ok(/Rows that may need a second look\. Nothing changes until you choose\./.test(s), 'B-37: the Data check intro reads "Rows that may need a second look. Nothing changes until you choose."', s.slice(0, 200));
+      ok(/Nothing to check\. Transfers pair up, no expense looks like a top-up, and every budget alert looks right\./.test(s), 'B-37/B-41: with nothing to look at, it says so for all three', s.slice(0, 300));
+    }, '1b');
+
+    // ── B-41 · Old budgets carrying the bug's S$80 ───────────────────────────
+    const b41 = (n, category, amount, alertAmount) => ({ id: uuid(n, 41), category, currency: 'SGD', amount, alertAmount, rollover: false });
+    const B41_CATS = ['Entertainment', 'Transport', 'Shopping', 'Travel'];
+    await section('B-41', async () => {
+      state.currency = 'SGD'; state.reviewMonth = state.filterMonth = M0;
+      const A = b41(1, 'Entertainment', 480, 80);
+      state.budgets = state.budgets.filter(b => !B41_CATS.includes(b.category)).concat([A, b41(2, 'Transport', 100, 80), b41(3, 'Shopping', 480, 384), b41(4, 'Travel', 500, 400)]);
+      state.userId = UID; renderAll();
+      const calls0 = window.__sb.calls.length;
+      openDataCheck(); await wait(10);
+      const s = txt($('#datacheck-modal'));
+      ok(/Entertainment: alert set to S\$80\.00 on a S\$480\.00 budget, probably from an old bug\./.test(s), 'B-41: S$80 on a S$480 budget is listed: "Entertainment: alert set to S$80.00 on a S$480.00 budget, probably from an old bug."', s.slice(0, 400));
+      ok(!/Transport: alert set to/.test(s) && !/Shopping: alert set to/.test(s) && !/Travel: alert set to/.test(s), 'B-41: not listed: S$80 on S$100, S$384 on S$480, S$400 on S$500');
+      const item = itemWith($('#datacheck-modal'), /Entertainment: alert set to/);
+      const auto = item && button(item, /^Set to automatic \(S\$384\.00\)$/), keep = item && button(item, /^Keep S\$80\.00$/);
+      ok(auto && keep, 'B-41: it offers "Set to automatic (S$384.00)" and "Keep S$80.00"', item ? txt(item).slice(0, 200) : 'not listed');
+      await flushOutbox();
+      ok(!window.__sb.calls.slice(calls0).some(c => c.op !== 'select') && !(state.outbox || []).length, '(control) opening Data check changes nothing');
+      if (keep) { keep.click(); await wait(10); }
+      await flushOutbox();
+      ok(keep && !/Entertainment: alert set to/.test(txt($('#datacheck-modal'))), 'B-41: after "Keep S$80.00" it is off the list');
+      ok(Number(state.budgets.find(b => b.id === A.id).alertAmount) === 80 && !window.__sb.calls.slice(calls0).some(c => c.table === 'budgets' && c.op !== 'select'), 'B-41: ...the alert stays S$80 and nothing is sent');
+      closeDataCheck(); saveState(); loadState(); renderAll();
+      openDataCheck(); await wait(10);
+      ok(keep && !/Entertainment: alert set to/.test(txt($('#datacheck-modal'))), 'B-41: ...and it does not come back after a reload');
+      closeDataCheck();
+      const dev = await backupDevice();
+      ok((dev.alert_kept || []).map(String).includes(String(A.id)), 'B-41: the backup\'s device block holds alert_kept with that budget', JSON.stringify(dev).slice(0, 200));
+    }, '1b');
+    await section('B-41 automatic', async () => {
+      state.currency = 'SGD'; state.reviewMonth = state.filterMonth = M0;
+      const A = b41(1, 'Entertainment', 480, 80);
+      state.budgets = state.budgets.filter(b => !B41_CATS.includes(b.category)).concat([A]);
+      state.transactions = state.transactions.filter(t => t.category !== 'Entertainment');
+      state.userId = UID; renderAll();
+      openDataCheck(); await wait(10);
+      const item = itemWith($('#datacheck-modal'), /Entertainment: alert set to/);
+      const auto = item && button(item, /^Set to automatic \(S\$384\.00\)$/);
+      const calls0 = window.__sb.calls.length;
+      if (auto) { auto.click(); await wait(10); }
+      await flushOutbox();
+      const ups = window.__sb.calls.slice(calls0).filter(c => c.op !== 'select');
+      ok(auto && ups.length === 1 && ups[0].table === 'budgets' && ups[0].op === 'update' && ups[0].patch && ups[0].patch.alert_amount === 0
+         && Object.keys(ups[0].patch).every(k => k === 'alert_amount' || k === 'updated_at') && JSON.stringify(ups[0].filters).includes(A.id),
+         'B-41: "Set to automatic" sends exactly one update, alert_amount 0, for that budget', JSON.stringify(ups.map(c => [c.table, c.op, c.patch, c.filters])).slice(0, 300));
+      const a = state.budgets.find(b => b.id === A.id);
+      ok(a && Number(a.alertAmount) === 0, 'B-41: ...and stores 0 (automatic)', a && a.alertAmount);
+      const lvl = amount => { const x = pfmtBudgetAlerts([a], [{ id: 'b41-x', date: M0 + '-01', type: 'expense', category: 'Entertainment', amount, currency: 'SGD', account: 'DBS Checking', description: 'Concert' }], M0, 'SGD')[0]; return x ? x.level : 'none'; };
+      ok(lvl(383.99) === 'none' && lvl(384) === 'near', 'B-41: ...after which it warns at 80% of the limit (S$384), not at S$80', `${lvl(80)} / ${lvl(383.99)} / ${lvl(384)}`);
+      closeDataCheck();
+    }, '1b');
+
+    // ── Q10 · A blank alert is automatic ─────────────────────────────────────
+    await section('Q10', async () => {
+      state.currency = 'SGD'; state.reviewMonth = state.filterMonth = M0;
+      // The placeholder shows in full: its text is no wider than the box.
+      const fit = el => { const cs = getComputedStyle(el), c = document.createElement('canvas').getContext('2d');
+        c.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+        // The text space is the box less its borders and padding. (In Chromium an
+        // input's clientWidth already leaves the padding out, so it can't be used
+        // here; QA's screenshot at 320px confirmed this measure.)
+        const px = k => parseFloat(cs[k]) || 0;
+        const w = c.measureText(el.placeholder).width, box = el.offsetWidth - px('borderLeftWidth') - px('borderRightWidth') - px('paddingLeft') - px('paddingRight');
+        return { ok: el.offsetWidth > 0 && w <= box + 0.5, text: el.placeholder, w: Math.ceil(w), box: Math.floor(box) }; };
+      const amt = v => { $('#budget-amount').value = v; $('#budget-amount').dispatchEvent(new Event('input', { bubbles: true })); };
+      const hint = () => txt($('#budget-alert-hint'));
+      const box = () => $('#budget-alert');
+      // At 390px and on a laptop the figure is in the box (PLAN Q10). Below
+      // that the box may fall back to "Auto (80%)" when the figure would not
+      // fit, as long as the hint names it; nothing is ever cut off.
+      const small = innerWidth < 360;
+      const inBox = (want, short, figure) => { const f = fit(box());
+        return { ok: f.ok && (box().placeholder === want || (small && box().placeholder === short && hint().includes(figure))), f, hint: hint() }; };
+      openBudgetModal(); setSelectVal('budget-cat', 'Bills'); $('#budget-currency').value = 'SGD'; $('#budget-currency').dispatchEvent(new Event('change', { bubbles: true }));
+      amt(''); await wait(5);
+      ok(box().placeholder === 'Auto (80%)', 'Q10: with no limit typed, the alert box says "Auto (80%)"', box().placeholder);
+      ok(hint() === 'Leave blank for automatic: 80% of the limit. Or type an amount.', 'Q10: ...and the hint "Leave blank for automatic: 80% of the limit. Or type an amount."', hint());
+      amt('1000'); await wait(5);
+      const f1 = inBox('Auto · 800.00 (80%)', 'Auto (80%)', 'S$800.00');
+      ok(f1.ok, `Q10: with S$1,000 typed the box shows "Auto · 800.00 (80%)" in full at ${innerWidth}px${small ? ' (or "Auto (80%)" with the figure in the hint)' : ''}`, JSON.stringify(f1));
+      ok(hint() === 'Leave blank for automatic: 80% of the limit, S$800.00 this month. Or type an amount.', 'Q10: ...and the hint names S$800.00 this month', hint());
+      amt('15432'); await wait(5);
+      const want2 = box().placeholder.includes(',') ? 'Auto · 12,345.60 (80%)' : 'Auto · 12345.60 (80%)';
+      const f2 = inBox(want2, 'Auto (80%)', '12,345.60');
+      ok(f2.ok, `Q10: "Auto · 12,345.60 (80%)" shows in full at ${innerWidth}px${small ? ' (or the short form)' : ''}`, JSON.stringify(f2));
+      amt('1000');
+      await saveBudget(); await wait(20);
+      const nb = state.budgets.find(b => b.category === 'Bills' && b.currency === 'SGD');
+      ok(nb && Number(nb.alertAmount) === 0, 'Q10: a new budget with the alert left blank stores 0 (automatic), not 800', nb && nb.alertAmount);
+      state.budgets.push({ id: 'q10-e', category: 'Gifts', currency: 'SGD', amount: 500, alertAmount: 300, rollover: false });
+      openBudgetModal('q10-e'); await wait(5);
+      ok(box().value === '300', '(control) editing a budget shows its stored alert (300)', box().value);
+      box().value = ''; await saveBudget(); await wait(20);
+      ok(Number(state.budgets.find(b => b.id === 'q10-e').alertAmount) === 0, 'Q10: clearing the box and saving stores 0', state.budgets.find(b => b.id === 'q10-e').alertAmount);
+      state.budgets.push({ id: 'q10-r', category: 'Travel', currency: 'SGD', amount: 400, alertAmount: 0, rollover: true });
+      state.transactions = state.transactions.filter(t => !(t.category === 'Travel' && (t.currency || 'SGD') === 'SGD' && (t.date.startsWith(M1) || t.date.startsWith(M0))));
+      addTxn({ date: M1 + '-10', type: 'expense', category: 'Travel', amount: 100, currency: 'SGD', account: 'DBS Checking', description: 'Bus pass' });
+      ok(getBudgetLimit(state.budgets.find(b => b.id === 'q10-r'), M0) === 700, '(set-up) S$400 with S$300 rolled over makes a S$700 limit', getBudgetLimit(state.budgets.find(b => b.id === 'q10-r'), M0));
+      openBudgetModal('q10-r'); await wait(5);
+      const f4 = inBox('Auto · 560.00 (80%)', 'Auto (80%)', 'S$560.00');
+      ok(f4.ok, 'Q10: S$400 + S$300 rolled over shows "Auto · 560.00 (80%)" (nit 4: roll over included)', JSON.stringify(f4));
+      ok(hint() === 'Leave blank for automatic: 80% of the limit, S$560.00 this month with roll over. Or type an amount.', 'Q10: ...and the hint says "with roll over"', hint());
+      closeBudgetModal();
+      state.language = 'zh'; applyLanguage();
+      openBudgetModal(); setSelectVal('budget-cat', 'Bills'); amt('1000'); await wait(5);
+      const f3 = inBox('自动 · 800.00（80%）', '自动（80%）', 'S$800.00');
+      ok(f3.ok, `Q10: in Chinese the box shows "自动 · 800.00（80%）" in full at ${innerWidth}px${small ? ' (or "自动（80%）")' : ''}`, JSON.stringify(f3));
+      ok(hint() === '留空即为自动：限额的 80%，本月为 S$800.00。也可以输入金额。', 'Q10: ...and the Chinese hint', hint());
+      closeBudgetModal();
+      state.language = 'en'; applyLanguage();
+    }, '1b');
+
+    // ── Nit 5 · Complete backup names your notes ─────────────────────────────
+    await section('Nit 5', async () => {
+      const row = () => $$('#view-settings .setting-row').find(r => r.querySelector('[onclick*="exportFullBackup"]'));
+      showView('settings'); setSettingsGroup('data'); await wait(5);
+      ok(row() && txt(row()).includes('Accounts, transactions, budgets, bills, goals, categories, your notes and your profile, in one file'),
+         'Nit 5: Complete backup reads "Accounts, transactions, budgets, bills, goals, categories, your notes and your profile, in one file"', row() && txt(row()).slice(0, 200));
+      state.language = 'zh'; applyLanguage(); renderAll(); showView('settings'); setSettingsGroup('data'); await wait(5);
+      ok(row() && txt(row()).includes('账户、交易、预算、账单、目标、类别、你的备注和个人资料，合在一个文件里'), 'Nit 5: ...and in Chinese', row() && txt(row()).slice(0, 200));
+      state.language = 'en'; applyLanguage();
+    }, '1b');
+
     // ── OLD-1 · A book saved by the old app opens unchanged ──────────────────
     const FX = window.__FIXTURE;
-    await section('OLD-1', async () => {
-      ok(FX && FX.book, 'OLD-1: the old-book fixture is loaded (test/e2e/fixtures/)');
-      if (!FX) return;
-      localStorage.setItem(LS_KEY, FX.book);
-      ok(loadState(), 'OLD-1: the app reads the old saved book');
-      renderAll(); await wait(30);
-      const d = diff(FX.figures, figures(FX.months));
-      ok(d.length === 0, `OLD-1: every balance, statement month, budget, bill and goal is what the old app (${FX.rev}) showed`, d.join(' | '));
-      // Opening every page and saving again changes nothing that was there.
-      PAGES.forEach(v => showView(v)); await wait(30);
-      saveState();
-      const was = JSON.parse(FX.bookResaved || FX.book), now = lsBook();
-      const changed = Object.keys(was).filter(k => JSON.stringify(was[k]) !== JSON.stringify(now[k]));
-      ok(changed.length === 0, `OLD-1: saving it again leaves every stored field as the old app (${FX.rev}) left it`, changed.map(k => k + ': ' + diff(was[k], now[k]).slice(0, 2).join(' ; ')).join(' | '));
-      ok(!/NaN|undefined/.test(document.querySelector('.main').textContent), 'OLD-1: no page shows NaN or undefined with the old book');
-    });
+    // B-36 takes market moves and balance corrections out of income and
+    // spending on purpose; Net, balances, Money in and out and the rest stay.
+    // The rule, written here independently of the app's:
+    const adjustKind = t => t.transferGroup ? null : t.category === 'Gain/Loss' ? 'market' : t.category === 'Balance correction' ? 'correction'
+      : (t.category === 'Other' && String(t.description || '').trim() === 'Balance correction' && String(t.notes || '').indexOf('Balance updated to ') === 0) ? 'correction' : null;
+    const ADJ_CATS = ['Gain/Loss', 'Balance correction', 'Other'];
+    const catKey = c => (c === 'Investment costs' ? 'Investment' : c);
+    // Income and spending as totals, and per category except the ones B-36 moves.
+    function canon(figs) {
+      const f = JSON.parse(JSON.stringify(figs));
+      Object.values(f.statements).forEach(list => list.forEach(s => {
+        s.incomeTotal = r2((s.income || []).reduce((x, i) => x + i.amt, 0));
+        s.spendingTotal = r2((s.spending || []).reduce((x, i) => x + i.amt, 0));
+        s.income = (s.income || []).filter(i => !ADJ_CATS.includes(catKey(i.cat))).map(i => [catKey(i.cat), i.amt]);
+        s.spending = (s.spending || []).filter(i => !ADJ_CATS.includes(catKey(i.cat))).map(i => [catKey(i.cat), i.amt, i.spent, i.back]);
+      }));
+      return f;
+    }
+    // The old app's figures, moved as B-36 says they move (only with 1b).
+    function expected(figs, txns, fallback) {
+      const want = canon(figs);
+      if (!runs('1b')) return want;
+      const adj = {};
+      txns.filter(adjustKind).forEach(t => { const k = t.date.slice(0, 7) + '|' + (t.currency || fallback); const a = adj[k] = adj[k] || { in: 0, out: 0, other: 0 };
+        if (t.type === 'income') a.in += +t.amount; else if (t.type === 'expense') { a.out += +t.amount; if (t.category === 'Other') a.other += +t.amount; } });
+      Object.keys(want.statements).forEach(mk => want.statements[mk].forEach(s => { const a = adj[mk + '|' + s.cur]; if (!a) return;
+        s.kept = r2(s.kept - a.in + a.out); s.incomeTotal = r2(s.incomeTotal - a.in); s.spendingTotal = r2(s.spendingTotal - a.out); }));
+      Object.keys(want.budgets).forEach(mk => want.budgets[mk].forEach(b => { const a = adj[mk + '|' + b[1]]; if (a && b[0] === 'Other') b[2] = r2(b[2] - a.other); }));
+      return want;
+    }
+    // Every fixture: the book and backup each live app made (4161637 wrote
+    // format 2, 4ee10e7 format 3). The owner may hold either.
+    const FIXES = window.__FIXTURES || (FX ? [FX] : []);
+    ok(FIXES.length > 0, 'OLD: the old-book fixtures are loaded (test/e2e/fixtures/)', 'none found');
+    for (const FX of FIXES) {
+      const oldTxns = () => { try { return JSON.parse(FX.book).transactions || []; } catch (e) { return []; } };
+      const moved = () => runs('1b') ? ` (B-36's moves expected: ${oldTxns().filter(adjustKind).length} rows)` : '';
+      await section(`OLD-1 ${FX.rev}`, async () => {
+        localStorage.setItem(LS_KEY, FX.book);
+        ok(loadState(), `OLD-1: the app reads the book the old app (${FX.rev}) saved`);
+        renderAll(); await wait(30);
+        const d = diff(expected(FX.figures, oldTxns(), 'SGD'), canon(figures(FX.months)));
+        ok(d.length === 0, `OLD-1: every balance, statement month, budget, bill and goal is what the old app (${FX.rev}) showed${moved()}`, d.join(' | '));
+        // Opening every page and saving again changes nothing that was there.
+        PAGES.forEach(v => showView(v)); await wait(30);
+        saveState();
+        const was = JSON.parse(FX.bookResaved || FX.book), now = lsBook();
+        const changed = Object.keys(was).filter(k => JSON.stringify(was[k]) !== JSON.stringify(now[k]));
+        ok(changed.length === 0, `OLD-1: saving it again leaves every stored field as the old app (${FX.rev}) left it`, changed.map(k => k + ': ' + diff(was[k], now[k]).slice(0, 2).join(' ; ')).join(' | '));
+        ok(!/NaN|undefined/.test(document.querySelector('.main').textContent), `OLD-1: no page shows NaN or undefined with the ${FX.rev} book`);
+      }, 'old');
 
-    // ── OLD-2 · A format-2 backup restores unchanged ─────────────────────────
-    await section('OLD-2', async () => {
-      ok(FX && FX.backup, 'OLD-2: the format-2 backup fixture is loaded');
-      if (!FX) return;
-      const v2 = JSON.parse(FX.backup);
-      ok(v2.pfmt_backup && v2.pfmt_backup.format_version === 2, 'OLD-2: the fixture is a format-2 file', v2.pfmt_backup && v2.pfmt_backup.format_version);
-      await loadFromServer(v2ToServer(v2, UID));
-      const d = diff(FX.figures, figures(FX.months));
-      ok(d.length === 0, 'OLD-2: restored from the format-2 file, every balance, statement month, budget, bill and goal is the same', d.join(' | '));
-      // What the app writes now still holds every value the old file held.
-      localStorage.setItem(LS_KEY, FX.book); loadState(); renderAll();
-      const now = await captureDownload(() => exportFullBackup());
-      let f = null; try { f = JSON.parse(now.text); } catch (e) {}
-      const lost = [];
-      if (f && f.pfmt_backup.format_version === 3) {
-        const byId = (rows, id) => (rows || []).find(r => r.id === id);
-        const same = (x, y) => x === y || ((x === '' || x === null || x === undefined) && (y === '' || y === null || y === undefined)) || (typeof x === 'number' && Math.abs(x - y) < 0.005);
-        const check = (table, rows, map) => rows.forEach(r => { const n = byId(f[table], r.sys_id); if (!n) { lost.push(`${table} ${r.sys_id} missing`); return; }
-          Object.entries(map).forEach(([oldK, newK]) => { if (!same(r[oldK], n[newK])) lost.push(`${table}.${oldK}: ${JSON.stringify(r[oldK])} → ${JSON.stringify(n[newK])}`); }); });
-        const same1 = ks => Object.fromEntries(ks.map(k => [k, k]));
-        check('transactions', v2.transactions, same1(['date', 'type', 'amount', 'description', 'category', 'account', 'currency', 'notes', 'transfer_group', 'transfer_peer', 'is_recurring', 'recurring_frequency', 'next_run_date', 'recurring_source']));
-        check('accounts', v2.accounts, same1(['name', 'type', 'institution', 'currency', 'starting_balance', 'is_active', 'icon', 'sort_order']));
-        check('budgets', v2.budgets, same1(['category', 'amount', 'currency', 'alert_amount', 'rollover']));
-        check('goals', v2.goals, Object.assign(same1(['name', 'icon', 'target', 'current', 'target_date', 'remarks', 'currency', 'linked_account']), { monthly_contribution: 'monthly' }));
-        check('bills', v2.bills, same1(['name', 'amount', 'currency', 'category', 'account', 'due_day', 'amount_varies', 'is_active', 'notes']));
-        Object.keys(v2.preferences).forEach(k => { if (!same(v2.preferences[k], (f.preferences || {})[k])) lost.push(`preferences.${k}`); });
-      } else lost.push('the app does not write format 3 yet (B-04)');
-      ok(lost.length === 0, 'OLD-2: a backup made now holds every value the format-2 file held', lost.slice(0, 8).join(' | '));
-    });
+      await section(`OLD-2 ${FX.rev}`, async () => {
+        const old = JSON.parse(FX.backup), fmt = old.pfmt_backup && old.pfmt_backup.format_version;
+        ok(fmt === 2 || fmt === 3, `OLD-2: the ${FX.rev} backup is format 2 or 3`, fmt);
+        await loadFromServer(fmt === 2 ? v2ToServer(old, UID) : v3ToServer(old, UID));
+        const d = diff(expected(FX.figures, oldTxns(), 'SGD'), canon(figures(FX.months)));
+        ok(d.length === 0, `OLD-2: restored from the format-${fmt} file (${FX.rev}), every balance, statement month, budget, bill and goal is the same${moved()}`, d.join(' | '));
+        // What the app writes now still holds every value the old file held.
+        localStorage.setItem(LS_KEY, FX.book); loadState(); renderAll();
+        const now = await captureDownload(() => exportFullBackup());
+        let f = null; try { f = JSON.parse(now.text); } catch (e) {}
+        const lost = [];
+        if (f && f.pfmt_backup.format_version === 3) {
+          const byId = (rows, id) => (rows || []).find(r => r.id === id);
+          const same = (x, y) => x === y || ((x === '' || x === null || x === undefined) && (y === '' || y === null || y === undefined)) || (typeof x === 'number' && Math.abs(x - y) < 0.005)
+            || JSON.stringify(x) === JSON.stringify(y);
+          const check = (table, rows, map, key) => (rows || []).forEach(r => { const n = byId(f[table], r[key]); if (!n) { lost.push(`${table} ${r[key]} missing`); return; }
+            Object.entries(map).forEach(([oldK, newK]) => { if (!same(r[oldK], n[newK])) lost.push(`${table}.${oldK}: ${JSON.stringify(r[oldK])} → ${JSON.stringify(n[newK])}`); }); });
+          const same1 = ks => Object.fromEntries(ks.map(k => [k, k]));
+          if (fmt === 2) {
+            check('transactions', old.transactions, same1(['date', 'type', 'amount', 'description', 'category', 'account', 'currency', 'notes', 'transfer_group', 'transfer_peer', 'is_recurring', 'recurring_frequency', 'next_run_date', 'recurring_source']), 'sys_id');
+            check('accounts', old.accounts, same1(['name', 'type', 'institution', 'currency', 'starting_balance', 'is_active', 'icon', 'sort_order']), 'sys_id');
+            check('budgets', old.budgets, same1(['category', 'amount', 'currency', 'alert_amount', 'rollover']), 'sys_id');
+            check('goals', old.goals, Object.assign(same1(['name', 'icon', 'target', 'current', 'target_date', 'remarks', 'currency', 'linked_account']), { monthly_contribution: 'monthly' }), 'sys_id');
+            check('bills', old.bills, same1(['name', 'amount', 'currency', 'category', 'account', 'due_day', 'amount_varies', 'is_active', 'notes']), 'sys_id');
+          } else {
+            // Format 3 is database rows: every column of every row, by id.
+            ['accounts', 'transactions', 'budgets', 'goals', 'bills', 'notes'].forEach(t => check(t, old[t], same1([...new Set((old[t] || []).flatMap(Object.keys))]), 'id'));
+            Object.keys(old.device || {}).forEach(k => { if (!same(old.device[k], (f.device || {})[k])) lost.push(`device.${k}`); });
+          }
+          Object.keys(old.preferences || {}).forEach(k => { if (!same(old.preferences[k], (f.preferences || {})[k])) lost.push(`preferences.${k}`); });
+        } else lost.push('the app does not write format 3 (B-04)');
+        ok(lost.length === 0, `OLD-2: a backup made now holds every value the format-${fmt} file (${FX.rev}) held`, lost.slice(0, 8).join(' | '));
+      }, 'old');
+    }
 
     finish();
   }, 120);

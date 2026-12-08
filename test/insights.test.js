@@ -40,7 +40,7 @@ function extract(name) {
   }
   throw new Error(`could not find ${name} in index.html`);
 }
-const NAMES = ['PFMT_CLAIMS_CATEGORY', 'pfmtIsFlow', 'pfmtPaybackOffsets', 'pfmtPrevMonth', 'pfmtDaysInMonth', 'pfmtBudgetSpent',
+const NAMES = ['PFMT_CLAIMS_CATEGORY', 'pfmtIsFlow', 'PFMT_MARKET_CATEGORY', 'PFMT_CORRECTION_CATEGORY', 'pfmtAdjustKind', 'pfmtIsEarnOrSpend', 'pfmtPaybackOffsets', 'pfmtPrevMonth', 'pfmtDaysInMonth', 'pfmtBudgetSpent',
   'pfmtCategorySpentTo', 'PFMT_TREND_MIN_PCT', 'PFMT_TREND_MIN_AMT', 'pfmtSpendTrends', 'budgetSuggestions',
   'txnBalanceEffect', 'effectiveBal', 'balanceOn', 'yearReview'];
 const state = { currency: 'SGD', transactions: [], accounts: [] };

@@ -40,7 +40,7 @@ function extract(name) {
   }
   throw new Error(`could not find ${name} in index.html`);
 }
-const NAMES = ['txnBalanceEffect', 'effectiveBal', 'GAIN_LOSS_CATEGORY', 'isMarketAccount', 'balanceOn', 'balanceUpdateRow',
+const NAMES = ['txnBalanceEffect', 'effectiveBal', 'PFMT_MARKET_CATEGORY', 'PFMT_CORRECTION_CATEGORY', 'pfmtIsFlow', 'pfmtAdjustKind', 'pfmtIsEarnOrSpend', 'GAIN_LOSS_CATEGORY', 'isMarketAccount', 'balanceOn', 'balanceUpdateRow',
   'CUR_SYM', 'fmtWithCur', 'fmtSigned', 'FX_KNOWN', 'fxCode', 'fxRate', 'fxCurrencies', 'netWorthInHome'];
 const state = { currency: 'SGD', transactions: [], accounts: [] };
 const API = new Function('state', NAMES.map(extract).join('\n') + `; return {${NAMES.join(',')}};`)(state);
@@ -90,7 +90,10 @@ for (let b = 0; b < 400; b++) {
     ok(row.type === (actual > had ? 'income' : 'expense'), 'more than the app had is money in; less is money out');
     const market = acc.type === 'Investment' || acc.type === 'Crypto';
     ok(market ? row.category === 'Gain/Loss' && row.description === (actual > had ? 'Market gain' : 'Market loss')
-              : row.category === 'Other' && row.description === 'Balance correction', 'an investment or crypto account records a gain or loss; any other, a correction', `${acc.type}: ${row.category} / ${row.description}`);
+              : row.category === 'Balance correction' && row.description === 'Balance correction', 'an investment or crypto account records a gain or loss; any other, a correction', `${acc.type}: ${row.category} / ${row.description}`);
+    // B-36: either row is a balance adjustment, never income or spending.
+    ok(API.pfmtAdjustKind(row) === (market ? 'market' : 'correction') && !API.pfmtIsEarnOrSpend(row),
+       'the row is read as a market move or a correction, never as income or spending', `${row.category} → ${API.pfmtAdjustKind(row)}`);
     const before = state.accounts.map(a => [a, ['2025-12-31', date, '2026-12-31', day()].map(d => API.balanceOn(a, d))]);
     state.transactions.push({ id: 'upd' + k, ...row });
     ok(API.balanceOn(acc, date) === actual, 'afterwards that day ends at exactly the balance typed', `${API.balanceOn(acc, date)} vs ${actual}`);

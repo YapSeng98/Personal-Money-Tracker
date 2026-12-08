@@ -442,7 +442,7 @@
       $$('button', dcItem(/Monthly Investment MY/)).find(b => /Delete/.test(b.textContent)).click(); await wait(10);
       ok(!state.transactions.some(t => t.transferGroup === 'tg_ghost') && pairProblems().length === 1, 'data check: Delete removes both rows of the ghost');
       $$('button', dcItem(/Self move/)).find(b => /Delete/.test(b.textContent)).click(); await wait(10);
-      ok(/proper pair/.test($('#datacheck-list').textContent), 'data check: an empty review says everything is a proper pair');
+      ok(/Nothing to check\. Transfers pair up/.test($('#datacheck-list').textContent), 'data check: an empty review says there is nothing to check (transfers pair up)', $('#datacheck-list').textContent);
       closeDataCheck();
       state.transactions = state.transactions.filter(t => t.id !== 'lone-1');
       state.filterMonth = M1; renderAll();
@@ -1178,7 +1178,7 @@
         const n0 = state.transactions.length;
         await saveBalanceUpdate(); await wait(10);
         const corr = state.transactions[0];
-        ok(state.transactions.length === n0 + 1 && corr.type === 'income' && corr.amount === 123.45 && corr.account === 'DBS Checking' && corr.category === 'Other' && corr.description === 'Balance correction',
+        ok(state.transactions.length === n0 + 1 && corr.type === 'income' && corr.amount === 123.45 && corr.account === 'DBS Checking' && corr.category === 'Balance correction' && corr.description === 'Balance correction',
            'update balance: one row brings the account to the balance typed', JSON.stringify(corr));
         ok(near(effectiveBal(dbs), r2(had + 123.45)) && !$('#balance-modal').classList.contains('open'), 'update balance: the account now shows exactly that balance');
         ok($('.account-bal', rowOf('DBS Checking')).textContent === fmtWithCur(r2(had + 123.45), 'SGD'), 'update balance: the Accounts page shows the new balance', $('.account-bal', rowOf('DBS Checking')).textContent);
@@ -1188,7 +1188,7 @@
         state.transactions.push({ id: 'bx-later', type: 'income', amount: 50, description: 'Deposit', category: 'Investment', account: 'Binance Test', date: addDaysStr(localDateStr(), -1), currency: 'USDT', created: '' });
         $('#bal-date').value = day; $('#bal-date').dispatchEvent(new Event('change'));
         typeIn(900);
-        ok(/−USDT 100\.00/.test($('#bal-diff').textContent) && /loss \(Gain\/Loss\)/.test($('#bal-diff').textContent), 'update balance: an exchange account\'s difference is a gain or loss', $('#bal-diff').textContent);
+        ok(/−USDT 100\.00/.test($('#bal-diff').textContent) && /recorded as a market loss on/.test($('#bal-diff').textContent) && !/Gain\/Loss/.test($('#bal-diff').textContent), 'update balance: an exchange account\'s difference is a market gain or loss', $('#bal-diff').textContent);
         await saveBalanceUpdate(); await wait(10);
         const loss = state.transactions[0];
         ok(loss.type === 'expense' && loss.amount === 100 && loss.category === 'Gain/Loss' && loss.description === 'Market loss' && loss.date === day && loss.currency === 'USDT',

@@ -27,7 +27,7 @@
  *                                         (screenshots of every screen, scrolled top to bottom;
  *                                          --open=set-<group> opens a Settings tab, so use it
  *                                          with --pages=settings)
- *       node test/e2e/run.js --fixes [--no-offline] [--rev=4161637]
+ *       node test/e2e/run.js --fixes[=1b|all] [--no-offline] [--rev=4161637] [--fixture=REV]
  *                                         (fixes.js: one check per fixed bug in PLAN.md, named by
  *                                          its ID, at laptop and phone size, plus B-05's offline
  *                                          run and the old-data gate: a book saved and a format-2
@@ -118,9 +118,16 @@ function appFile(name, rev) {
 
 // The old-data fixtures (--make-fixtures), newest first, for the --fixes run.
 const FIXTURES = path.join(__dirname, 'fixtures');
+// The old-data gate reads the book made by the live app (--fixture=REV for
+// another): 4ee10e7 is push 1. Update it when a push goes live.
+const FIXTURE_REV = '4ee10e7';
 function fixtureScript() {
+  const want = (process.argv.find(a => a.startsWith('--fixture=')) || '').slice(10) || FIXTURE_REV;
   const files = fs.existsSync(FIXTURES) ? fs.readdirSync(FIXTURES).filter(f => /^old-book-.*\.json$/.test(f)).sort().reverse() : [];
-  return files.length ? `window.__FIXTURE = ${fs.readFileSync(path.join(FIXTURES, files[0]), 'utf8')};` : '';
+  // The chosen one first; the old-data gate checks every one (--fixture=REV: only that one).
+  const only = process.argv.some(a => a.startsWith('--fixture='));
+  const pick = files.filter(f => f === `old-book-${want}.json`).concat(only ? [] : files.filter(f => f !== `old-book-${want}.json`));
+  return pick.length ? `window.__FIXTURES = [${pick.map(f => fs.readFileSync(path.join(FIXTURES, f), 'utf8')).join(',')}]; window.__FIXTURE = window.__FIXTURES[0];` : '';
 }
 
 function buildPage(dir, backup, user, { rev, fixture } = {}) {
@@ -528,7 +535,10 @@ async function main() {
   const argOf = name => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : null; };
   // --rev=4161637: the app as it was at that commit (to show a check fails before its fix).
   const rev = (process.argv.find(a => a.startsWith('--rev=')) || '').slice(6) || null;
-  const url = buildPage(dir, argOf('--backup'), argOf('--user'), { rev, fixture: process.argv.includes('--fixes') });
+  // --fixes=1b or --fixes=all: which plan items fixes.js checks (default Batch 1).
+  const fixesArg = process.argv.find(a => a === '--fixes' || a.startsWith('--fixes='));
+  const batch = fixesArg && fixesArg.includes('=') ? fixesArg.split('=')[1] : '1';
+  const url = buildPage(dir, argOf('--backup'), argOf('--user'), { rev, fixture: !!fixesArg });
   chromePath = chrome;
   browser = await launch(chrome);
 
@@ -560,13 +570,16 @@ async function main() {
     } finally { browser.stop(); fs.rmSync(dir, { recursive: true, force: true }); }
     return;
   }
-  if (process.argv.includes('--fixes')) {
+  if (fixesArg) {
     // The checks for fixed bugs (fixes.js) at laptop and phone size, the
     // old-data gate, and B-05's offline run. --rev=4161637 runs them on the
     // app before the fixes, where each B- check should fail.
     try {
-      for (const run of [{ name: 'fixes, laptop (1366px, Nebula)', query: '?view=fixes&theme=nebula', size: { width: 1366, height: 768, mobile: false } },
-                         { name: 'fixes, phone (390px, Aurora)', query: '?view=fixes&theme=aurora', size: { width: 390, height: 844, mobile: true } }]) {
+      const fixRuns = [{ name: 'fixes, laptop (1366px, Nebula)', query: `?view=fixes&theme=nebula&batch=${batch}`, size: { width: 1366, height: 768, mobile: false } },
+                    { name: 'fixes, phone (390px, Aurora)', query: `?view=fixes&theme=aurora&batch=${batch}`, size: { width: 390, height: 844, mobile: true } }];
+      // 1b's Q10 also needs the alert box to fit on the smallest phone.
+      if (batch !== '1') fixRuns.push({ name: 'fixes, small phone (320px, Command Center)', query: `?view=fixes&theme=command&batch=${batch}`, size: { width: 320, height: 640, mobile: true } });
+      for (const run of fixRuns) {
         const { results, errors, retried } = await checked(url + run.query, run.size);
         if (retried) console.log(`  (${run.name}: the browser froze; ran again in a fresh one)`);
         const bad = results.filter(r => !r.ok);
@@ -584,7 +597,7 @@ async function main() {
         errors.forEach(e => console.log(`  ✗ page error: ${e.slice(0, 300)}`));
       }
     } finally { browser.stop(); fs.rmSync(dir, { recursive: true, force: true }); }
-    console.log(`\n${failed ? 'FAIL' : 'PASS'} — fixes${rev ? ` (app at ${rev})` : ''}${failed ? `: ${failed} problem${failed > 1 ? 's' : ''}` : ''}`);
+    console.log(`\n${failed ? 'FAIL' : 'PASS'} — fixes, batch ${batch}${rev ? ` (app at ${rev})` : ''}${failed ? `: ${failed} problem${failed > 1 ? 's' : ''}` : ''}`);
     process.exit(failed ? 1 : 0);
   }
   if (process.argv.includes('--pdf')) {

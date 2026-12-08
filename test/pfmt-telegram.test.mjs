@@ -15,8 +15,8 @@
  *     person owes about that much (≤ 1.25×); a claim paid back always goes in
  *     Claims; anything else is income; no existing row is ever changed.
  */
-import { parseQuickAdd, chooseAccount, pickAccount, chooseCategory, owedItems, findOwed, sameSecret, webhookSecret } from '../supabase/functions/pfmt-telegram/parse.js';
-import { pfmtBudgetSpent } from '../supabase/functions/pfmt-notify/shared-money-rules.js';
+import { parseQuickAdd, chooseAccount, pickAccount, chooseCategory, topUpInto, withdrawalFrom, owedItems, findOwed, sameSecret, webhookSecret } from '../supabase/functions/pfmt-telegram/parse.js';
+import { pfmtBudgetSpent } from '../supabase/functions/_shared/shared-money-rules.js';
 import fs from 'node:fs';
 
 let pass = 0, fail = 0;
@@ -58,6 +58,21 @@ ok(same(P('got 46 from alex pay back'), { type: 'income', amount: 46, descriptio
 ok(P('claim taxi 18.40').claim === true && P('taxi 18.40 to claim').claim === true && same(P('taxi 18.40 claim'), { type: 'expense', amount: 18.4, description: 'taxi', hint: '', claim: true }),
    'a claim word first, last, or after "to" marks spending to claim (and is not taken as an account)', JSON.stringify(P('taxi 18.40 claim')));
 ok(!('claim' in P('insurance claim excess 500')), 'a claim word in the middle ("insurance claim excess 500") is just a description');
+// S-06 (Finance): a pay word with just an amount is money in; with more words, as typed.
+for (const m of ['salary 4000', '4000 salary', 'bonus 2000 dbs', 'interest 3.50', 'wages 2000', 'allowance 200', 'commission 500',
+                 'dbs dividend 120', 'payroll 3800', 'dividends 50', '+250 maid salary', 'income 750 maid salary'])
+  ok(P(m).type === 'income', `S-06: "${m}" is money in`, JSON.stringify(P(m)));
+ok(P('bonus 2000 dbs').hint === 'dbs' && P('bonus 2000 dbs').description === 'bonus', 'S-06: an account after the amount is still a hint');
+// Finance: a cost word means a cost of the dividend or payroll; bare "pay" is you paying.
+for (const m of ['dividend tax 30', 'payroll fee 25', 'payroll software 30', 'dividends charges 5', 'dividend withholding taxes 12', 'payroll subscription 40', 'pay 50'])
+  ok(P(m).type === 'expense', `S-06: "${m}" stays spending`, JSON.stringify(P(m)));
+for (const m of ['dbs dividend 120', '+30 dividend tax', 'got 30 dividend tax refund', '+50 pay', 'got 50 pay', 'dividend 50 tax-free', 'tax free dividend 50'])
+  ok(P(m).type === 'income', `S-06: "${m}" is money in`, JSON.stringify(P(m)));
+for (const m of ['-4000 salary', '-50 bonus', 'salary -4000', '-120 dbs dividend', '-3800 payroll'])
+  ok(P(m).type === 'expense', `S-06: a typed minus is money out: "${m}" stays spending`, JSON.stringify(P(m)));
+for (const m of ['maid salary 750', 'helper wages 600', 'pay rent 1500', 'card interest 25', 'agent commission 300', 'kids allowance 50',
+                 'pay back 46', 'pay back alex 20'])
+  ok(P(m).type === 'expense', `S-06: "${m}" stays spending`, JSON.stringify(P(m)));
 ok(P('+50 S$').currency === 'SGD' && P('+50 S$').amount === 50 && P('lunch 12 S$').currency === 'SGD', 'S$ may follow the amount');
 ok(P('rent 1,234.50').amount === 1234.5 && P('rent 1,234.50').description === 'rent', 'thousands separators');
 ok(P('S$8 coffee').amount === 8 && P('S$8 coffee').description === 'coffee', 'a currency sign before the amount');
@@ -159,6 +174,8 @@ const ENV = { SUPABASE_URL: 'https://proj.supabase.co', SUPABASE_SERVICE_ROLE_KE
 globalThis.Deno = { env: { get: k => ENV[k] }, serve: h => { handler = h; } };
 const sent = [], inserted = [], deleted = [], hooks = [];
 let PREFS = [{ user_id: 'u1', currency: 'SGD' }];
+let ACCOUNTS = ACC;
+const accountsAsked = [];
 const ADDED = [];
 const owedAsked = [], idsAsked = [], rewrites = [];
 let OWED = [], EXTRA = [], RECENT_ROWS = null;
@@ -170,7 +187,7 @@ globalThis.fetch = async (url, init = {}) => {
   if (u.includes('/auth/v1/user')) return init.headers.Authorization === 'Bearer good-jwt' ? J({ id: 'u1' })
                                      : init.headers.Authorization === 'Bearer other-jwt' ? J({ id: 'u2' }) : J({}, 401);
   if (u.includes('/rest/v1/preferences')) return J(u.includes('telegram_chat_id=eq.555') ? PREFS : []);
-  if (u.includes('/rest/v1/accounts')) return J(ACC);
+  if (u.includes('/rest/v1/accounts')) { accountsAsked.push(u); return J(ACCOUNTS); }
   if (u.includes('/rest/v1/transactions')) {
     if (init.method === 'POST') {
       const row = JSON.parse(init.body);
@@ -272,6 +289,115 @@ ok(recentAsked.length && recentAsked.every(u => !u.includes('transfer_group=is.n
    'the transfer test is done after the read, not by the server\'s is.null', recentAsked[recentAsked.length - 1]);
 RECENT_ROWS = null;
 
+// ── money into your own investment account adds nothing (B-37 (4)) ──
+{
+  const INV = [...ACC, { name: 'KenTrade', type: 'Investment', currency: 'MYR' }, { name: 'Moomoo', type: 'Investment', currency: 'SGD' },
+               { name: 'Crypto', type: 'Crypto', currency: 'USD' }, { name: 'Old Fund', type: 'Investment', currency: 'SGD', is_active: false },
+               { name: 'Binance Spot', type: 'Crypto', currency: 'SGD' }, { name: 'Moomoo 2', type: 'Investment', currency: 'SGD' }];
+  const T = (m, paying = 'DBS Checking', learned = 'Other') => topUpInto(P(m), INV, paying, learned);
+  ok(same(T('kentrade 5000'), { into: 'KenTrade' }) && same(T('top up kentrade 5000'), { into: 'KenTrade' }) &&
+     same(T('transfer to kentrade 5000 dbs'), { into: 'KenTrade' }) && same(T('moomoo deposit 2000'), { into: 'Moomoo' }) && same(T('入金 moomoo 300'), { into: 'Moomoo' }),
+     'T1: nothing but your investment account and top-up words is a top-up');
+  ok(same(T('top up 500', 'DBS Checking', 'Investment'), { into: '' }), 'T2: a top-up word, when past rows say Investment, is a top-up');
+  ok(T('kentrade fee 12', 'DBS Checking', 'Investment') === null && T('fee 12 kentrade', 'KenTrade', 'Investment') === null &&
+     T('kentrade 5000', 'KenTrade') === null && T('ezlink top up 20', 'DBS Checking', 'Transport') === null &&
+     T('crypto course 300', 'DBS Checking', 'Investment') === null && T('top up 500', 'DBS Checking', 'Transport') === null &&
+     T('top up kentrade for march 5000') === null && T('deposit for venue 500') === null && T('transfer to mum 500') === null &&
+     T('old fund 100') === null && T('kentrades 50') === null && T('kentrade claim 50') === null && T('+5000 kentrade') === null,
+     'still spending: a fee, paid from the account itself, learned Transport, a plain-word name, other words, a closed account, a claim, money in');
+
+  ACCOUNTS = INV;
+  RECENT_ROWS = [{ description: 'top up', category: 'Investment', account: 'DBS Checking', type: 'expense', transfer_group: null },
+                 { description: 'kentrade fee', category: 'Investment', account: 'DBS Checking', type: 'expense', transfer_group: null },
+                 { description: 'ezlink top up', category: 'Transport', account: 'DBS Checking', type: 'expense', transfer_group: null },
+                 ...RECENT];
+  let n0 = inserted.length;
+  sent.length = 0; await tg('kentrade 5000');
+  ok(inserted.length === n0 && sent[0].text === 'S$5,000.00 into <b>KenTrade</b> looks like a transfer to your own investment account, not spending. Nothing was added. Add it in PFMT as a Transfer to KenTrade.\n' +
+     'If it\'s a fee, send: <code>kentrade fee 5000</code>', '"kentrade 5000" adds nothing, says it is a transfer, and how to send it as a fee', sent[0].text);
+  const retype = t => (t.match(/send: <code>([^<]+)<\/code>/) || [])[1];
+  // Each suggested message, sent back, must book what it says.
+  const through = async (reply, check, name) => {
+    const msg = retype(reply), before = inserted.length;
+    if (!msg) return ok(false, name, 'no suggestion in: ' + reply);
+    sent.length = 0; await tg(msg);
+    const row = inserted.length === before + 1 ? inserted[inserted.length - 1] : null;
+    ok(row && check(row), name, `"${msg}" → ${JSON.stringify(row)} ${sent[0] ? sent[0].text : ''}`);
+    n0 = inserted.length;
+  };
+  await through(sent[0].text, r => r.type === 'expense' && r.amount === 5000 && r.description === 'kentrade fee', 'and "kentrade fee 5000", sent back, is booked as an expense');
+  sent.length = 0; await tg('top up kentrade RM5,000');
+  ok(inserted.length === n0 && /^RM5,000\.00 into <b>KenTrade<\/b>/.test(sent[0].text) && retype(sent[0].text) === 'kentrade fee RM5000',
+     'a typed currency is kept on the amount, digits only ("kentrade fee RM5000")', sent[0].text);
+  await through(sent[0].text, r => r.type === 'expense' && r.amount === 5000 && r.currency === 'MYR', 'and "kentrade fee RM5000" is booked as RM5,000');
+  sent.length = 0; await tg('binance spot 12.50');
+  ok(inserted.length === n0 && retype(sent[0].text) === 'binance spot fee 12.50', 'a two-word account name and cents', sent[0].text);
+  await through(sent[0].text, r => r.type === 'expense' && r.amount === 12.5 && r.description === 'binance spot fee', 'and "binance spot fee 12.50" is booked');
+  sent.length = 0; await tg('moomoo 2 300.00');
+  ok(inserted.length === n0 && /into <b>Moomoo 2<\/b>/.test(sent[0].text) && retype(sent[0].text) === 'moomoo 2 fee 300.00',
+     '"moomoo 2 fee 300" would be two amounts, so the suggestion keeps the cents', sent[0].text);
+  await through(sent[0].text, r => r.type === 'expense' && r.amount === 300 && r.description === 'moomoo 2 fee', 'and "moomoo 2 fee 300.00" is booked as S$300');
+  sent.length = 0; await tg('transfer to kentrade 5000 dbs');
+  ok(inserted.length === n0 && /into <b>KenTrade<\/b> looks like a transfer/.test(sent[0].text), '"transfer to kentrade 5000 dbs" too', sent[0].text);
+  sent.length = 0; await tg('top up 500');
+  ok(inserted.length === n0 && sent[0].text === 'S$500.00 into an investment account looks like a transfer, not spending. Nothing was added. Add it in PFMT as a Transfer.\n' +
+     'If it\'s a fee, send: <code>fee 500</code>', '"top up 500", learned as Investment, adds nothing', sent[0].text);
+  await through(sent[0].text, r => r.type === 'expense' && r.amount === 500 && r.description === 'fee', 'and "fee 500", sent back, is booked as an expense');
+  ok(accountsAsked.every(u => /select=[^&]*\btype\b/.test(u)), 'the account type is read, to know which are investment accounts');
+  sent.length = 0; await tg('kentrade fee 12');
+  ok(inserted.length === n0 + 1 && inserted[inserted.length - 1].type === 'expense' && inserted[inserted.length - 1].category === 'Investment'
+     && /\nExpense · Investment costs · DBS Checking · today/.test(sent[0].text),
+     '"kentrade fee 12" is still added: a cost, stored as Investment and shown as "Investment costs"', sent[0].text);
+  sent.length = 0; await tg('ezlink top up 20');
+  ok(inserted.length === n0 + 2 && inserted[inserted.length - 1].category === 'Transport', '"ezlink top up 20" is still added, as Transport', JSON.stringify(inserted[inserted.length - 1]));
+  sent.length = 0; await tg('crypto course 300');
+  ok(inserted.length === n0 + 3, '"crypto course 300" is still added: Crypto is a plain word');
+  ACCOUNTS = ACC; RECENT_ROWS = null;
+}
+
+// ── money out of your own investment account adds nothing (S-08) ──
+{
+  const INV = [...ACC, { name: 'KenTrade', type: 'Investment', currency: 'MYR' }, { name: 'Gold', type: 'Investment', currency: 'SGD' },
+               { name: 'Old Fund', type: 'Investment', currency: 'SGD', is_active: false }, { name: 'Binance Spot', type: 'Crypto', currency: 'USD' },
+               { name: 'USD Wallet', type: 'Crypto', currency: 'SGD' }];
+  const W = m => withdrawalFrom(P(m), INV, m);
+  ok(['got 500 from kentrade', 'got 500 from kentrade to dbs', '+500 kentrade withdrawal', '+500 kentrade', 'received 500 kentrade withdrawal', 'income 500 from kentrade']
+       .every(m => same(W(m), { from: 'KenTrade', currency: 'MYR' })), 'money in from your own investment account is a transfer out of it');
+  ok(['got 120 dividend from kentrade', 'dividend 120 kentrade', 'got 46 from alex', 'got 50 from maybank', 'got 500 from gold', 'got 500 from old fund',
+      'got 120 reimbursement from kentrade', 'kentrade 500', '+500 kentrade profit'].every(m => W(m) === null),
+     'not: a pay word, a person, a bank account, a plain-word name, a closed account, a claim, spending, or other words');
+
+  ACCOUNTS = INV;
+  let n0 = inserted.length;
+  sent.length = 0; await tg('got 500 from kentrade');
+  ok(inserted.length === n0 && sent[0].text === 'RM500.00 out of <b>KenTrade</b> looks like a transfer from your own investment account, not income. ' +
+     'Nothing was added. Add it in PFMT as a Transfer from KenTrade.\nIf it\'s a dividend, send: <code>dividend 500 kentrade</code>',
+     '"got 500 from kentrade" adds nothing, says it is a transfer, and how to send it as a dividend', sent[0].text);
+  const retype = t => (t.match(/send: <code>([^<]+)<\/code>/) || [])[1];
+  const through = async (reply, check, name) => {
+    const msg = retype(reply), before = inserted.length;
+    if (!msg) return ok(false, name, 'no suggestion in: ' + reply);
+    sent.length = 0; await tg(msg);
+    const row = inserted.length === before + 1 ? inserted[inserted.length - 1] : null;
+    ok(row && check(row), name, `"${msg}" → ${JSON.stringify(row)} ${sent[0] ? sent[0].text : ''}`);
+    n0 = inserted.length;
+  };
+  await through(sent[0].text, r => r.type === 'income' && r.account === 'KenTrade' && r.currency === 'MYR' && r.amount === 500,
+                'and "dividend 500 kentrade", sent back, is income into KenTrade');
+  sent.length = 0; await tg('got US$75.20 from binance spot');
+  ok(inserted.length === n0 && retype(sent[0].text) === 'dividend US$75.20 binance spot', 'a typed currency, cents and a two-word account in the suggestion', sent[0].text);
+  await through(sent[0].text, r => r.type === 'income' && r.account === 'Binance Spot' && r.amount === 75.2 && r.currency === 'USD',
+                'and "dividend US$75.20 binance spot" is income into Binance Spot');
+  sent.length = 0; await tg('got 500 from usd wallet');
+  ok(inserted.length === n0 && /out of <b>USD Wallet<\/b>/.test(sent[0].text) && !/If it's/.test(sent[0].text),
+     'a suggestion that could not go through is left out ("dividend 500 usd wallet" reads as US$, and USD Wallet is in S$)', sent[0].text);
+  sent.length = 0; await tg('+500 kentrade');
+  ok(inserted.length === n0 && /out of <b>KenTrade<\/b>/.test(sent[0].text), 'a bare "+500 kentrade" adds nothing too', sent[0].text);
+  sent.length = 0; await tg('got 50 from maybank');
+  ok(inserted.length === n0 + 1 && inserted[inserted.length - 1].type === 'income', 'a bank account that is not an investment account is not affected', sent[0].text);
+  ACCOUNTS = ACC;
+}
+
 // ── money in: paybacks, claims and income (S-02, Finance's rule) ──
 // Each message: the row it added (or null) and the reply.
 const said = [];
@@ -326,9 +452,23 @@ ok(m.row.type === 'payback' && m.row.settles === 'd-alex-rm' && m.row.currency =
 m = await send('got 46 from alex');
 ok(m.row && m.row.type === 'payback' && m.row.settles === 'd-alex' && m.row.currency === 'SGD' && m.row.account === 'UOB Card' && /in full\./.test(m.reply),
    'S$46 owed and RM30 owed: "got 46 from alex" is S$46 settling the dinner', JSON.stringify(m.row) + ' ' + m.reply);
+n = inserted.length;
 m = await send('got 30 from alex');
-ok(m.row && m.row.type === 'payback' && m.row.settles === 'd-alex' && m.row.currency === 'SGD' && /S\$16\.00 still owed/.test(m.reply),
-   'and "got 30 from alex" is S$30 towards the dinner, not the ringgit taxi', JSON.stringify(m.row) + ' ' + m.reply);
+ok(!m.row && inserted.length === n && m.reply === 'Alex owes you S$46.00 and RM30.00, so nothing was added. Send it again with S$ or RM before the amount.',
+   'S-07: "got 30 from alex" is exactly the RM30 debt and only part of the S$46, so it asks', m.reply);
+m = await send('got 29.50 from alex');
+ok(!m.row, 'S-07: within 2% of RM30 (29.50) asks too', m.reply);
+m = await send('got 29 from alex');
+ok(m.row && m.row.currency === 'SGD' && m.row.settles === 'd-alex' && /S\$17\.00 still owed/.test(m.reply), 'S-07: more than 2% off RM30 (29) is S$ towards the dinner', JSON.stringify(m.row));
+m = await send('got 20 from alex');
+ok(m.row && m.row.type === 'payback' && m.row.settles === 'd-alex' && m.row.currency === 'SGD' && /S\$26\.00 still owed/.test(m.reply),
+   'S-07: "got 20 from alex" is near neither debt, so S$20 towards the dinner', JSON.stringify(m.row) + ' ' + m.reply);
+OWED = [DINNER[1], exp('d-alex-rm46', 46, 'Hotel KL (Alex)', 'Travel', '2026-11-25', { account: 'Maybank', currency: 'MYR', owed_by: 'Alex' })];
+m = await send('got 46 from alex');
+ok(m.row && m.row.currency === 'SGD' && m.row.settles === 'd-alex', 'S-07: near both the S$ and the RM debt, the home currency wins', JSON.stringify(m.row));
+OWED = [DINNER[1], exp('d-alex-rm', 30, 'Taxi (Alex)', 'Transport', '2026-11-25', { account: 'Maybank', currency: 'MYR', owed_by: 'Alex' })];
+m = await send('got RM30 from alex');
+ok(m.row && m.row.settles === 'd-alex-rm' && m.row.currency === 'MYR', 'S-07: a typed currency never asks', JSON.stringify(m.row));
 OWED = [exp('a-sg', 10, 'Coffee (Alex)', 'Food & Drink', '2026-11-20', { owed_by: 'Alex' }),
         exp('a-rm', 100, 'Hotel KL (Alex)', 'Travel', '2026-11-25', { account: 'Maybank', currency: 'MYR', owed_by: 'Alex' })];
 n = inserted.length;
@@ -343,6 +483,12 @@ ok(m.row.type === 'income' && m.row.currency === 'SGD' && /That's more than Alex
 OWED = [exp('c-sg', 120, 'Client lunch', 'Claims', '2026-11-02'), exp('c-rm', 30, 'KL taxi', 'Claims', '2026-11-20', { account: 'Maybank', currency: 'MYR' })];
 m = await send('got 120 reimbursement');
 ok(m.row && m.row.type === 'payback' && m.row.settles === 'c-sg' && m.row.currency === 'SGD', 'claims in S$ and RM: "got 120 reimbursement" fits the S$ claim and settles it', JSON.stringify(m.row));
+n = inserted.length;
+m = await send('got 30 reimbursement');
+ok(!m.row && inserted.length === n && /^Your open claims are S\$120\.00 and RM30\.00, so nothing was added\./.test(m.reply),
+   'S-07: a refund matching the RM30 claim, and only part of the S$120, asks', m.reply);
+m = await send('got RM30 reimbursement');
+ok(m.row && m.row.settles === 'c-rm' && m.row.currency === 'MYR', 'S-07: "got RM30 reimbursement" settles the ringgit claim', JSON.stringify(m.row));
 n = inserted.length;
 m = await send('got 300 reimbursement');
 ok(!m.row && inserted.length === n && m.reply === 'Your open claims are S$120.00 and RM30.00, so nothing was added. Send it again with S$ or RM before the amount.',
@@ -431,9 +577,18 @@ await tg('+4000 salary');
 last = inserted[inserted.length - 1];
 ok(last.type === 'income' && last.amount === 4000, '"+4000 salary" stays income');
 sent.length = 0;
+await tg('salary 4000');
+last = inserted[inserted.length - 1];
+ok(last.type === 'income' && last.amount === 4000 && /\nIncome · /.test(sent[0].text), 'S-06: "salary 4000" is logged as income', JSON.stringify(last));
+sent.length = 0;
+await tg('maid salary 750');
+last = inserted[inserted.length - 1];
+ok(last.type === 'expense' && last.amount === 750 && /\nExpense · /.test(sent[0].text), 'S-06: "maid salary 750" is logged as spending', JSON.stringify(last));
+sent.length = 0;
 await tg('help');
 ok(/got 46 from alex<\/code>: a payback if Alex owes you about that much, otherwise income/.test(sent[0].text) && /got 120 reimbursement<\/code>/.test(sent[0].text)
-   && /taxi claim 18\.40<\/code>/.test(sent[0].text), 'the help says what "got … from", "reimbursement" and "claim" do', sent[0].text);
+   && /taxi claim 18\.40<\/code>/.test(sent[0].text) && /<code>salary 4000<\/code>/.test(sent[0].text),
+   'the help says what "got … from", "reimbursement", "claim" and "salary 4000" do', sent[0].text);
 Date.now = realNow;
 // setup
 const setup = auth => handler(new Request('https://fn/pfmt-telegram', { method: 'POST', headers: { 'content-type': 'application/json', Authorization: auth }, body: JSON.stringify({ action: 'setup' }) }));

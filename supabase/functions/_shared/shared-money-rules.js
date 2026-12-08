@@ -2,8 +2,9 @@
 //
 // The block below is copied verbatim out of index.html by
 // tools/sync-shared-rules.js. index.html is where money maths is edited; this
-// file exists so the Edge Function can reach the same rules, and so the two can
-// be compared character for character in the tests.
+// file exists so both Edge Functions (pfmt-notify and pfmt-telegram) can reach
+// the same rules, and so the copies can be compared character for character in
+// the tests.
 //
 // It stays a .js file on purpose: the shared block carries no type annotations
 // (it has to parse in a browser too), and Deno does not type-check plain .js,
@@ -21,6 +22,38 @@ const PFMT_CLAIMS_CATEGORY = 'Claims';
 // A transfer or asset purchase moves money without spending or earning it, so
 // its two legs are excluded from every income/expense figure.
 function pfmtIsFlow(t) { return !t.transferGroup; }
+
+// Update balance records the difference between what an account holds and what
+// the app had as one row. On an investment or crypto account that difference
+// is the market's doing (Gain/Loss); on any other account it is a balance
+// correction. Neither was earned or spent: each moves Net and the balances on
+// a line of its own, never income, spending, the savings rate or a budget.
+// A correction written before the category existed was filed under Other; it
+// is recognised from exactly what Update balance wrote, so no stored row has
+// to change (a row the owner has edited since no longer matches).
+const PFMT_MARKET_CATEGORY = 'Gain/Loss';
+const PFMT_CORRECTION_CATEGORY = 'Balance correction';
+function pfmtAdjustKind(t) {
+  if (t.transferGroup) return null;
+  if (t.category === PFMT_MARKET_CATEGORY) return 'market';
+  if (t.category === PFMT_CORRECTION_CATEGORY) return 'correction';
+  if (t.category === 'Other' && String(t.description || '').trim() === 'Balance correction' &&
+      String(t.notes || '').indexOf('Balance updated to ') === 0) return 'correction';
+  return null;
+}
+// Earning or spending: not a transfer leg, and not a balance adjustment.
+function pfmtIsEarnOrSpend(t) { return pfmtIsFlow(t) && !pfmtAdjustKind(t); }
+
+// What a category is called on screen; the stored name never changes. Money
+// spent under Investment is a cost of investing (platform fees, courses,
+// tools): money moved into your own investment account is a transfer. So an
+// expense or payback in Investment reads "Investment costs"; income
+// (dividends), asset rows and both legs of an asset purchase keep
+// "Investment". Budgets and bills are spending, so pass type 'expense'.
+function pfmtCategoryLabel(category, type, transferGroup) {
+  return category === 'Investment' && (type === 'expense' || type === 'payback') && !transferGroup
+    ? 'Investment costs' : category;
+}
 
 // THE definition of whether a payback comes off what a month cost you, used by
 // every spending figure in the app — the dashboard tile, the trend chart, both
@@ -57,7 +90,7 @@ function pfmtCategorySpentTo(txns, category, currency, month, lastDay, fallbackC
     return t.date.slice(0, 7) === month && t.category === category &&
            (t.currency || fallbackCur) === cur && Number(t.date.slice(8, 10)) <= lastDay;
   });
-  const spent = mine.filter(function (t) { return t.type === 'expense' && pfmtIsFlow(t); })
+  const spent = mine.filter(function (t) { return t.type === 'expense' && pfmtIsEarnOrSpend(t); })
                     .reduce(function (s, t) { return s + t.amount; }, 0);
   // Money paid back to you for this category was never really your cost — so a
   // friend settling their share of this month's dinner correctly lowers what
@@ -84,7 +117,7 @@ function pfmtSpendTrends(txns, month, lastDay, fallbackCur) {
   const whole = lastDay >= pfmtDaysInMonth(month);
   const keys = {};
   txns.forEach(function (t) {
-    if (t.type === 'expense' && pfmtIsFlow(t)) keys[(t.currency || fallbackCur) + '|' + t.category] = true;
+    if (t.type === 'expense' && pfmtIsEarnOrSpend(t)) keys[(t.currency || fallbackCur) + '|' + t.category] = true;
   });
   const out = [];
   Object.keys(keys).forEach(function (k) {
@@ -176,8 +209,9 @@ function pfmtBillDueDate(bill, month) {
 // never robbed of it by a looser bill that had other options.
 function pfmtMatchBills(bills, txns, month, fallbackCur) {
   const pool = txns.filter(function (t) {
-    // A row the app added on a schedule can't prove you paid anything.
-    return t.type === 'expense' && pfmtIsFlow(t) && !t.recurringSource && t.date.slice(0, 7) === month;
+    // A row the app added on a schedule can't prove you paid anything, and
+    // nor can a market loss or a balance correction (pfmtAdjustKind).
+    return t.type === 'expense' && pfmtIsEarnOrSpend(t) && !t.recurringSource && t.date.slice(0, 7) === month;
   });
   const ranked = bills.filter(function (b) { return b.isActive !== false; }).map(function (b) {
     const cur = b.currency || fallbackCur;
@@ -243,6 +277,11 @@ function pfmtBillsToRemind(bills, txns, month, today, leadDays, fallbackCur) {
 export {
   PFMT_CLAIMS_CATEGORY,
   pfmtIsFlow,
+  PFMT_MARKET_CATEGORY,
+  PFMT_CORRECTION_CATEGORY,
+  pfmtAdjustKind,
+  pfmtIsEarnOrSpend,
+  pfmtCategoryLabel,
   pfmtPaybackOffsets,
   pfmtPrevMonth,
   pfmtDaysInMonth,

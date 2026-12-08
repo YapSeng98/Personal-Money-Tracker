@@ -18,6 +18,9 @@
 //   (--no-verify-jwt because the cron path authenticates with its own header
 //    rather than a user token; the user path still verifies the JWT below, by
 //    hand, before touching anything.)
+//   The money rules are in ../_shared/shared-money-rules.js, which the deploy
+//   bundles; pfmt-telegram imports it too, so after any change to the shared
+//   rules redeploy BOTH functions.
 //
 // Secrets it needs:  TELEGRAM_BOT_TOKEN, PFMT_CRON_SECRET
 // See TELEGRAM_SETUP.md for the one-time setup.
@@ -25,8 +28,11 @@
 // The money maths, copied verbatim from index.html — see that file's
 // "PFMT SHARED MONEY RULES" block, and tools/sync-shared-rules.js.
 import {
-  pfmtPrevMonth, pfmtBudgetAlerts, pfmtBillsToRemind, pfmtSpendTrends
-} from './shared-money-rules.js';
+  pfmtPrevMonth, pfmtBudgetAlerts, pfmtBillsToRemind, pfmtSpendTrends, pfmtCategoryLabel
+} from '../_shared/shared-money-rules.js';
+// A category as the app shows it: an expense under Investment reads
+// "Investment costs" (B-37). Budgets and running-high are spending.
+const spendLabel = (category: string) => pfmtCategoryLabel(category, 'expense', '') as string;
 
 const SUPABASE_URL  = Deno.env.get('SUPABASE_URL') ?? '';
 const SERVICE_KEY   = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ??
@@ -224,7 +230,7 @@ async function runForUser(pref: Pref, mode: string, today: string, month: string
   const budgets = (budgetRows as Record<string, unknown>[]).map(b => ({
     id: b.id, category: b.category, amount: +(b.amount as number),
     // An amount in the budget's own currency, not a percentage — see
-    // pfmtAlertAt() in shared-money-rules.js.
+    // pfmtAlertAt() in _shared/shared-money-rules.js.
     alertAmount: +(b.alert_amount as number) || 0, currency: b.currency, rollover: !!b.rollover
   }));
   const bills = (billRows as Record<string, unknown>[]).map(b => ({
@@ -259,8 +265,8 @@ async function runForUser(pref: Pref, mode: string, today: string, month: string
       // Over budget before merely past the alert amount, within each currency.
       .sort((x, y) => (x.level === 'over' ? 0 : 1) - (y.level === 'over' ? 0 : 1));
     const budgetLine = (a: typeof alerts[number], cur: string) => a.level === 'over'
-      ? `🔴 <b>${esc(a.budget.category)}</b> is over budget — ${money(a.spent, cur)} of ${money(a.limit, cur)} (${money(a.spent - a.limit, cur)} over)`
-      : `🟠 <b>${esc(a.budget.category)}</b> has passed ${money(a.at, cur)} — ${money(a.spent, cur)} of ${money(a.limit, cur)}, ${money(a.limit - a.spent, cur)} left`;
+      ? `🔴 <b>${esc(spendLabel(a.budget.category))}</b> is over budget — ${money(a.spent, cur)} of ${money(a.limit, cur)} (${money(a.spent - a.limit, cur)} over)`
+      : `🟠 <b>${esc(spendLabel(a.budget.category))}</b> has passed ${money(a.at, cur)} — ${money(a.spent, cur)} of ${money(a.limit, cur)}, ${money(a.limit - a.spent, cur)} left`;
     const isJustSpent = (a: typeof alerts[number]) =>
       a.budget.category === scope.category &&
       (a.budget.currency || fallbackCur) === (scope.currency || fallbackCur);
@@ -324,10 +330,10 @@ async function runForUser(pref: Pref, mode: string, today: string, month: string
       for (const x of pfmtSpendTrends(txns, month, day, fallbackCur).filter((x: { high: boolean }) => x.high)) {
         const key = `${month}|${x.currency}|${x.category}`;
         if (scope.kind === 'cron') {
-          if (!await claim(pref.user_id, 'trend', key)) { already.push(`${x.category} running high`); continue; }
+          if (!await claim(pref.user_id, 'trend', key)) { already.push(`${spendLabel(x.category)} running high`); continue; }
           claimed.push(['trend', key]);
         }
-        lines.push({ cur: x.currency, text: `📈 <b>${esc(x.category)}</b> is running high — ${money(x.now, x.currency)} so far, usually ${money(x.usual, x.currency)} by now (▲${x.pct}%)` });
+        lines.push({ cur: x.currency, text: `📈 <b>${esc(spendLabel(x.category))}</b> is running high — ${money(x.now, x.currency)} so far, usually ${money(x.usual, x.currency)} by now (▲${x.pct}%)` });
       }
     }
   }

@@ -34,7 +34,7 @@ function extract(name) {
   throw new Error(`could not find ${name} in index.html`);
 }
 const NAMES = ['legsByGroup', 'transferPartner', 'isAssetGroup', 'descKind', 'descWords', 'buildDescIndex', 'oneEditApart',
-  'suggestDescriptions', 'descMarked', 'descMeta', 'esc', 'fmtWithCur', 'CUR_SYM', 'catIcon'];
+  'suggestDescriptions', 'descMarked', 'descMeta', 'esc', 'fmtWithCur', 'CUR_SYM', 'catIcon', 'pfmtCategoryLabel'];
 const state = { currency: 'SGD', transactions: [] };
 const src = 'let _legIndex = null, _legIndexOf = null, _legIndexLen = -1, _legIndexVer = -1, _txnVersion = 0;\n' + NAMES.map(extract).join('\n');
 const API = new Function('state', src + `; return {${NAMES.join(',')}};`)(state);
