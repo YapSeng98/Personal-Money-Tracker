@@ -11,7 +11,7 @@
   // as it is now, and every figure must come out the same as the old app
   // showed. The files are in test/e2e/fixtures/, made by --make-fixtures.
   //
-  // &batch=1 (default), 1b, 2, 3 or all picks the plan items (run.js --fixes=3).
+  // &batch=1 (default), 1b, 2, 3, m or all picks the plan items (run.js --fixes=3).
   // The old-data gate (OLD-1, OLD-2, and OLD-3 for B-20's sign-in on an old
   // book) runs every time, expecting the moves of the batches the app holds.
   //
@@ -255,7 +255,10 @@
       window.__sb.calls.length = 0;
       // Batch 3: whose book and PIN this device holds, and what it keeps for whom (B-20).
       Object.assign(state, { bookUser: null, appLockUser: null, heldPrefs: {}, heldDevice: {}, appLockEnabled: false, appLockPinHash: '', prefsUser: null, prefsPending: {},
-                             samplesLoaded: false, geminiKey: '', savedSearches: [], telegramChatId: '', importPrefs: {}, nowAssist: true, notesSynced: false });
+                             samplesLoaded: false, geminiKey: '', savedSearches: [], telegramChatId: '', importPrefs: {}, nowAssist: true, notesSynced: false,
+                             telegramLinked: false, telegramMoved: false });
+      // Batch M: no Link Telegram code or check left running from a section.
+      try { stopTgPoll(); _tgCode = null; } catch (e) {}
       try { clearTimeout(_idleTimer); } catch (e) {}
       try { if (typeof applyAssist === 'function') applyAssist(); } catch (e) {}
       const ol = document.getElementById('login-overlay'); if (ol) ol.style.display = 'none';
@@ -281,7 +284,7 @@
     // The app under test holds every batch up to the newest one asked for, so
     // the old-data gate expects that batch's moves and every earlier one's
     // (--fixes=2 on the Batch 2 app still expects B-36's).
-    const ORDER = ['1', '1b', '2', '3'];
+    const ORDER = ['1', '1b', '2', '3', 'm'];
     const holds = b => BATCH === 'all' || BATCH.split(',').some(x => ORDER.indexOf(x) >= ORDER.indexOf(b));
     const section = async (id, fn, batch = '1') => {
       if (!runs(batch)) return;
@@ -516,8 +519,11 @@
         const unconfirmed = await attempt('unconfirmed-pass', 'newpass-123');
         ok(unconfirmed.updates === 0 && !/current password is wrong/i.test(unconfirmed.toast) && /email not confirmed/i.test(unconfirmed.toast),
            'B-06: another refusal ("Email not confirmed", also a 400) shows its own message, not "Current password is wrong", and changes nothing', JSON.stringify(unconfirmed));
+        // M-02 (Batch M): new passwords need 8 characters, so 7 is refused too.
         const short = await attempt('right-pass-1', 'abc12');
-        ok(short.updates === 0 && /6/.test(short.toast), 'B-06: a new password under 6 characters is refused in the app', JSON.stringify(short));
+        const seven = await attempt('right-pass-1', 'abc1234');
+        ok(short.updates === 0 && seven.updates === 0 && /at least 8 characters/.test(short.toast) && /at least 8 characters/.test(seven.toast),
+           'B-06, M-02: a new password under 8 characters is refused in the app', JSON.stringify({ short, seven }));
         const right = await attempt('right-pass-1', 'newpass-123');
         ok(right.updates === 1 && updates[0] && updates[0].password === 'newpass-123', 'B-06: the right current password changes it', JSON.stringify(right));
       } finally { sb.auth.updateUser = realUpdate; sb.auth.signInWithPassword = realSignIn; }
@@ -1843,6 +1849,394 @@
       ok(sent.length > 0 && sent.every(p => p.transfer_group === null), 'B-42: removing the funding from an asset purchase sends transfer_group null, not \'\'', JSON.stringify(sent.map(p => p.transfer_group)));
       ok(!state.transactions.some(t => t.id === leg.id) && !asset.transferGroup, '(control) the funding row is gone and the purchase stands alone', `${state.transactions.length} rows, group "${asset.transferGroup || ''}"`);
     }, '3');
+
+    // ══ Batch M · --fixes=m ═════════════════════════════════════════════════
+    // The app parts of Batch M (Developer's entry of 2026-12-09), on the fake
+    // server only: no live account and no live write.
+    //   M-02: no site key yet on the PFMT host, so no robot check is loaded or
+    //         drawn and every auth call goes without a token, as before; new
+    //         passwords need 8 characters while an older, shorter one still
+    //         signs in (Sign in, Forgot PIN, Change Password's check).
+    //   M-01, M-07: Send again and Forgot password, start to end.
+    //   M-05: Link Telegram before migration 012 (no telegram_links table).
+    //   M-03: a transfer at 013's transaction limit (23514 "PFMT_LIMIT …") is
+    //         saved whole or not at all, and the person is told in words.
+    // The site key: every check here runs as on yapseng98.github.io, where
+    // captchaKey() is TURNSTILE_SITE_KEY. Under file:// the app would use
+    // Cloudflare's test key instead, so captchaKey is set to that for the run.
+    const authLog = [];
+    const spyAuth = (name, impl) => {
+      const real = sb.auth[name];
+      sb.auth[name] = async (...a) => { authLog.push({ name, a }); return impl ? impl(...a) : real(...a); };
+      return () => { sb.auth[name] = real; };
+    };
+    const authCalls = name => authLog.filter(c => c.name === name);
+    // The robot check's answer a call carried (resetPasswordForEmail: in its second argument).
+    const tokenOf = c => { const o = c.name === 'resetPasswordForEmail' ? c.a[1] : (c.a[0] || {}).options; return o ? o.captchaToken : undefined; };
+    const loginShown = on => { const ol = $('#login-overlay'); if (ol) ol.style.display = on ? 'flex' : 'none'; };
+    const activePanel = () => ($$('#login-overlay .sn-login-panel.active')[0] || {}).id || '';
+    const cfScripts = () => $$('script').filter(s => /challenges\.cloudflare\.com/.test(s.src || '')).length;
+    // Runs fn as on the PFMT site today (no site key), then puts things back.
+    async function onPfmtSite(fn) {
+      const realKey = captchaKey, keep = { state: _cf.state, widgets: _cf.widgets }, hadTs = 'turnstile' in window, realTs = window.turnstile;
+      // Under file:// earlier sections ran with Cloudflare's test key, and its
+      // script may have drawn a widget in either box by now: put them aside,
+      // so the boxes start empty as on a fresh page of the PFMT site.
+      const drawn = ['#cf-auth', '#cf-pw'].map(id => [$(id), [...$(id).childNodes]]);
+      drawn.forEach(([box]) => box.replaceChildren());
+      // ...and a test-key script still on its way can't mark the widget ready meanwhile.
+      const readyCb = window.pfmtCaptchaReady; window.pfmtCaptchaReady = () => {};
+      const undo = [];
+      try {
+        captchaKey = () => TURNSTILE_SITE_KEY;   // what captchaKey() gives on yapseng98.github.io
+        _cf.state = 'idle'; _cf.widgets = {};
+        await fn(undo);
+      } finally {
+        undo.reverse().forEach(u => u());
+        drawn.forEach(([box, nodes]) => box.replaceChildren(...nodes));
+        if (readyCb) window.pfmtCaptchaReady = readyCb; else delete window.pfmtCaptchaReady;
+        captchaKey = realKey; _cf.state = keep.state; _cf.widgets = keep.widgets;
+        if (hadTs) window.turnstile = realTs; else delete window.turnstile;
+        authLog.length = 0;
+      }
+    }
+
+    // ── M-02 · No site key yet: no widget, and sign-in as before ─────────────
+    await section('M-02 no site key', async () => {
+      const realKey = captchaKey;
+      ok(TURNSTILE_SITE_KEY === '' && /location\.hostname === PFMT_HOST \? TURNSTILE_SITE_KEY/.test(String(realKey)) && PFMT_HOST === 'yapseng98.github.io',
+         'M-02: on the PFMT site the key is TURNSTILE_SITE_KEY, and it is still empty', `"${TURNSTILE_SITE_KEY}" · ${String(realKey)}`);
+      const rendered = [];
+      const spyTs = { render: (box, o) => { rendered.push(o.sitekey); return 'qa-w' + rendered.length; }, reset: () => {}, remove: () => {} };
+      // (control) With a key, the spy sees the widget being drawn.
+      const keep = { state: _cf.state, widgets: _cf.widgets }, hadTs = 'turnstile' in window, realTs = window.turnstile;
+      window.turnstile = spyTs; _cf.state = 'ready'; _cf.widgets = {};
+      loginShown(true); showAuthPanel('login');
+      ok(rendered.length === 1 && rendered[0] === TURNSTILE_TEST_KEY, '(control) with a key, the sign-in screen draws the robot check (the spy sees it)', JSON.stringify(rendered));
+      _cf.state = keep.state; _cf.widgets = keep.widgets; if (hadTs) window.turnstile = realTs; else delete window.turnstile;
+      await onPfmtSite(async undo => {
+        rendered.length = 0; window.turnstile = spyTs;
+        const scripts0 = cfScripts();
+        loginShown(true);
+        for (const p of ['login', 'register', 'confirm', 'forgot', 'forgot-sent', 'newpw', 'login']) showAuthPanel(p);
+        loginShown(false); showView('settings'); setSettingsGroup('account'); await wait(20);
+        ok(!rendered.length && cfScripts() === scripts0 && _cf.state === 'idle' && !Object.keys(_cf.widgets).length && !$('#cf-auth').children.length && !$('#cf-pw').children.length,
+           'M-02: with no site key, no screen loads or draws the robot check (sign in, create account, inbox, forgot password, new password, Change Password)',
+           JSON.stringify({ rendered, scripts: cfScripts() - scripts0, state: _cf.state, widgets: Object.keys(_cf.widgets), auth: $('#cf-auth').children.length, pw: $('#cf-pw').children.length }));
+
+        // An account made before the 8-character rule, with 6.
+        twoPeople(); window.__sb.users[EA].password = 'abc123';
+        undo.push(spyAuth('signInWithPassword'), spyAuth('updateUser'));
+        await signInAs(EA, 'abc123');
+        const si = authCalls('signInWithPassword');
+        ok(state.userId === UA && state.transactions.some(t => t.description === 'A-only rent'), 'M-02: an older 6-character password still signs in through the form, and the book loads',
+           `${state.userId} "${txt($('#sn-li-err'))}"`);
+        ok(si.length === 1 && tokenOf(si[0]) === undefined && JSON.stringify(si[0].a[0]) === JSON.stringify({ email: EA, password: 'abc123', options: {} }),
+           'M-02: ...and the sign-in carries no robot-check token (what goes out is email and password, as before)', JSON.stringify(si.map(c => c.a)));
+
+        // Change Password: the check of the current password, then the new one.
+        showView('settings'); setSettingsGroup('account'); await wait(10);
+        const cp = async nw => { $('#prof-pw-current').value = 'abc123'; $('#prof-pw-new').value = nw; $('#prof-pw-confirm').value = nw; authLog.length = 0; await changePassword(); await wait(20); return txt($('#toast')); };
+        const t7 = await cp('abc1234');
+        ok(t7 === 'The new password needs at least 8 characters.' && !authLog.length, 'M-02: Change Password refuses a 7-character new password before asking the server', `"${t7}" ${JSON.stringify(authLog.map(c => c.name))}`);
+        const t8 = await cp('abc12345');
+        const chk = authCalls('signInWithPassword');
+        ok(t8 === 'Password updated ✓' && chk.length === 1 && chk[0].a[0].password === 'abc123' && tokenOf(chk[0]) === undefined && authCalls('updateUser').length === 1
+           && window.__sb.users[EA].password === 'abc12345',
+           'M-02: 8 characters are enough: the current password (6 characters) is checked with no token, and the password changes', `"${t8}" ${JSON.stringify(authLog.map(c => [c.name, tokenOf(c)]))}`);
+
+        // Forgot PIN with the account password, no token.
+        $('#applock-pin').value = PIN_A; $('#applock-pin-confirm').value = PIN_A; await saveAppLockPin();
+        await asking(() => snLogout(), true);
+        await signInAs(EA, 'abc12345');
+        ok(pinAsked(), '(set-up) A has a PIN, and signing in again asks for it');
+        showPinRecovery(); $('#pin-recovery-username').value = EA; $('#pin-recovery-password').value = 'abc12345';
+        authLog.length = 0;
+        await submitPinRecovery(); await wait(20);
+        const pr = authCalls('signInWithPassword');
+        ok(pr.length === 1 && tokenOf(pr[0]) === undefined && state.appLockEnabled === false && /PIN removed/.test(txt($('#toast'))),
+           'M-02: Forgot PIN checks the account password with no token and removes the PIN', `${JSON.stringify(pr.map(c => tokenOf(c)))} lock ${state.appLockEnabled} "${txt($('#toast'))}"`);
+
+        // A wrong password: the server's words, as before.
+        await asking(() => snLogout(), true);
+        await signInAs(EA, 'not-the-password');
+        ok(!state.userId && txt($('#sn-li-err')) === 'Invalid login credentials', '(as before) a wrong password shows the server\'s words', `"${txt($('#sn-li-err'))}"`);
+        ok(!rendered.length && cfScripts() === scripts0, 'M-02: ...and nothing on the way drew or loaded the robot check', JSON.stringify({ rendered, scripts: cfScripts() - scripts0 }));
+      });
+    }, 'm');
+
+    // ── M-01 · Create account, "Check your inbox" and Send again ─────────────
+    await section('M-01 confirm email', async () => {
+      await onPfmtSite(async undo => {
+        const NEW = 'qa-new@example.invalid', LATE = 'qa-late@example.invalid';
+        undo.push(spyAuth('signUp', async ({ email }) => ({ data: { user: { id: 'qa-new', email }, session: null }, error: null })), spyAuth('resend'));
+        const reg = async pw => {
+          loginShown(true); showAuthPanel('register');
+          $('#sn-reg-displayname').value = 'QA New'; $('#sn-reg-email').value = NEW; $('#sn-reg-password').value = pw; $('#sn-reg-confirm').value = pw;
+          $('#sn-reg-btn').disabled = false; await doSNRegister(); await wait(20);
+        };
+        await reg('abc1234');
+        ok(txt($('#sn-reg-err')) === 'The password needs at least 8 characters.' && !authCalls('signUp').length, 'M-02: Create account refuses a 7-character password before sending', `"${txt($('#sn-reg-err'))}"`);
+        await reg('密码密码密码密');
+        ok(txt($('#sn-reg-err')) === 'The password needs at least 8 characters.' && !authCalls('signUp').length, 'M-02: ...counted as a person sees them: 7 Chinese characters are 7, not 21 bytes', `"${txt($('#sn-reg-err'))}"`);
+        ok($('#sn-reg-password').placeholder === 'Password (8 characters or more)', 'M-02: the password box says 8 characters or more', $('#sn-reg-password').placeholder);
+        await reg('abcd1234');
+        const su = authCalls('signUp');
+        ok(su.length === 1 && su[0].a[0].password === 'abcd1234' && tokenOf(su[0]) === undefined && su[0].a[0].options.emailRedirectTo === authRedirect('confirm'),
+           'M-02: 8 characters: Create account goes to the server, with no token', JSON.stringify(su.map(c => c.a)));
+        ok(activePanel() === 'panel-confirm' && txt($('#sn-cf-body')) === `Open the link sent to ${NEW} to confirm your email, then sign in here.`,
+           'M-01: "Check your inbox" names the email', `${activePanel()} "${txt($('#sn-cf-body'))}"`);
+        $('#sn-cf-btn').click(); await wait(30);
+        const rs = authCalls('resend');
+        ok(rs.length === 1 && rs[0].a[0].type === 'signup' && rs[0].a[0].email === NEW && tokenOf(rs[0]) === undefined
+           && txt($('#sn-cf-err')) === `Sent again to ${NEW}.` && $('#sn-cf-err').classList.contains('ok'),
+           'M-01: Send again sends the email again, with no token, and says where', `${JSON.stringify(rs.map(c => c.a))} "${txt($('#sn-cf-err'))}"`);
+        // Signing in before the link is opened.
+        undo.push(spyAuth('signInWithPassword', async () => ({ data: {}, error: { code: 'email_not_confirmed', message: 'Email not confirmed', status: 400 } })));
+        await signInAs(LATE, 'abcd1234');
+        ok(!state.userId && !$('#sn-li-confirm').hidden && txt($('#sn-li-confirm-msg')) === `Confirm your email first. Open the link sent to ${LATE}.` && txt($('#sn-li-err')) === '',
+           'M-01: signing in before confirming says so, with Send again', `"${txt($('#sn-li-confirm-msg'))}" err "${txt($('#sn-li-err'))}"`);
+        authLog.length = 0;
+        $('#sn-li-resend').click(); await wait(30);
+        const rs2 = authCalls('resend');
+        ok(rs2.length === 1 && rs2[0].a[0].email === LATE && tokenOf(rs2[0]) === undefined && txt($('#sn-li-err')) === `Sent again to ${LATE}.`,
+           'M-01: ...and Send again there sends it to the email typed', `${JSON.stringify(rs2.map(c => c.a))} "${txt($('#sn-li-err'))}"`);
+        undo.push(spyAuth('resend', async () => ({ data: {}, error: { status: 429, code: 'over_email_send_rate_limit', message: 'For security purposes, you can only request this after 37 seconds.' } })));
+        $('#sn-li-resend').click(); await wait(30);
+        ok(txt($('#sn-li-err')) === 'Wait 37 seconds before sending again.', 'M-01: too soon: it says how many seconds to wait', `"${txt($('#sn-li-err'))}"`);
+      });
+    }, 'm');
+
+    // ── M-07 · Forgot password, and Set a new password from the link ─────────
+    await section('M-07 forgot password', async () => {
+      await onPfmtSite(async undo => {
+        const WHO = 'qa-forgot@example.invalid';
+        const SAME = `If an account uses ${WHO}, a link to set a new password goes to that address.`;
+        let answer = async () => ({ data: {}, error: null });
+        undo.push(spyAuth('resetPasswordForEmail', (...a) => answer(...a)));
+        const ask = async () => {
+          loginShown(true); showAuthPanel('login'); $('#sn-li-username').value = WHO;
+          $$('#panel-login .sn-login-toggle').find(b => /Forgot password/.test(b.textContent)).click(); await wait(10);
+          const carried = activePanel() === 'panel-forgot' && $('#sn-fp-email').value === WHO;
+          authLog.length = 0; $('#sn-fp-btn').click(); await wait(30);
+          return carried;
+        };
+        const carried = await ask();
+        const rp = authCalls('resetPasswordForEmail');
+        ok(carried, 'M-07: "Forgot password?" opens its panel with the email from Sign in', `${activePanel()} "${$('#sn-fp-email').value}"`);
+        ok(rp.length === 1 && rp[0].a[0] === WHO && rp[0].a[1].redirectTo === authRedirect('reset') && tokenOf(rp[0]) === undefined
+           && activePanel() === 'panel-forgot-sent' && txt($('#sn-fps-body')) === SAME,
+           'M-07: Send link asks the server with no token, then says the link goes there if an account uses that email', `${JSON.stringify(rp.map(c => c.a))} ${activePanel()} "${txt($('#sn-fps-body'))}"`);
+        for (const [label, err] of [['too many emails (429)', { status: 429, code: 'over_email_send_rate_limit', message: 'email rate limit exceeded' }],
+                                    ['any other refusal', { status: 400, code: 'validation_failed', message: 'Unable to validate email address: invalid format' }]]) {
+          answer = async () => ({ data: {}, error: err });
+          await ask();
+          ok(activePanel() === 'panel-forgot-sent' && txt($('#sn-fps-body')) === SAME, `M-07: ${label}: the same reply, so it never tells whether an account exists`, `${activePanel()} "${txt($('#sn-fps-body'))}" "${txt($('#sn-fp-err'))}"`);
+        }
+        answer = async () => { throw new TypeError('Failed to fetch'); };
+        await ask();
+        ok(activePanel() === 'panel-forgot' && txt($('#sn-fp-err')) === TRANSLATIONS.en.fp_no_conn && !$('#sn-fp-btn').disabled,
+           'M-07: no connection says so and stays on the panel', `${activePanel()} "${txt($('#sn-fp-err'))}"`);
+
+        // The emailed link opens PFMT signed in for the reset (PASSWORD_RECOVERY).
+        twoPeople();
+        undo.push(spyAuth('updateUser'));
+        window.__sb.session = { access_token: 'test-token-' + UA, user: { id: UA, email: EA } };
+        showNewPassword(window.__sb.session);
+        ok(activePanel() === 'panel-newpw' && txt($('#sn-np-for')) === `For ${EA}`, 'M-07: the reset link opens Set a new password, for that email', `${activePanel()} "${txt($('#sn-np-for'))}"`);
+        const np = async (a, b) => { $('#sn-np-password').value = a; $('#sn-np-confirm').value = b; authLog.length = 0; await saveNewPassword(); await wait(30); };
+        await np('abc1234', 'abc1234');
+        ok(txt($('#sn-np-err')) === 'The new password needs at least 8 characters.' && !authCalls('updateUser').length, 'M-02: Set a new password refuses 7 characters before sending', `"${txt($('#sn-np-err'))}"`);
+        await np('reset-pass-8', 'reset-pass-9');
+        ok(txt($('#sn-np-err')) === 'Passwords do not match' && !authCalls('updateUser').length, 'M-07: the two boxes must match', `"${txt($('#sn-np-err'))}"`);
+        window.__sb.calls.length = 0;
+        await np('reset-pass-8', 'reset-pass-8');
+        const so = window.__sb.calls.filter(c => c.op === 'signOut');
+        ok(authCalls('updateUser').length === 1 && so.length === 1 && so[0].scope === 'others' && !!window.__sb.session && state.userId === UA
+           && state.transactions.some(t => t.description === 'A-only rent') && txt($('#toast')) === 'Password changed. Other devices are signed out.' && $('#login-overlay').style.display === 'none',
+           'M-07: 8 characters save; other devices are signed out, this one stays in and A\'s book opens', `${JSON.stringify(so)} session ${!!window.__sb.session} ${state.userId} "${txt($('#toast'))}"`);
+        await asking(() => snLogout(), true);
+        await signInAs(EA, 'reset-pass-8');
+        ok(state.userId === UA, '(control) the new password signs in', `${state.userId} "${txt($('#sn-li-err'))}"`);
+        // Cancel and sign out: this device only.
+        await asking(() => snLogout(), true);
+        window.__sb.session = { access_token: 'test-token-' + UA, user: { id: UA, email: EA } };
+        showNewPassword(window.__sb.session); window.__sb.calls.length = 0;
+        $$('#panel-newpw .sn-login-toggle').find(b => /Cancel and sign out/.test(b.textContent)).click(); await wait(30);
+        const so2 = window.__sb.calls.filter(c => c.op === 'signOut');
+        ok(so2.length === 1 && so2[0].scope === 'local' && !window.__sb.session && activePanel() === 'panel-login' && !state.userId,
+           'M-07: "Cancel and sign out" signs out this device only and goes back to Sign in', `${JSON.stringify(so2)} ${activePanel()}`);
+      });
+    }, 'm');
+
+    // ── M-05 · Link Telegram before migration 012 ────────────────────────────
+    await section('M-05 before 012', async () => {
+      const realInvoke = sb.functions.invoke, realFetch = window.fetch, notifyCalls = [], e0 = errors.length;
+      try {
+        // The owner's alerts as set up before Batch M: a chat id saved in Settings, alerts on.
+        state.userId = UID; state.userEmail = 'qa-test@example.invalid';
+        Object.assign(state, { telegramChatId: '111111', notifyBudget: true, notifyBills: true, telegramLinked: false, telegramMoved: false });
+        Object.assign(window.__sb, { noTables: ['telegram_links'], tables: { preferences: [{ user_id: UID, telegram_chat_id: '111111', notify_budget: true, notify_bills: true }] } });
+        window.fetch = async (url, opts) => { if (String(url) === String(NOTIFY_FN_URL)) { notifyCalls.push(String(url)); return new Response('{}', { status: 200 }); } return realFetch(url, opts); };
+        window.__sb.calls.length = 0;
+        showView('settings'); setSettingsGroup('alerts'); await wait(30);
+        const tl = window.__sb.calls.filter(c => c.table === 'telegram_links');
+        ok(tl.length >= 1 && tl.every(c => c.op === 'select'), '(set-up) Settings asks the server for the link; there is no telegram_links table yet (PGRST205)', JSON.stringify(tl.map(c => c.op)));
+        ok(txt($('#tg-link-status')) === 'Not linked' && txt($('#tg-link-btn')) === 'Link Telegram' && shown($('#tg-link-btn')) && $('#tg-code').hidden && state.telegramLinked === false,
+           'M-05: before migration 012, Settings reads "Not linked", with Link Telegram', `"${txt($('#tg-link-status'))}" "${txt($('#tg-link-btn'))}" code hidden ${$('#tg-code').hidden}`);
+        ok(!/PGRST|schema cache|telegram_links/i.test(txt($('#view-settings')) + ' ' + txt($('#toast'))) && errors.length === e0,
+           'M-05: ...with no server error on screen and no page error', errors.slice(e0).join(' | '));
+        // Link Telegram while pfmt-telegram is still the live one: an action it
+        // doesn't know has no Telegram secret, so it answers 403 {error:'forbidden'}.
+        let asked = null;
+        sb.functions.invoke = async (name, opts) => {
+          asked = [name, opts && opts.body];
+          const e = new Error('Edge Function returned a non-2xx status code'); e.name = 'FunctionsHttpError';
+          e.context = new Response(JSON.stringify({ error: 'forbidden' }), { status: 403, headers: { 'Content-Type': 'application/json' } });
+          return { data: null, error: e };
+        };
+        $('#tg-link-btn').click(); await wait(60);
+        ok(asked && asked[0] === 'pfmt-telegram' && asked[1] && asked[1].action === 'link-code', '(set-up) Link Telegram asks pfmt-telegram for a code', JSON.stringify(asked));
+        ok(txt($('#notify-status')) === 'Couldn\'t get a code: forbidden' && shown($('#notify-status')) && txt($('#tg-link-status')) === 'Not linked' && $('#tg-code').hidden
+           && !$('#tg-link-btn').disabled && !$('#tg-link-btn').hidden && _tgPoll === null && state.telegramLinked === false && errors.length === e0,
+           'M-05: ...the function as it is live today refuses; the app says it couldn\'t get a code, stays Not linked, and Link Telegram can be tapped again',
+           `"${txt($('#notify-status'))}" status "${txt($('#tg-link-status'))}" poll ${_tgPoll} ${errors.slice(e0).join(' | ')}`);
+        sb.functions.invoke = async () => { const e = new Error('Failed to send a request to the Edge Function'); e.name = 'FunctionsFetchError'; return { data: null, error: e }; };
+        $('#tg-link-btn').click(); await wait(60);
+        ok(/^Couldn't get a code: Failed to send a request/.test(txt($('#notify-status'))) && $('#tg-code').hidden && !$('#tg-link-btn').disabled && errors.length === e0,
+           'M-05: ...and with no connection to the function, the same, with the reason', `"${txt($('#notify-status'))}"`);
+        // A check for the link that runs anyway finds no table and changes nothing.
+        _tgCode = { code: 'QA1234', url: 'https://t.me/qa_bot?start=QA1234', bot: 'qa_bot', expiresIso: new Date(Date.now() + 600000).toISOString(), expiresAt: Date.now() + 600000, expired: false };
+        await checkTgLinked(); await wait(10);
+        ok(state.telegramLinked === false && errors.length === e0, 'M-05: looking for the link with no table changes nothing', `${state.telegramLinked} ${errors.slice(e0).join(' | ')}`);
+        stopTgPoll(); _tgCode = null; renderTelegramLink();
+        // Send test and Check now ask for a link and call nothing.
+        await sendTestNotification(); const st1 = txt($('#notify-status'));
+        await runNotifyCheck(true); const st2 = txt($('#notify-status'));
+        ok(st1 === 'Link Telegram first (Alerts on Telegram, above)' && st2 === st1 && !notifyCalls.length,
+           'M-05: Send test message and Check my alerts now ask for a link first, and call nothing', `"${st1}" "${st2}" calls ${notifyCalls.length}`);
+        // Saving the alert settings leaves the old chat id alone.
+        window.__sb.calls.length = 0;
+        await saveNotifySettings(true); await wait(20);
+        const pw = window.__sb.calls.filter(c => c.table === 'preferences' && c.op !== 'select');
+        ok(pw.length >= 1 && pw.every(c => !('telegram_chat_id' in (c.patch || c.row || {}))), 'M-05: saving alert settings never writes telegram_chat_id', JSON.stringify(pw.map(c => c.patch || c.row)));
+        // Signing in before 012: the book loads as before.
+        twoPeople(); window.__sb.noTables = ['telegram_links'];
+        await signInAs(EA, PWA); await wait(20);
+        ok(state.userId === UA && state.transactions.some(t => t.description === 'A-only rent') && state.telegramLinked === false && errors.length === e0,
+           'M-05: signing in before migration 012 loads the book as before, and the link reads Not linked', `${state.userId} linked ${state.telegramLinked} ${errors.slice(e0).join(' | ')}`);
+      } finally { sb.functions.invoke = realInvoke; window.fetch = realFetch; }
+    }, 'm');
+
+    // ── M-03 · A transfer at 013's transaction limit: whole or not at all ────
+    // The fake server refuses an insert that would take this person past CAP
+    // rows the way 013's statement trigger does: the whole statement, 23514,
+    // "PFMT_LIMIT transactions 50000". Nothing of a refused request is kept.
+    const LIMIT_SAID = 'Not saved: you\'ve reached the limit of 50,000 transactions. Everything already saved is safe. Ask whoever runs PFMT for a higher limit.';
+    let CAP = 0;
+    function atLimit() {
+      serverIds(); state.userId = UID;
+      Object.assign(window.__sb, { apply: true, tables: { transactions: state.transactions.map(asServerTxn), accounts: state.accounts.map(asServerAcc),
+        budgets: [], goals: [], bills: [], preferences: [], backups: [], notes: [] } });
+      window.__sb.failIf = q => {
+        if (q.table !== 'transactions' || (q.op !== 'insert' && q.op !== 'upsert')) return null;
+        const rows = window.__sb.tables.transactions, list = Array.isArray(q.row) ? q.row : [q.row];
+        const added = list.filter(r => !rows.some(x => String(x.id) === String(r.id))).length;
+        return rows.length + added > CAP ? { code: '23514', message: 'PFMT_LIMIT transactions 50000', details: null, hint: 'One person can keep up to 50000 rows in transactions. Nothing was added.' } : null;
+      };
+      return window.__sb.tables.transactions.length;
+    }
+    const onServer = desc => window.__sb.tables.transactions.filter(r => r.description === desc);
+    const onDevice = desc => state.transactions.filter(t => t.description === desc);
+    // Every request that named one leg of the pair: did it carry both?
+    const legRequests = desc => window.__sb.calls.filter(c => c.table === 'transactions' && (c.op === 'upsert' || c.op === 'insert'))
+      .map(c => (Array.isArray(c.row) ? c.row : [c.row]).filter(r => r.description === desc).length).filter(n => n > 0);
+    async function transferViaForm(desc, amount) {
+      openTxnModal(); setType('transfer', $('#tab-transfer'));
+      setSelectVal('txn-account', 'DBS Checking'); syncCurrencyToAccount();
+      populateToAccounts('OCBC Savings'); setSelectVal('txn-to-account', 'OCBC Savings'); updateTransferUI();
+      $('#txn-amount').value = String(amount); $('#txn-desc').value = desc; $('#txn-date').value = T;
+      await saveTransaction(); await wait(20); await sendNow();
+    }
+    const badgeText = () => { const el = $('#sync-badge'); return el && !el.hidden ? txt(el) : ''; };
+
+    await section('M-03 transfer at the limit', async () => {
+      const n0 = atLimit();
+      const dbs = state.accounts.find(a => a.name === 'DBS Checking'), ocbc = state.accounts.find(a => a.name === 'OCBC Savings');
+      const before = [balanceOn(dbs, T), balanceOn(ocbc, T)];
+      // Room for one more row: the pair is refused whole.
+      CAP = n0 + 1;
+      await transferViaForm('QA limit transfer', 300);
+      const refused = rejectedWrites().filter(o => o.payload && o.payload.description === 'QA limit transfer');
+      ok(onServer('QA limit transfer').length === 0, 'M-03: with room for one row, neither leg of a S$300 transfer reaches the server', `${onServer('QA limit transfer').length} on the server`);
+      ok(legRequests('QA limit transfer').every(n => n === 2), 'M-03: ...every request carried both legs (never one alone)', JSON.stringify(legRequests('QA limit transfer')));
+      ok(refused.length === 2 && new Set(refused.map(o => o.payload.transfer_group)).size === 1 && !(state.outbox || []).some(o => o.payload && o.payload.description === 'QA limit transfer'),
+         'M-03: ...both legs wait together in Sync problems, nothing half queued', `${refused.length} refused`);
+      ok(txt($('#toast')) === LIMIT_SAID, 'M-03: the person is told at once, in words', `"${txt($('#toast'))}"`);
+      ok(/^⚠ 2\b/.test(badgeText()) && /changes not saved/.test(badgeText()), 'M-03: the sync badge shows 2 changes not saved', `"${badgeText()}"`);
+      ok(onDevice('QA limit transfer').length === 2 && balanceOn(dbs, T) === r2(before[0] - 300) && balanceOn(ocbc, T) === r2(before[1] + 300),
+         '(as before) this device keeps both legs: DBS −S$300 and OCBC +S$300, together', `${onDevice('QA limit transfer').length} legs; DBS ${before[0]}→${balanceOn(dbs, T)}, OCBC ${before[1]}→${balanceOn(ocbc, T)}`);
+      openSyncProblems(); await wait(10);
+      const listed = txt($('#syncprob-list'));
+      ok(listed.split(LIMIT_SAID).length - 1 === 2 && /New transaction: QA limit transfer/.test(listed), 'M-03: Sync problems lists both legs with the limit in words', listed.slice(0, 300));
+      // The limit is raised: Try again on one leg sends both, together.
+      CAP = n0 + 50; window.__sb.calls.length = 0;
+      $('#syncprob-list .dc-actions .btn-ghost').click(); await wait(60); await sendNow();
+      ok(onServer('QA limit transfer').length === 2 && legRequests('QA limit transfer').every(n => n === 2) && !rejectedWrites().length,
+         'M-03: Try again on one leg sends both legs, in one request', `${onServer('QA limit transfer').length} on the server; requests ${JSON.stringify(legRequests('QA limit transfer'))}; ${rejectedWrites().length} still refused`);
+      closeSyncProblems();
+      // Room for two: saved whole.
+      CAP = window.__sb.tables.transactions.length + 2;
+      await transferViaForm('QA room for two', 120);
+      ok(onServer('QA room for two').length === 2 && !rejectedWrites().length, '(control) with room for two rows the transfer is saved whole', `${onServer('QA room for two').length} on the server`);
+    }, 'm');
+
+    await section('M-03 the 100-row cut', async () => {
+      const n0 = atLimit();
+      // 99 rows waiting (an import while offline), then a transfer: the first
+      // request would hold 99 rows and the transfer's first leg. Room for 100.
+      CAP = n0 + 100;
+      window.__sb.failWrites = true;
+      for (let i = 1; i <= 99; i++) {
+        const t = { id: newId(), type: 'expense', amount: 1, description: 'QA queued ' + i, category: 'Food & Drink', account: 'DBS Checking', date: T, notes: '', currency: 'SGD', created: nowStamp() };
+        state.transactions.unshift(t);
+        await dbInsert('transactions', { id: t.id, user_id: UID, type: 'expense', amount: 1, description: t.description, category: t.category, account: t.account, date: T, notes: '', currency: 'SGD' });
+      }
+      await transferViaForm('QA cut transfer', 200);
+      ok((state.outbox || []).length === 101, '(set-up) 99 rows and the transfer\'s 2 legs are waiting', (state.outbox || []).length);
+      window.__sb.failWrites = false; window.__sb.calls.length = 0;
+      await sendNow(); await sendNow();
+      const queuedIn = window.__sb.tables.transactions.filter(r => /^QA queued /.test(r.description)).length;
+      ok(queuedIn === 99, '(control) the 99 rows reach the server', queuedIn);
+      ok(onServer('QA cut transfer').length === 0 && legRequests('QA cut transfer').every(n => n === 2),
+         'M-03: the 100-row cut never splits the transfer: it went whole in its own request and was refused whole (room for 1 left)',
+         `${onServer('QA cut transfer').length} legs on the server; requests ${JSON.stringify(legRequests('QA cut transfer'))}`);
+      ok(rejectedWrites().length === 2 && txt($('#toast')) === LIMIT_SAID, 'M-03: ...both legs wait in Sync problems, and the person is told', `${rejectedWrites().length} refused; "${txt($('#toast'))}"`);
+    }, 'm');
+
+    await section('M-03 funded purchase and Discard', async () => {
+      const n0 = atLimit();
+      state.accounts.push({ id: uuid(9, 3), name: 'MooMoo', type: 'Investment', institution: 'Moomoo', balance: 0, currency: 'SGD', icon: '' });
+      window.__sb.tables.accounts.push(asServerAcc(state.accounts[state.accounts.length - 1]));
+      renderAll();
+      const dbs = state.accounts.find(a => a.name === 'DBS Checking'), was = balanceOn(dbs, T);
+      CAP = n0;   // no room
+      openTxnModal(); setType('asset', $('#tab-asset'));
+      setSelectVal('txn-account', 'MooMoo'); syncCurrencyToAccount();
+      populateFundAccounts('DBS Checking'); setSelectVal('txn-fund-account', 'DBS Checking'); updateAssetUI();
+      $('#txn-amount').value = '400'; $('#txn-desc').value = 'QA limit purchase'; $('#txn-date').value = T;
+      await saveTransaction(); await wait(20); await sendNow();
+      ok(onDevice('QA limit purchase').length === 2 && onServer('QA limit purchase').length === 0 && legRequests('QA limit purchase').every(n => n === 2)
+         && rejectedWrites().length === 2 && txt($('#toast')) === LIMIT_SAID,
+         'M-03: at the limit, a S$400 purchase funded from DBS: neither the purchase nor its funding reaches the server, and the person is told',
+         `${onDevice('QA limit purchase').length} here, ${onServer('QA limit purchase').length} there; requests ${JSON.stringify(legRequests('QA limit purchase'))}; "${txt($('#toast'))}"`);
+      // Discard my change on one leg: both go, and the device matches the server again.
+      openSyncProblems(); await wait(10);
+      $('#syncprob-list .dc-actions .btn-coral').click(); await wait(150);
+      ok(!onDevice('QA limit purchase').length && !rejectedWrites().length && balanceOn(dbs, T) === was && state.transactions.length === window.__sb.tables.transactions.length,
+         'M-03: Discard on one leg gives up both; DBS is back where it was, and this device matches the server',
+         `${onDevice('QA limit purchase').length} legs left, ${rejectedWrites().length} refused, DBS ${was}→${balanceOn(dbs, T)}, ${state.transactions.length} here vs ${window.__sb.tables.transactions.length} there`);
+    }, 'm');
 
     // ── OLD-1 · A book saved by the old app opens unchanged ──────────────────
     const FX = window.__FIXTURE;

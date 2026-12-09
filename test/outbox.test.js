@@ -60,7 +60,7 @@ function fakeClient() {
   };
 }
 
-const NAMES = ['outbox', 'rejectedWrites', 'isPermanentDbError', 'enqueueWrite', 'flushOutbox', 'mergeWithOutbox', 'pendingRowIds'];
+const NAMES = ['outbox', 'rejectedWrites', 'isPermanentDbError', 'opGroup', 'enqueueWrite', 'flushOutbox', 'mergeWithOutbox', 'pendingRowIds'];
 const state = { userId: 'me', outbox: [], outboxRejected: [] };
 let n = 0;
 const API = new Function('state', 'sb', `
@@ -68,6 +68,7 @@ const API = new Function('state', 'sb', `
   const _loadSinks = new Set();
   const saveState = () => {};
   const renderSyncBadge = () => {};
+  const noteRefusal = () => {};
   let __n = 0;
   const newId = () => 'op-' + (++__n);
   ${NAMES.map(extract).join('\n')}
@@ -183,6 +184,40 @@ const kinds = () => state.outbox.map(o => o.kind + ':' + o.rowId).join(' ');
   await API.flushOutbox();
   ok(server.calls.map(c => c.kind + ':' + c.table).join() === 'upsert:transactions,update:transactions,upsert:transactions,upsert:budgets',
      'a batch never jumps another write or mixes tables', server.calls.map(c => c.kind + ':' + c.table).join());
+
+  group('A transfer\'s legs are kept or refused together (Batch M, the 013 row limit)');
+  const LIMIT = { code: '23514', message: 'PFMT_LIMIT transactions 50000' };
+  const leg = (id, g) => API.enqueueWrite('transactions', 'upsert', id, { id, transfer_group: g });
+  reset();
+  leg('x1', null); leg('L1', 'tg_1'); leg('L2', 'tg_1');
+  server.plan.push(LIMIT);                 // the batch of three is refused
+  server.plan.push('ok');                  // x1 alone lands
+  server.plan.push(LIMIT);                 // the pair, as one request, is refused
+  await API.flushOutbox();
+  ok(server.calls.map(c => c.rows.map(r => r.id).join('+')).join(' | ') === 'x1+L1+L2 | x1 | L1+L2',
+     'the row-by-row retry sends the two legs as one request, never one alone', server.calls.map(c => c.rows.map(r => r.id).join('+')).join(' | '));
+  ok(state.outboxRejected.map(o => o.rowId).join() === 'L1,L2' && state.outboxRejected.every(o => /PFMT_LIMIT/.test(o.lastError)) && !state.outbox.length,
+     'refused, both legs wait in Sync problems with the reason; neither reached the server', JSON.stringify(state.outboxRejected.map(o => o.rowId)));
+  reset();
+  for (let i = 0; i < 99; i++) leg('imp' + i, null);
+  leg('T1', 'tg_2'); leg('T2', 'tg_2'); leg('after', null);
+  await API.flushOutbox();
+  ok(server.calls.map(c => c.rows.length).join() === '99,3' && server.calls[1].rows.map(r => r.id).join() === 'T1,T2,after',
+     'a pair the 100-row cut would split waits and goes whole in the next request', server.calls.map(c => c.rows.length).join());
+  reset();
+  // An asset row linked to a new funding leg: the leg is queued first, the
+  // link (an update) after. A refused leg takes the link with it.
+  leg('F1', 'ag_9');
+  API.enqueueWrite('transactions', 'update', 'A1', { amount: 5, transfer_group: 'ag_9' });
+  API.enqueueWrite('transactions', 'update', 'other', { amount: 1 });
+  server.plan.push(LIMIT, 'ok');
+  await API.flushOutbox();
+  ok(state.outboxRejected.map(o => o.kind + ':' + o.rowId).join() === 'upsert:F1,update:A1' && server.calls.map(c => c.kind + ':' + (c.id || c.row.id)).join() === 'upsert:F1,update:other',
+     "a refused funding leg takes the asset's link to it along; other changes still go", server.calls.map(c => c.kind + ':' + (c.id || c.row.id)).join());
+  reset();
+  leg('ok1', 'tg_3'); leg('ok2', 'tg_3');
+  await API.flushOutbox();
+  ok(server.calls.length === 1 && server.calls[0].rows.length === 2 && !state.outbox.length, 'under the limit a pair still goes in one request, as before');
 
   group('Another account\'s writes stay put');
   reset();

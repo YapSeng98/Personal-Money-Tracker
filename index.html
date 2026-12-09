@@ -1766,6 +1766,7 @@ html:not([data-skin="command"]) .empty-ico{display:flex;}
 .sn-login-btn.secondary{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);}
 .sn-login-btn.secondary:hover{background:rgba(255,255,255,.12);}
 .sn-login-err{font-size:12px;color:#FF95AA;text-align:center;min-height:18px;margin-bottom:8px;font-weight:500;}
+.sn-login-err.ok{color:#9AE6C5;}
 .sn-login-toggle{font-size:12px;color:rgba(255,255,255,.7);text-align:center;cursor:pointer;border:none;background:none;font-family:var(--ff);padding:6px;}
 .sn-login-toggle span{color:#A5B4FC;font-weight:600;}
 .sn-login-toggle:hover span{text-decoration:underline;}
@@ -2133,6 +2134,28 @@ html:not([data-skin="command"]) .form-label{text-transform:none;letter-spacing:0
 .l-pin-msg{text-align:center;color:rgba(255,255,255,.72);font-size:13px;margin-bottom:14px;}
 .l-recovery{margin-top:8px;padding-top:12px;border-top:1px solid rgba(255,255,255,.08);}
 .l-recovery-msg{text-align:center;color:rgba(255,255,255,.6);font-size:12px;margin-bottom:10px;}
+/* Batch M: the new sign-in panels (confirm email, Forgot password, Set a new
+   password), the link banner and the robot check. */
+.l-panel-title{text-align:center;color:#fff;font-size:17px;font-weight:700;margin-bottom:8px;}
+.l-panel-text{text-align:center;color:rgba(255,255,255,.78);font-size:13px;line-height:1.5;margin-bottom:10px;overflow-wrap:anywhere;}
+.l-panel-hint{text-align:center;color:rgba(255,255,255,.55);font-size:12px;line-height:1.45;margin-bottom:10px;overflow-wrap:anywhere;}
+.l-confirm{text-align:center;color:#FFD68A;font-size:12px;line-height:1.45;margin-bottom:6px;overflow-wrap:anywhere;}
+.l-confirm[hidden],.auth-banner[hidden],.sn-login-toggle[hidden]{display:none!important;}
+.auth-banner{width:100%;box-sizing:border-box;text-align:center;color:#fff;font-size:12.5px;line-height:1.45;background:rgba(255,255,255,.08);
+  border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:10px 12px;margin-bottom:12px;overflow-wrap:anywhere;}
+.auth-banner .sn-login-toggle{display:block;margin:4px auto 0;color:#A5B4FC;font-weight:600;}
+.cf-box{width:100%;display:flex;justify-content:center;}
+/* M-05: Link Telegram */
+.tg-status.tg-on{color:var(--jade-t);font-weight:600;}
+.tg-code{margin:4px 0 12px;padding:12px;border:1px solid var(--line);border-radius:12px;display:grid;gap:6px;}
+.tg-code[hidden],.tg-code [hidden]{display:none!important;}
+.tg-code-line{font-size:13px;}
+.tg-code-val{font-family:var(--fm);font-size:22px;letter-spacing:.12em;}
+.tg-code-actions{display:flex;gap:8px;flex-wrap:wrap;}
+@media (max-width:600px){ .tg-code-actions .btn{width:100%;justify-content:center;} }
+.cf-box:empty{display:none;}
+#cf-auth:not(:empty){margin-bottom:10px;}
+#cf-pw:not(:empty){margin-top:4px;}
 .l-icon .line-ico{display:block;color:#fff;}
 @media (max-height:700px){
   .l-badge,.l-divider{display:none;}
@@ -2324,12 +2347,19 @@ html[data-skin="ai"][data-theme="light"] .l-blob{opacity:.5;}
     <div class="l-tagline">Money Tracker · Cloud Sync</div>
     <div class="l-divider"></div>
 
+    <!-- What an emailed link said when it opened PFMT (M-01, M-07 §8d) -->
+    <div class="auth-banner" id="auth-banner" role="status" hidden><span id="auth-banner-text"></span><button class="sn-login-toggle" id="auth-banner-btn" hidden></button></div>
+    <!-- The robot check (Cloudflare Turnstile, M-02): shown only when it needs a tap -->
+    <div class="cf-box" id="cf-auth"></div>
+
     <!-- ── Panel A: Login ── -->
     <div class="sn-login-panel active" id="panel-login">
       <input class="sn-login-input" id="sn-li-username" aria-label="Email" type="email" placeholder="Email" autocomplete="email" autocapitalize="off" onkeydown="if(event.key==='Enter')doSNLogin()"/>
       <input class="sn-login-input" id="sn-li-password" aria-label="Password" type="password" placeholder="Password" autocomplete="current-password" onkeydown="if(event.key==='Enter')doSNLogin()"/>
       <div class="sn-login-err" id="sn-li-err"></div>
       <button class="sn-login-btn" id="sn-li-btn" onclick="doSNLogin()">Sign In</button>
+      <div class="l-confirm" id="sn-li-confirm" role="status" hidden><span id="sn-li-confirm-msg"></span> <button class="sn-login-toggle" id="sn-li-resend" onclick="resendConfirm('login')" data-lkey="auth_send_again">Send again</button></div>
+      <button class="sn-login-toggle" onclick="openForgot()" data-lkey="fp_link">Forgot password?</button>
       <button class="sn-login-toggle" onclick="showAuthPanel('register')">No account? <span>Create one</span></button>
     </div>
 
@@ -2337,11 +2367,53 @@ html[data-skin="ai"][data-theme="light"] .l-blob{opacity:.5;}
     <div class="sn-login-panel" id="panel-register">
       <input class="sn-login-input" id="sn-reg-displayname" aria-label="Display name" type="text" placeholder="Display Name" autocomplete="name" onkeydown="if(event.key==='Enter')doSNRegister()"/>
       <input class="sn-login-input" id="sn-reg-email" aria-label="Email" type="email" placeholder="Email" autocomplete="email" onkeydown="if(event.key==='Enter')doSNRegister()"/>
-      <input class="sn-login-input" id="sn-reg-password" aria-label="Password" type="password" placeholder="Password (min 6 chars)" autocomplete="new-password" onkeydown="if(event.key==='Enter')doSNRegister()"/>
+      <input class="sn-login-input" id="sn-reg-password" aria-label="Password" type="password" placeholder="Password (8 characters or more)" data-lkey-ph="reg_pw_ph" autocomplete="new-password" onkeydown="if(event.key==='Enter')doSNRegister()"/>
       <input class="sn-login-input" id="sn-reg-confirm" aria-label="Confirm password" type="password" placeholder="Confirm Password" autocomplete="new-password" onkeydown="if(event.key==='Enter')doSNRegister()"/>
       <div class="sn-login-err" id="sn-reg-err"></div>
       <button class="sn-login-btn" id="sn-reg-btn" onclick="doSNRegister()">Create Account</button>
       <button class="sn-login-toggle" onclick="showAuthPanel('login')">Already have an account? <span>Sign in</span></button>
+    </div>
+
+    <!-- ── Panel B2: Check your inbox, after Create account (M-01) ── -->
+    <div class="sn-login-panel" id="panel-confirm">
+      <div class="l-panel-title" data-lkey="cf_inbox_title">Check your inbox</div>
+      <div class="l-panel-text" id="sn-cf-body"></div>
+      <div class="l-panel-hint" data-lkey="cf_inbox_hint">Not there? Check spam, or tap Send again.</div>
+      <div class="sn-login-err" id="sn-cf-err" role="status"></div>
+      <button class="sn-login-btn" id="sn-cf-btn" onclick="resendConfirm('confirm')" data-lkey="auth_send_again">Send again</button>
+      <button class="sn-login-toggle" onclick="showAuthPanel('login')" data-lkey="auth_back_signin">Back to sign in</button>
+    </div>
+
+    <!-- ── Panel B3: Forgot password (M-07) ── -->
+    <div class="sn-login-panel" id="panel-forgot">
+      <div class="l-panel-title" data-lkey="fp_title">Reset your password</div>
+      <div class="l-panel-text" data-lkey="fp_text">Enter the email you sign in with. We'll send a link to set a new password.</div>
+      <input class="sn-login-input" id="sn-fp-email" aria-label="Email" type="email" placeholder="Email" data-lkey-ph="fp_email_ph" autocomplete="email" autocapitalize="off" onkeydown="if(event.key==='Enter')sendResetLink()"/>
+      <div class="sn-login-err" id="sn-fp-err" role="status"></div>
+      <button class="sn-login-btn" id="sn-fp-btn" onclick="sendResetLink()" data-lkey="fp_send">Send link</button>
+      <button class="sn-login-toggle" onclick="showAuthPanel('login')" data-lkey="auth_back_signin">Back to sign in</button>
+    </div>
+
+    <!-- ── Panel B4: the same reply for every email (M-07) ── -->
+    <div class="sn-login-panel" id="panel-forgot-sent">
+      <div class="l-panel-title" data-lkey="cf_inbox_title">Check your inbox</div>
+      <div class="l-panel-text" id="sn-fps-body"></div>
+      <div class="l-panel-hint" data-lkey="fp_sent_hint">It can take a few minutes. Nothing after 10 minutes? Check spam, then ask again.</div>
+      <button class="sn-login-btn" onclick="showAuthPanel('login')" data-lkey="auth_back_signin">Back to sign in</button>
+      <button class="sn-login-toggle" onclick="showAuthPanel('forgot')" data-lkey="fp_other_email">Use a different email</button>
+    </div>
+
+    <!-- ── Panel B5: Set a new password, from the emailed link (M-07) ── -->
+    <div class="sn-login-panel" id="panel-newpw">
+      <div class="l-panel-title" data-lkey="np_title">Set a new password</div>
+      <div class="l-panel-hint" id="sn-np-for"></div>
+      <input class="sn-login-input" id="sn-np-password" aria-label="New password" type="password" placeholder="New password" data-lkey-ph="np_new_ph" autocomplete="new-password" onkeydown="if(event.key==='Enter')saveNewPassword()"/>
+      <input class="sn-login-input" id="sn-np-confirm" aria-label="Confirm new password" type="password" placeholder="Confirm new password" data-lkey-ph="np_confirm_ph" autocomplete="new-password" onkeydown="if(event.key==='Enter')saveNewPassword()"/>
+      <div class="l-panel-hint" data-lkey="np_rule">At least 8 characters.</div>
+      <div class="sn-login-err" id="sn-np-err" role="status"></div>
+      <button class="sn-login-toggle" id="sn-np-forgot" onclick="openForgot()" data-lkey="fp_link" hidden>Forgot password?</button>
+      <button class="sn-login-btn" id="sn-np-btn" onclick="saveNewPassword()" data-lkey="np_save">Save new password</button>
+      <button class="sn-login-toggle" onclick="cancelNewPassword()" data-lkey="np_cancel">Cancel and sign out</button>
     </div>
 
     <!-- ── Panel C: App Lock (PIN) ── -->
@@ -2923,12 +2995,13 @@ html[data-skin="ai"][data-theme="light"] .l-blob{opacity:.5;}
             </div>
             <div>
               <label style="font-size:12px;font-weight:600;color:var(--muted);display:block;margin-bottom:4px;">New Password</label>
-              <input class="form-input" id="prof-pw-new" type="password" placeholder="Min 6 characters"/>
+              <input class="form-input" id="prof-pw-new" type="password" placeholder="8 characters or more" data-lkey-ph="pw_new_ph" autocomplete="new-password"/>
             </div>
             <div>
               <label style="font-size:12px;font-weight:600;color:var(--muted);display:block;margin-bottom:4px;">Confirm New Password</label>
               <input class="form-input" id="prof-pw-confirm" type="password" placeholder="Confirm new password"/>
             </div>
+            <div class="cf-box" id="cf-pw"></div>
             <button class="btn btn-ghost" onclick="changePassword()" style="margin-top:4px;">Update Password</button>
           </div>
         </div>
@@ -2985,18 +3058,23 @@ html[data-skin="ai"][data-theme="light"] .l-blob{opacity:.5;}
           <div style="font-size:12px;color:var(--muted);margin-bottom:12px;line-height:1.6;">
             Sends a message when a budget crosses its alert threshold, and a reminder
             before a bill is due — so you hear about it without opening the app.
-            <a href="https://github.com/yapseng98/Personal-Money-Tracker/blob/main/TELEGRAM_SETUP.md" target="_blank" style="color:var(--sky-t);font-weight:600;">One-time setup ↗</a>
           </div>
-          <div class="form-group">
-            <label class="form-label">Telegram Chat ID</label>
-            <div style="display:flex;gap:8px;">
-              <input class="form-input" type="text" id="tg-chat-id" inputmode="numeric" placeholder="e.g. 123456789">
-              <button class="btn btn-primary btn-sm" onclick="saveNotifySettings()" style="white-space:nowrap;">Save</button>
+          <!-- M-05: linked with a one-time code; the chat id is never typed -->
+          <div class="setting-row tg-link-row">
+            <div><div class="setting-label" data-lkey="tg_label">Telegram</div>
+              <div class="setting-sub tg-status" id="tg-link-status">Not linked</div>
+              <div class="setting-sub" id="tg-link-sub" data-lkey="tg_sub">Get budget alerts and bill reminders in Telegram, and add expenses by message.</div></div>
+            <button class="btn btn-primary btn-sm" id="tg-link-btn" onclick="linkTelegram()" style="white-space:nowrap;">Link Telegram</button>
+          </div>
+          <div class="tg-code" id="tg-code" hidden>
+            <div class="tg-code-line"><span id="tg-code-label">Your code:</span> <b class="tg-code-val" id="tg-code-val"></b></div>
+            <div class="setting-sub" id="tg-code-note">Works once, for 10 minutes.</div>
+            <div class="tg-code-actions">
+              <a class="btn btn-primary btn-sm" id="tg-open-bot" target="_blank" rel="noopener">Open the bot</a>
+              <button class="btn btn-primary btn-sm" id="tg-new-code" onclick="linkTelegram()" hidden>Get a new code</button>
             </div>
-            <div style="font-size:11px;color:var(--muted);margin-top:5px;">
-              Message <strong>@userinfobot</strong> on Telegram and it replies with your Id. Then send
-              your own bot any message once, so it is allowed to write to you.
-            </div>
+            <div class="setting-sub" id="tg-code-hint"></div>
+            <div class="setting-sub" id="tg-code-wait" aria-live="polite"></div>
           </div>
           <div class="setting-row">
             <div><div class="setting-label">Budget threshold alerts</div><div class="setting-sub">When a category crosses its alert %, and again if it goes over</div></div>
@@ -3026,10 +3104,7 @@ html[data-skin="ai"][data-theme="light"] .l-blob{opacity:.5;}
         <div class="settings-section" data-group="alerts">
           <h3>Quick add from Telegram</h3>
           <div class="setting-sub" style="margin-bottom:10px;line-height:1.5;">Message your PFMT bot <b>lunch 12.50</b> or <b>grab 18.40 maybank</b> and it is logged in your book, with the category and account you used before for the same thing. Send <b>undo</b> to take the last one back. Uses the chat id above.</div>
-          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
-            <button class="btn btn-ghost btn-sm" id="tg-quick-btn" onclick="setupTelegramQuickAdd()">Turn on quick add</button>
-            <span class="setting-sub" id="tg-quick-status" aria-live="polite"></span>
-          </div>
+          <div class="setting-sub" data-lkey="tg_quick_note">Works once Telegram is linked above.</div>
         </div>
 
         <!-- AI Configuration -->
@@ -3913,6 +3988,40 @@ const TRANSLATIONS = {
     signout_title:'Sign out anyway?',
     signout_msg_one:'1 change hasn\'t reached the server yet. Signing out now loses it. To keep it, stay signed in until it\'s sent.',
     signout_msg_many:'{n} changes haven\'t reached the server yet. Signing out now loses them. To keep them, stay signed in until they\'re sent.',
+    tg_label:'Telegram', tg_not_linked:'Not linked', tg_linked:'Linked', tg_link:'Link Telegram', tg_unlink:'Unlink',
+    tg_sub:'Get budget alerts and bill reminders in Telegram, and add expenses by message.',
+    tg_code_label:'Your code:', tg_code_note:'Works once, for 10 minutes.', tg_open_bot:'Open the bot', tg_code_hint:'Or send the code to @{bot} yourself.',
+    tg_waiting:'Waiting for the code…', tg_expired:'This code has expired.', tg_new_code:'Get a new code',
+    tg_unlink_title:'Unlink Telegram?', tg_unlink_msg:'Alerts and quick add stop until you link again.', tg_unlink_ok:'Unlink', tg_unlinked:'Telegram unlinked',
+    tg_moved:'Not linked. This Telegram chat is now linked to another PFMT account.',
+    tg_quick_note:'Works once Telegram is linked above.', tg_link_first:'Link Telegram first (Alerts on Telegram, above)',
+    tg_429:'You\'ve asked for {n} codes today, the daily limit. Use your last code if it hasn\'t expired, or try again tomorrow.',
+    notify_429:'You\'ve reached today\'s limit of {n} checks. Try again tomorrow.',
+    tg_link_failed:'Couldn\'t get a code: {why}', tg_unlink_failed:'Couldn\'t unlink: {why}',
+    auth_send_again:'Send again', auth_back_signin:'Back to sign in', cf_inbox_title:'Check your inbox',
+    cf_inbox_body:'Open the link sent to {email} to confirm your email, then sign in here.', cf_inbox_hint:'Not there? Check spam, or tap Send again.',
+    auth_confirm_first:'Confirm your email first. Open the link sent to {email}.', auth_sent_again:'Sent again to {email}.', auth_wait_s:'Wait {s} seconds before sending again.',
+    link_confirmed:'Email confirmed. Sign in to start.', link_expired_confirm:'This link has expired or was already used. Sign in, or tap Send again for a new one.',
+    link_expired_reset:'This link has expired or was already used. Ask for a new one.',
+    link_expired_both:'This link has expired or was already used. To confirm your email, sign in and tap Send again. To set a new password, tap Forgot password.',
+    auth_too_many_tries:'Too many tries. Wait a minute and try again.', auth_too_many_accounts:'Too many new accounts from this network. Try again later.',
+    auth_too_many_emails:'Too many emails sent. Wait a few minutes, then try again.',
+    cf_not_done:'Complete the check above first.', cf_didnt_load:'The security check didn\'t load. Check your connection and try again.', cf_expired:'The check expired. Complete it again.',
+    fp_link:'Forgot password?', fp_title:'Reset your password', fp_text:'Enter the email you sign in with. We\'ll send a link to set a new password.',
+    fp_email_ph:'Email', fp_send:'Send link', fp_sending:'Sending…', fp_empty:'Enter your email', fp_bad_email:'That doesn\'t look like an email address.',
+    fp_no_conn:'Couldn\'t send the link. Check your connection and try again.',
+    fp_sent_text:'If an account uses {email}, a link to set a new password goes to that address.',
+    fp_sent_hint:'It can take a few minutes. Nothing after 10 minutes? Check spam, then ask again.', fp_other_email:'Use a different email',
+    np_title:'Set a new password', np_for:'For {email}', np_new_ph:'New password', np_confirm_ph:'Confirm new password', np_rule:'At least 8 characters.',
+    np_save:'Save new password', np_saving:'Saving…', np_cancel:'Cancel and sign out',
+    np_done_others:'Password changed. Other devices are signed out.', np_done:'Password changed.', np_mismatch:'Passwords do not match',
+    np_min8:'The new password needs at least 8 characters.', np_same:'That\'s your current password. Choose a new one.',
+    np_timed_out:'This reset has timed out. Ask for a new link.', np_no_conn:'Couldn\'t save the new password. Check your connection and try again.',
+    reg_pw_ph:'Password (8 characters or more)', pw_min8:'The password needs at least 8 characters.', pw_new_ph:'8 characters or more',
+    pw_new_min8:'The new password needs at least 8 characters.', pw_reauth:'Sign in again, then change your password.',
+    toast_receipt_space:'Receipt not saved: you\'ve used your {cap} MB of receipt space. Delete old receipts to make room.',
+    lim_msg:'Not saved: you\'ve reached the limit of {cap} {things}. Everything already saved is safe.', lim_more_delete:'To add more, delete ones you no longer need.', lim_more_txn:'Ask whoever runs PFMT for a higher limit.',
+    lim_transactions:'transactions', lim_budgets:'budgets', lim_bills:'bills', lim_goals:'goals', lim_accounts:'accounts', lim_notes:'notes', lim_categories:'categories', lim_rows:'rows',
     signout_device_only:'Signing out removes what\'s saved only on this device: {list}.', signout_device_also:'It also removes what\'s saved only on this device: {list}.',
     so_first:'your {item}', so_item_rates:'own exchange rates', so_item_import:'import column choices', so_item_datacheck:'Data check answers', so_item_aikey:'AI key', list_sep:', ', list_and:' and ',
     signout_ok:'Sign out anyway', toast_signed_out:'Signed out. Your data has been removed from this device.',
@@ -4093,6 +4202,40 @@ const TRANSLATIONS = {
     signout_title:'仍要退出登录？',
     signout_msg_one:'有 1 项更改尚未同步到服务器。现在退出会丢失这项更改。如要保留，请保持登录，等它同步完成。',
     signout_msg_many:'有 {n} 项更改尚未同步到服务器。现在退出会丢失这些更改。如要保留，请保持登录，等它们同步完成。',
+    tg_label:'Telegram', tg_not_linked:'未关联', tg_linked:'已关联', tg_link:'关联 Telegram', tg_unlink:'取消关联',
+    tg_sub:'在 Telegram 接收预算提醒和账单提醒，也可以发消息记账。',
+    tg_code_label:'你的验证码：', tg_code_note:'仅可使用一次，10 分钟内有效。', tg_open_bot:'打开机器人', tg_code_hint:'也可以自己把验证码发给 @{bot}。',
+    tg_waiting:'正在等待验证码…', tg_expired:'此验证码已过期。', tg_new_code:'获取新验证码',
+    tg_unlink_title:'取消关联 Telegram？', tg_unlink_msg:'提醒和快速记账将停止，直到你重新关联。', tg_unlink_ok:'取消关联', tg_unlinked:'已取消关联 Telegram',
+    tg_moved:'未关联。这个 Telegram 聊天现已关联到另一个 PFMT 账户。',
+    tg_quick_note:'关联 Telegram 后即可使用。', tg_link_first:'请先关联 Telegram（见上方“Telegram 提醒”）',
+    tg_429:'今天已获取 {n} 个验证码，达到每日上限。如果上一个验证码还没过期，可以继续使用，否则请明天再试。',
+    notify_429:'今天的检查次数已达 {n} 次上限。请明天再试。',
+    tg_link_failed:'未能获取验证码：{why}', tg_unlink_failed:'未能取消关联：{why}',
+    auth_send_again:'重新发送', auth_back_signin:'返回登录', cf_inbox_title:'请查收邮件',
+    cf_inbox_body:'打开发送到 {email} 的链接确认邮箱，然后在这里登录。', cf_inbox_hint:'没收到？请查看垃圾邮件，或点“重新发送”。',
+    auth_confirm_first:'请先确认邮箱。打开发送到 {email} 的链接。', auth_sent_again:'已重新发送到 {email}。', auth_wait_s:'请等待 {s} 秒后再发送。',
+    link_confirmed:'邮箱已确认。请登录开始使用。', link_expired_confirm:'此链接已过期或已使用。请登录，或点“重新发送”获取新链接。',
+    link_expired_reset:'此链接已过期或已使用，请重新申请。',
+    link_expired_both:'此链接已过期或已使用。如需确认邮箱，请登录后点“重新发送”；如需设置新密码，请点“忘记密码？”。',
+    auth_too_many_tries:'尝试次数过多。请稍等一分钟再试。', auth_too_many_accounts:'此网络创建的新账户过多，请稍后再试。',
+    auth_too_many_emails:'发送的邮件过多。请等几分钟后再试。',
+    cf_not_done:'请先完成上方的验证。', cf_didnt_load:'安全验证未能加载。请检查网络后重试。', cf_expired:'验证已过期，请重新完成。',
+    fp_link:'忘记密码？', fp_title:'重设密码', fp_text:'输入你登录用的邮箱，我们会发送一个设置新密码的链接。',
+    fp_email_ph:'邮箱', fp_send:'发送链接', fp_sending:'正在发送…', fp_empty:'请输入邮箱', fp_bad_email:'这看起来不是有效的邮箱地址。',
+    fp_no_conn:'未能发送链接。请检查网络后重试。',
+    fp_sent_text:'如果有账户使用 {email}，设置新密码的链接会发送到这个地址。',
+    fp_sent_hint:'可能需要几分钟。10 分钟后仍未收到？请查看垃圾邮件，然后再次申请。', fp_other_email:'换个邮箱',
+    np_title:'设置新密码', np_for:'账户：{email}', np_new_ph:'新密码', np_confirm_ph:'确认新密码', np_rule:'至少 8 个字符。',
+    np_save:'保存新密码', np_saving:'正在保存…', np_cancel:'取消并退出登录',
+    np_done_others:'密码已更改，其他设备已退出登录。', np_done:'密码已更改。', np_mismatch:'两次输入的密码不一致',
+    np_min8:'新密码至少需要 8 个字符。', np_same:'这是你目前使用的密码，请换一个新密码。',
+    np_timed_out:'此次重设已超时，请重新申请链接。', np_no_conn:'未能保存新密码。请检查网络后重试。',
+    reg_pw_ph:'密码（至少 8 个字符）', pw_min8:'密码至少需要 8 个字符。', pw_new_ph:'至少 8 个字符',
+    pw_new_min8:'新密码至少需要 8 个字符。', pw_reauth:'请重新登录后再修改密码。',
+    toast_receipt_space:'收据未保存：你的 {cap} MB 收据空间已用完。删除旧收据即可腾出空间。',
+    lim_msg:'未保存：你的{things}已达 {cap} 条上限。已保存的内容不受影响。', lim_more_delete:'如需添加，请删除不再需要的项目。', lim_more_txn:'请联系 PFMT 管理员提高上限。',
+    lim_transactions:'交易', lim_budgets:'预算', lim_bills:'账单', lim_goals:'目标', lim_accounts:'账户', lim_notes:'备注', lim_categories:'类别', lim_rows:'记录',
     signout_device_only:'退出登录会移除只保存在此设备上的内容：{list}。', signout_device_also:'同时也会移除只保存在此设备上的内容：{list}。',
     so_first:'{item}', so_item_rates:'你自己设定的汇率', so_item_import:'导入时选好的列', so_item_datacheck:'你在“数据检查”中的答复', so_item_aikey:'你的 AI 密钥', list_sep:'、', list_and:'和',
     signout_ok:'仍然退出', toast_signed_out:'已退出登录。你的数据已从此设备移除。',
@@ -4131,7 +4274,13 @@ const DEFAULT_ACCOUNTS = [
 // Keep in sync with the value attribute on #sn-reg-instance.
 const SUPABASE_URL = 'https://oqsqfrpblinvsizitmgl.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_hlOJjm-R-R58RLqRw273rQ_jxJUSjJc';
+// What an emailed link put in the address (M-01, M-07), read before supabase-js
+// takes its session out of it: a reset link, or an old link's error.
+const _bootHash = location.hash || '', _bootSearch = location.search || '';
+let _recoveryPending = /(^|[#&])type=recovery(&|$)/.test(_bootHash);
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+// A reset link opens PFMT with a recovery session: Set a new password first.
+try { sb.auth.onAuthStateChange(ev => { if (ev === 'PASSWORD_RECOVERY') _recoveryPending = true; }); } catch (e) {}
 
 let state = {
   transactions: [],
@@ -4235,6 +4384,7 @@ function saveState() {
       savedSearches: state.savedSearches || [], repeatDismissed: state.repeatDismissed || [],
       costConfirmed: state.costConfirmed || [], alertKept: state.alertKept || [],
       notes: state.notes || [], notesSynced: !!state.notesSynced, samplesLoaded: !!state.samplesLoaded,
+      telegramLinked: !!state.telegramLinked, telegramMoved: !!state.telegramMoved,
       lastBackupAt: state.lastBackupAt,
       lastBackupInfo: state.lastBackupInfo,
       backupSnoozeUntil: state.backupSnoozeUntil,
@@ -4713,6 +4863,8 @@ function showView(name, el) {
   if (monthBar && name !== 'transactions') { monthBar.classList.remove('inactive'); const off = document.getElementById('month-nav-off'); if (off) off.hidden = true; }
   if (name === 'transactions') { populateCategoryFilter(); populateCurrencyFilter(); populateAccountFilter(); }
   if (name === 'settings') {
+    useCaptcha('pw');   // Change Password's check (M-02)
+    loadTelegramLink();
     renderDataCheckRow();
     _updateSNConnCard();
     _renderProfileView();
@@ -5630,6 +5782,19 @@ function isPermanentDbError(e) {
   return /^(22|23|42)[0-9A-Z]{3}$/.test(code) || /^PGRST[12]\d\d$/.test(code);
 }
 
+// A row over a per-person limit comes back as "PFMT_LIMIT <table> <cap>"
+// (migration 013, M-03). In plain words (UI/UX §7), or '' for anything else.
+const LIMIT_THINGS = ['transactions', 'budgets', 'bills', 'goals', 'accounts', 'notes', 'categories'];
+function limitText(err) {
+  const m = /PFMT_LIMIT (\w+) (\d+)/.exec(typeof err === 'string' ? err : (err && err.message) || '');
+  if (!m) return '';
+  const known = LIMIT_THINGS.includes(m[1]);
+  const more = m[1] === 'transactions' ? t('lim_more_txn') : known ? t('lim_more_delete') : '';
+  return tFill('lim_msg', { cap: Number(m[2]).toLocaleString('en-US'), things: t(known ? 'lim_' + m[1] : 'lim_rows') }) + (more ? ' ' + more : '');
+}
+// Every refusal waits in Sync problems; one over a limit also says so at once.
+function noteRefusal(err) { const msg = limitText(err); if (msg) showToast(msg, 'error'); }
+
 // A later write to the same row folds into the one still waiting; a delete
 // replaces whatever was queued for its row. A deferred delete (the undo window)
 // leaves earlier writes alone until it is settled, so Undo loses nothing.
@@ -5664,6 +5829,13 @@ function enqueueWrite(table, kind, rowId, payload, notBefore) {
 // this device's copy of those rows too (mergeWithOutbox's `landed`).
 const _loadSinks = new Set();
 
+// Rows that share a transfer_group are one change: a transfer's two legs, or
+// an asset and its funding leg. They go to the server in one request and are
+// kept or refused together, so the server never has money leaving one account
+// without arriving in the other (Finance, Batch M: at the 013 row limit the
+// one-by-one retry, or a 100-row cut, could land one leg alone).
+function opGroup(o) { return (o && o.kind !== 'delete' && o.payload && o.payload.transfer_group) || null; }
+
 let _flushing = null, _flushAgain = false;
 function flushOutbox() {
   // Asked again mid-run (back online while a doomed attempt is still out):
@@ -5690,6 +5862,18 @@ function flushOutbox() {
             batch.push(o);
           }
         }
+        if (op.kind === 'upsert') {
+          // Never split a group. The first row's group brings its other rows
+          // along (also in the one-by-one retry); any other group the batch cut
+          // through waits and goes whole in the next request.
+          new Set(batch.map(opGroup).filter(Boolean)).forEach(g => {
+            const rest = outbox().filter(o => opGroup(o) === g && o.kind === 'upsert' && o.table === op.table &&
+              o.userId === op.userId && !o.sending && !batch.includes(o));
+            if (!rest.length) return;
+            if (g === opGroup(op)) batch.push(...rest);
+            else for (let i = batch.length - 1; i > 0; i--) if (opGroup(batch[i]) === g) batch.splice(i, 1);
+          });
+        }
         batch.forEach(o => { o.sending = true; });
         let error = null;
         try {
@@ -5704,8 +5888,9 @@ function flushOutbox() {
           _loadSinks.forEach(sink => sink.push(...batch));
           state.outbox = outbox().filter(o => !batch.includes(o)); saveState(); continue;
         }
-        if (batch.length > 1 && isPermanentDbError(error)) {
-          // One bad row refuses the whole request: send these one by one to find it.
+        if (batch.length > 1 && isPermanentDbError(error) && !batch.every(o => o.single)) {
+          // One bad row refuses the whole request: send these one by one (a
+          // group still as one) to find it.
           batch.forEach(o => { o.single = true; });
           saveState();
           continue;
@@ -5713,9 +5898,15 @@ function flushOutbox() {
         op.tries++;
         op.lastError = error.message || String(error);
         if (isPermanentDbError(error)) {
-          state.outbox = outbox().filter(o => o !== op);
-          rejectedWrites().push(op);
+          // The request is refused whole, and so is anything still queued for
+          // its groups (an asset row's link to a funding leg that was refused).
+          const groups = new Set(batch.map(opGroup).filter(Boolean));
+          const out = outbox().filter(o => batch.includes(o) || (!o.sending && o.userId === op.userId && groups.has(opGroup(o))));
+          out.forEach(o => { if (o !== op) { o.tries = (o.tries || 0) + 1; o.lastError = op.lastError; } });
+          state.outbox = outbox().filter(o => !out.includes(o));
+          rejectedWrites().push(...out);
           saveState();
+          noteRefusal(error);
           continue;
         }
         saveState();
@@ -5799,7 +5990,7 @@ function openSyncProblems() {
   list.innerHTML = mine.length ? mine.map(o => {
     const row = (state[o.table] || []).find(r => String(r.id) === o.rowId);
     const what = row ? esc(row.description || row.name || row.category || o.rowId) : esc(o.rowId);
-    return `<div class="dc-item"><div class="dc-why">⚠ ${esc(o.lastError || 'Refused by the server')}</div>
+    return `<div class="dc-item"><div class="dc-why">⚠ ${esc(limitText(o.lastError) || o.lastError || 'Refused by the server')}</div>
       <div class="dc-leg"><span>${o.kind === 'delete' ? 'Delete' : o.kind === 'update' ? 'Change to' : 'New'} ${o.table.replace(/s$/, '')}: ${what}</span></div>
       <div class="dc-actions"><button class="btn btn-ghost btn-sm" onclick="retryRejected('${o.opId}')">Try again</button>
       <button class="btn btn-sm btn-coral" onclick="discardRejected('${o.opId}')">Discard my change</button></div></div>`;
@@ -5807,18 +5998,26 @@ function openSyncProblems() {
   document.getElementById('syncprob-modal').classList.add('open');
 }
 function closeSyncProblems() { document.getElementById('syncprob-modal').classList.remove('open'); }
-function retryRejected(opId) {
+// A refused change and the rest of its group: tried again, or given up, as one.
+function rejectedUnit(opId) {
   const op = rejectedWrites().find(o => o.opId === opId);
-  if (!op) return;
-  state.outboxRejected = rejectedWrites().filter(o => o !== op);
-  op.notBefore = 0;
-  outbox().push(op);
+  if (!op) return [];
+  const g = opGroup(op);
+  return g ? rejectedWrites().filter(o => o.userId === op.userId && opGroup(o) === g) : [op];
+}
+function retryRejected(opId) {
+  const unit = rejectedUnit(opId);
+  if (!unit.length) return;
+  state.outboxRejected = rejectedWrites().filter(o => !unit.includes(o));
+  unit.forEach(o => { o.notBefore = 0; });
+  outbox().push(...unit);
   saveState();
   flushOutbox().then(openSyncProblems);
 }
 // Gives up on the change and takes the server's copy back.
 async function discardRejected(opId) {
-  state.outboxRejected = rejectedWrites().filter(o => o.opId !== opId);
+  const unit = rejectedUnit(opId);
+  state.outboxRejected = rejectedWrites().filter(o => o.opId !== opId && !unit.includes(o));
   saveState();
   renderSyncBadge();
   closeSyncProblems();
@@ -5942,11 +6141,14 @@ async function updateAssetFunding(editId, { amt, desc, cat, to, currency, date, 
                   account:fundFrom, date, notes, currency, transferGroup:g, transferPeer:to,
                   created: nowStamp() };
     state.transactions.unshift(leg);
-    syncRow(assetRow, { transfer_group: g });
+    // The new leg is queued first and the asset's link to it after, so a leg
+    // refused at the row limit takes the link with it (opGroup) and the server
+    // never has an asset pointing at a funding leg it doesn't hold.
     if (state.userId) {
       dbInsert('transactions', { id: leg.id, user_id: state.userId, type:'expense', amount:amt,
         description:desc, category:cat, account:fundFrom, date, notes, currency, transfer_group:g, transfer_peer:to });
     }
+    syncRow(assetRow, { transfer_group: g });
 
   } else if (!fundFrom && expenseLeg) {
     state.transactions = state.transactions.filter(t => t.id !== expenseLeg.id);
@@ -8633,6 +8835,11 @@ function applyLanguage() {
   document.querySelectorAll('.settings-section h3[data-lkey],.settings-section .setting-sub[data-lkey],.settings-section .setting-label[data-lkey],.settings-section button[data-lkey]').forEach(el => {
     el.textContent = t(el.dataset.lkey);
   });
+  // The sign-in screen's Batch M panels, and placeholders, by key.
+  document.querySelectorAll('#login-overlay [data-lkey]').forEach(el => { el.textContent = t(el.dataset.lkey); });
+  document.querySelectorAll('[data-lkey-ph]').forEach(el => { el.placeholder = t(el.dataset.lkeyPh); });
+  const loginOn = document.getElementById('panel-login');
+  renderAuthBanner(!!(loginOn && loginOn.classList.contains('active')));
   renderDataCheckRow();
   // Settings labels
   const langSel = document.getElementById('language-select');
@@ -10250,23 +10457,6 @@ function setSettingsGroup(g) {
   });
 }
 
-// ── Quick add from Telegram ─────────────────────────────────
-// Asks the pfmt-telegram function to register itself as the bot's webhook.
-async function setupTelegramQuickAdd() {
-  const st = document.getElementById('tg-quick-status');
-  if (!state.userId) { showToast('Sign in first', 'warning'); return; }
-  if (!state.telegramChatId) { showToast('Enter your Telegram chat id first (Alerts on Telegram, above)', 'warning'); return; }
-  st.textContent = 'Turning it on…';
-  try {
-    const { data, error } = await sb.functions.invoke('pfmt-telegram', { body: { action: 'setup' } });
-    if (error || !data || !data.ok) throw new Error((data && data.error) || (error && error.message) || 'no answer from the server');
-    st.textContent = 'On. Message your bot "lunch 12.50" to try it.';
-    showToast('Telegram quick add is on', 'success');
-  } catch (e) {
-    st.textContent = `Not turned on: ${e.message}. The pfmt-telegram function may not be deployed yet (see TELEGRAM_SETUP.md).`;
-  }
-}
-
 // ── Money owed to you ───────────────────────────────────────
 // An expense someone will pay back (owed_by set, or any Claims expense), less
 // the paybacks that settle it (settles = its id). Claims paybacks recorded
@@ -10461,7 +10651,12 @@ async function attachReceipt(id, written) {
     if (blob) {
       const path = `${state.userId}/${txn.id}.jpg`;
       const { error } = await sb.storage.from('receipts').upload(path, blob, { upsert: true, contentType: 'image/jpeg' });
-      if (error) throw error;
+      if (error) {
+        // Over the per-person receipt space (013, M-03)? Then say that, in MB.
+        const space = await receiptSpace();
+        if (space && space.used >= space.cap) { showToast(tFill('toast_receipt_space', { cap: Math.round(space.cap / 1048576) }), 'warning'); return; }
+        throw error;
+      }
       txn.receiptPath = path; saveState();
       await dbUpdate('transactions', _snId(txn), { receipt_path: path });
       showToast('Receipt attached', 'success');
@@ -10475,6 +10670,15 @@ async function attachReceipt(id, written) {
   } catch (e) {
     showToast(tFill('toast_receipt_failed', { why: (e && e.message) || String(e) }), 'warning');
   }
+}
+// This person's receipt storage in bytes, { used, cap }, or null when the
+// server can't say (013 not run yet, offline).
+async function receiptSpace() {
+  try {
+    const { data, error } = await sb.rpc('pfmt_receipt_space');
+    const row = Array.isArray(data) ? data[0] : data;
+    return !error && row && row.cap > 0 ? { used: Number(row.used), cap: Number(row.cap) } : null;
+  } catch (e) { return null; }
 }
 async function viewReceipt(id) {
   const txn = state.transactions.find(t => String(t.id) === String(id));
@@ -14234,8 +14438,7 @@ function _notifyStatus(msg, kind) {
 
 // Reflects saved settings back into the Settings controls.
 function renderNotifySettings() {
-  const id = document.getElementById('tg-chat-id');
-  if (id) id.value = state.telegramChatId || '';
+  renderTelegramLink();
   const lead = document.getElementById('tg-lead-days');
   if (lead) lead.value = state.billLeadDays || 3;
   const tb = document.getElementById('toggle-notify-budget');
@@ -14250,18 +14453,16 @@ function toggleNotify(key, el) {
   saveNotifySettings(true);
 }
 
-// One write covers all four fields, so a toggle can never be saved while the
-// chat id sitting in the box beside it is not.
+// One write covers the three alert settings. Where alerts go is the linked
+// chat (M-05), which this never writes: telegram_chat_id stays as it was.
 async function saveNotifySettings(quiet) {
-  const chat = (document.getElementById('tg-chat-id')?.value || '').trim();
   const lead = parseInt(document.getElementById('tg-lead-days')?.value, 10);
-  state.telegramChatId = chat;
   state.billLeadDays   = isNaN(lead) ? 3 : Math.min(14, Math.max(0, lead));
   saveState();
   renderNotifySettings();
 
-  if ((state.notifyBudget || state.notifyBills) && !chat) {
-    _notifyStatus('Add your Telegram Chat ID — there is nowhere to send alerts yet.', 'warn');
+  if ((state.notifyBudget || state.notifyBills) && !state.telegramLinked) {
+    _notifyStatus(t('tg_link_first'), 'warn');
   } else if (!quiet) {
     _notifyStatus('Saved.', 'ok');
   }
@@ -14271,7 +14472,6 @@ async function saveNotifySettings(quiet) {
   }
   try {
     const { error } = await sb.from('preferences').update({
-      telegram_chat_id: chat,
       notify_budget   : !!state.notifyBudget,
       notify_bills    : !!state.notifyBills,
       bill_lead_days  : state.billLeadDays
@@ -14280,6 +14480,104 @@ async function saveNotifySettings(quiet) {
   } catch(e) {
     _notifyStatus('Could not save to your account: ' + e.message, 'error');
   }
+}
+
+// ── M-05: Link Telegram with a one-time code ─────────────────────────────
+// Settings shows a code that works once, for 10 minutes; sending it to the bot
+// links that chat to this account (pfmt-telegram, telegram_links). The page
+// asks every 3 seconds while the code shows. Linked means the chat is set and
+// linked_at is no older than this code (both times from the server, as the
+// device's clock may be off). Before migration 012 there is no link to read.
+let _tgCode = null, _tgPoll = null;
+function tableMissing(err) { return !!err && (err.code === 'PGRST205' || err.code === '42P01'); }
+async function readTelegramLink() {
+  const { data, error } = await sb.from('telegram_links').select('chat_id,linked_at,moved_at').maybeSingle();
+  if (error) return tableMissing(error) ? { none: true } : null;
+  return { row: data || null };
+}
+async function loadTelegramLink() {
+  if (!state.userId) return;
+  try {
+    const r = await readTelegramLink();
+    if (!r) return;
+    const row = r.row;
+    state.telegramLinked = !!(row && row.chat_id);
+    state.telegramMoved = !!(row && !row.chat_id && row.moved_at);
+    saveState();
+    renderTelegramLink();
+  } catch (e) {}
+}
+function stopTgPoll() { clearInterval(_tgPoll); _tgPoll = null; }
+async function linkTelegram() {
+  if (!state.userId) return;
+  const btns = ['tg-link-btn', 'tg-new-code'].map(id => document.getElementById(id)).filter(Boolean);
+  btns.forEach(b => { b.disabled = true; });
+  try {
+    const { data, error } = await sb.functions.invoke('pfmt-telegram', { body: { action: 'link-code' } });
+    if (error) throw error;
+    if (!data || !data.code) throw new Error((data && data.error) || 'no code from the server');
+    const exp = Date.parse(data.expiresAt);
+    _tgCode = { code: String(data.code), url: data.url || '', bot: data.bot || '', expiresIso: data.expiresAt,
+                expiresAt: Number.isFinite(exp) ? exp : Date.now() + 600000, expired: false };
+    renderTelegramLink();
+    stopTgPoll();
+    _tgPoll = setInterval(checkTgLinked, 3000);
+  } catch (e) {
+    // 429 after the day's codes: the server's number (UI/UX §7).
+    let body = {};
+    try { if (e && e.context && typeof e.context.json === 'function') body = await e.context.clone().json(); } catch (_) {}
+    const status = (e && e.context && e.context.status) || 0;
+    _notifyStatus(status === 429 && body.limit ? tFill('tg_429', { n: body.limit }) : tFill('tg_link_failed', { why: body.error || (e && e.message) || e }), 'error');
+  } finally {
+    btns.forEach(b => { b.disabled = false; });
+  }
+}
+async function checkTgLinked() {
+  if (!_tgCode || !state.userId) return stopTgPoll();
+  if (Date.now() > _tgCode.expiresAt) { _tgCode.expired = true; stopTgPoll(); renderTelegramLink(); return; }
+  try {
+    const r = await readTelegramLink();
+    const row = r && r.row;
+    if (row && row.chat_id && Date.parse(row.linked_at) >= Date.parse(_tgCode.expiresIso) - 10 * 60 * 1000) {
+      state.telegramLinked = true; state.telegramMoved = false;
+      _tgCode = null; stopTgPoll(); saveState(); renderTelegramLink();
+    }
+  } catch (e) {}
+}
+async function unlinkTelegram() {
+  if (!(await showConfirm(t('tg_unlink_title'), t('tg_unlink_msg'), t('tg_unlink_ok'), 'btn-coral'))) return;
+  try {
+    // A link belongs to a chat, not to the book, so it isn't queued in the
+    // outbox: it changes now, online, or says why not.
+    const { error } = await sb.from('telegram_links').delete().eq('user_id', state.userId);
+    if (error) throw error;
+    state.telegramLinked = false; state.telegramMoved = false; saveState(); renderTelegramLink();
+    showToast(t('tg_unlinked'), 'info');
+  } catch (e) { _notifyStatus(tFill('tg_unlink_failed', { why: (e && e.message) || e }), 'error'); }
+}
+function renderTelegramLink() {
+  const st = document.getElementById('tg-link-status'), btn = document.getElementById('tg-link-btn'), box = document.getElementById('tg-code');
+  if (!st || !btn || !box) return;
+  const linked = !!state.telegramLinked, showing = !linked && !!_tgCode;
+  st.textContent = linked ? t('tg_linked') : state.telegramMoved ? t('tg_moved') : t('tg_not_linked');
+  st.classList.toggle('tg-on', linked);
+  btn.textContent = linked ? t('tg_unlink') : t('tg_link');
+  btn.className = linked ? 'btn btn-ghost btn-sm' : 'btn btn-primary btn-sm';
+  btn.onclick = linked ? unlinkTelegram : linkTelegram;
+  btn.hidden = showing;
+  box.hidden = !showing;
+  if (!showing) return;
+  const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+  set('tg-code-label', t('tg_code_label'));
+  set('tg-code-val', _tgCode.code);
+  set('tg-code-note', _tgCode.expired ? t('tg_expired') : t('tg_code_note'));
+  set('tg-code-hint', _tgCode.expired || !_tgCode.bot ? '' : tFill('tg_code_hint', { bot: _tgCode.bot }));
+  set('tg-code-wait', _tgCode.expired ? '' : t('tg_waiting'));
+  const open = document.getElementById('tg-open-bot'), again = document.getElementById('tg-new-code');
+  // Only a Telegram link opens from here, whatever the server sent.
+  const botUrl = /^https:\/\/t\.me\//.test(_tgCode.url) ? _tgCode.url : '';
+  if (open) { open.hidden = _tgCode.expired || !botUrl; open.href = botUrl || '#'; open.textContent = t('tg_open_bot'); }
+  if (again) { again.hidden = !_tgCode.expired; again.textContent = t('tg_new_code'); }
 }
 
 // Calls the Edge Function as the signed-in user. `mode` is 'test' for a single
@@ -14294,27 +14592,36 @@ async function _callNotify(mode, extra) {
     body   : JSON.stringify({ mode, today: localDateStr(), month: localYM(), ...(extra || {}) })
   });
   const body = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(body.error || `HTTP ${res.status}`);
+  if (!res.ok) {
+    const err = new Error(body.error || `HTTP ${res.status}`);
+    err.status = res.status; err.limit = body.limit;   // 409 not linked; 429 with the day's limit (M-03)
+    throw err;
+  }
   return body;
 }
 
 async function sendTestNotification() {
-  if (!state.telegramChatId) {
-    _notifyStatus('Add your Telegram Chat ID first, then Save.', 'warn'); return;
-  }
+  if (!state.telegramLinked) { _notifyStatus(t('tg_link_first'), 'warn'); return; }
   _notifyStatus('Sending…', 'ok');
   try {
     await _callNotify('test');
     _notifyStatus('Sent — check Telegram. If nothing arrives, message your bot once so it may reply to you.', 'ok');
   } catch(e) {
-    _notifyStatus('Failed: ' + e.message, 'error');
+    _notifyStatus(notifyErrorText(e), 'error');
   }
+}
+// The function's refusals in words: a chat that isn't linked (409), or the
+// day's limit (429, with the server's number; UI/UX §7).
+function notifyErrorText(e) {
+  if (e && e.status === 429 && e.limit) return tFill('notify_429', { n: e.limit });
+  if (e && e.status === 409) { state.telegramLinked = false; saveState(); renderTelegramLink(); return t('tg_link_first'); }
+  return 'Failed: ' + ((e && e.message) || e);
 }
 
 // `loud` is true when the user pressed the button and is waiting for an answer;
 // the automatic call after saving an expense stays silent either way.
 async function runNotifyCheck(loud) {
-  if (!state.userId || !state.telegramChatId) { if (loud) _notifyStatus('Add your Chat ID first.', 'warn'); return; }
+  if (!state.userId || !state.telegramLinked) { if (loud) _notifyStatus(t('tg_link_first'), 'warn'); return; }
   if (!state.notifyBudget && !state.notifyBills) { if (loud) _notifyStatus('Both alert types are switched off.', 'warn'); return; }
   if (loud) _notifyStatus('Checking…', 'ok');
   try {
@@ -14334,7 +14641,7 @@ async function runNotifyCheck(loud) {
       }
     }
   } catch(e) {
-    if (loud) _notifyStatus('Failed: ' + e.message, 'error');
+    if (loud) _notifyStatus(notifyErrorText(e), 'error');
     else console.warn('notify check failed:', e.message);
   }
 }
@@ -14343,7 +14650,7 @@ async function runNotifyCheck(loud) {
 // about immediately rather than at the next daily run. Deliberately not awaited
 // and never surfaced as an error: saving the transaction is what mattered.
 function notifyAfterSpend(category, currency, date) {
-  if (!state.notifyBudget || !state.telegramChatId || !state.userId) return;
+  if (!state.notifyBudget || !state.telegramLinked || !state.userId) return;
   // Only spending in the month in progress can push a budget past its alert
   // amount now. Back-filling an old receipt into August should not buzz the
   // phone about August.
@@ -14404,6 +14711,7 @@ function _updateSNConnCard() {
     lbl.style.color = 'rgba(255,255,255,.5)';
     lbl.textContent = 'Not signed in';
     userRow.style.display = 'none';
+    uname.textContent = '';   // the hidden row keeps no one's name (QA's B-20 nit)
   }
 }
 
@@ -14736,14 +15044,230 @@ a11yPass();
 // ═══════════════════════════════════════════════
 
 function showAuthPanel(panel) {
-  ['panel-login','panel-register','panel-pinlock'].forEach(id => {
+  ['panel-login','panel-register','panel-pinlock','panel-confirm','panel-forgot','panel-forgot-sent','panel-newpw'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.classList.toggle('active', id === 'panel-' + panel);
   });
-  ['sn-li-err','sn-reg-err','pin-lock-err','pin-recovery-err'].forEach(id => {
+  ['sn-li-err','sn-reg-err','pin-lock-err','pin-recovery-err','sn-cf-err','sn-fp-err','sn-np-err'].forEach(id => {
     const el = document.getElementById(id);
-    if (el) el.textContent = '';
+    if (el) { el.textContent = ''; el.classList.remove('ok'); }
   });
+  const hint = document.getElementById('sn-li-confirm');
+  if (hint) hint.hidden = true;
+  renderAuthBanner(panel === 'login');
+  useCaptcha('auth');
+}
+
+// ── The robot check (Cloudflare Turnstile, M-02) ─────────────────────────
+// Every Auth call that signs in with a password or sends an email passes the
+// widget's latest token, then resets it (a token works once). The app never
+// waits on the widget: with no token the call goes ahead, and while CAPTCHA is
+// off in Supabase, Auth ignores tokens, so nothing changes until the owner
+// switches it on (batch-m-design.md §4). The site key isn't secret. On any
+// other host, Cloudflare's always-pass test key: a real key works only on the
+// hostname it was made for.
+const PFMT_HOST = 'yapseng98.github.io';
+const TURNSTILE_SITE_KEY = '';   // the owner's key, once sent
+const TURNSTILE_TEST_KEY = '1x00000000000000000000AA';
+function captchaKey() { return location.hostname === PFMT_HOST ? TURNSTILE_SITE_KEY : TURNSTILE_TEST_KEY; }
+const _cf = { state: 'idle', widgets: {} };   // state: idle, loading, ready or failed
+function loadCaptcha() {
+  if (_cf.state !== 'idle' || !captchaKey()) return;
+  _cf.state = 'loading';
+  window.pfmtCaptchaReady = () => { _cf.state = 'ready'; Object.keys(_cf.widgets).forEach(renderCaptcha); };
+  const el = document.createElement('script');
+  el.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=pfmtCaptchaReady';
+  el.async = true;
+  el.onerror = () => { _cf.state = 'failed'; };
+  document.head.appendChild(el);
+}
+// name: 'auth' (the sign-in screen) or 'pw' (Change Password)
+function useCaptcha(name) {
+  if (!captchaKey()) return;
+  _cf.widgets[name] = _cf.widgets[name] || { id: null, token: '', failed: false };
+  if (_cf.state === 'ready') renderCaptcha(name); else loadCaptcha();
+}
+function renderCaptcha(name) {
+  const w = _cf.widgets[name], box = document.getElementById('cf-' + name);
+  if (!w || w.id != null || !box || !window.turnstile) return;
+  try {
+    w.id = window.turnstile.render(box, {
+      sitekey: captchaKey(), appearance: 'interaction-only',
+      size: box.clientWidth && box.clientWidth < 300 ? 'compact' : 'flexible',
+      language: state.language === 'zh' ? 'zh-cn' : 'en',
+      callback: tok => { w.token = tok; w.failed = false; },
+      'expired-callback': () => { w.token = ''; },
+      'error-callback': () => { w.token = ''; w.failed = true; }
+    });
+  } catch (e) { w.failed = true; }
+}
+// The latest token, or undefined. Never waited for.
+function captchaToken(name) { const w = _cf.widgets[name]; return (w && w.token) || undefined; }
+function resetCaptcha(name) {
+  const w = _cf.widgets[name];
+  if (!w) return;
+  w.token = '';
+  try { if (w.id != null && window.turnstile) window.turnstile.reset(w.id); } catch (e) {}
+}
+// captcha_failed in words (UI/UX §5): it didn't load, isn't done yet, or expired.
+function captchaMessage(name, sent) {
+  const w = _cf.widgets[name];
+  if (!captchaKey() || _cf.state === 'failed' || (w && w.failed)) return t('cf_didnt_load');
+  return sent ? t('cf_expired') : t('cf_not_done');
+}
+function isCaptchaErr(e) { return !!e && (e.code === 'captcha_failed' || /captcha/i.test(e.message || '')); }
+function isNetErr(e) { return !!e && (e.name === 'AuthRetryableFetchError' || e instanceof TypeError || (!e.status && /fetch|network|load failed/i.test(e.message || ''))); }
+function secondsIn(msg) { const m = /(\d+)\s*seconds?/i.exec(msg || ''); return m ? +m[1] : 0; }
+// Auth's refusals in plain words (UI/UX §4, §5, §9), or '' for anything else.
+// ctx: signin, signup, resend or change.
+function authErrorText(e, ctx, name, sent) {
+  const code = (e && e.code) || '', msg = (e && e.message) || '';
+  if (isCaptchaErr(e)) return captchaMessage(name, sent);
+  if (code === 'weak_password') return t(ctx === 'change' ? 'pw_new_min8' : 'pw_min8');
+  if (code === 'over_email_send_rate_limit') { const sec = secondsIn(msg); return sec && ctx === 'resend' ? tFill('auth_wait_s', { s: sec }) : t('auth_too_many_emails'); }
+  if (code === 'over_request_rate_limit') return t(ctx === 'signup' ? 'auth_too_many_accounts' : 'auth_too_many_tries');
+  return '';
+}
+// Characters as a person sees them: an emoji or a Chinese character is one.
+function pwChars(pw) { return [...(pw || '')].length; }
+
+// Where an emailed link brings the person back. On the PFMT site it says
+// which kind of link it was (?link=confirm or reset), so an old one can say
+// so; anywhere else (QA's localhost) the bare address, which Auth allows.
+function authRedirect(kind) {
+  const base = location.origin + location.pathname;
+  return location.hostname === PFMT_HOST ? base + '?link=' + kind : base;
+}
+// An old or used link, or a confirmed one with no session (UI/UX §4, §8d).
+let _authBanner = null;
+function readAuthLink(session) {
+  const h = new URLSearchParams(_bootHash.replace(/^#/, ''));
+  const kind = new URLSearchParams(_bootSearch).get('link');
+  if (h.get('error_code') || h.get('error')) {
+    _authBanner = kind === 'confirm' ? { key: 'link_expired_confirm', act: 'resend' }
+                : kind === 'reset' ? { key: 'link_expired_reset', act: 'forgot' }
+                : { key: 'link_expired_both', act: '' };
+  } else if (h.get('type') === 'signup' && !session) {
+    _authBanner = { key: 'link_confirmed', act: '' };
+  }
+}
+function renderAuthBanner(show) {
+  const box = document.getElementById('auth-banner');
+  if (!box) return;
+  box.hidden = !(show && _authBanner);
+  if (!_authBanner) return;
+  document.getElementById('auth-banner-text').textContent = t(_authBanner.key);
+  const btn = document.getElementById('auth-banner-btn');
+  btn.hidden = !_authBanner.act;
+  btn.textContent = _authBanner.act === 'forgot' ? t('fp_link') : t('auth_send_again');
+  btn.onclick = _authBanner.act === 'forgot' ? openForgot : () => resendConfirm('login');
+}
+// Take the link's marks out of the address, so a reload doesn't repeat them.
+function cleanAuthUrl() {
+  try {
+    const u = new URL(location.href);
+    u.searchParams.delete('link');
+    if (/(error|access_token|type=)/.test(u.hash)) u.hash = '';
+    history.replaceState(null, '', u.pathname + u.search + u.hash);
+  } catch (e) {}
+}
+function sayIn(id, text, good) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.textContent = text || '';
+  el.classList.toggle('ok', !!good);
+}
+
+// ── M-01: confirm your email ─────────────────────────────────────────────
+let _confirmEmail = '';
+async function resendConfirm(where) {
+  const out = where === 'confirm' ? 'sn-cf-err' : 'sn-li-err';
+  // On the sign-in screen the email in the box wins; the confirm panel has none.
+  const typed = where === 'confirm' ? '' : (document.getElementById('sn-li-username')?.value || '').trim();
+  const email = typed || _confirmEmail;
+  if (!email) { sayIn(out, t('fp_empty')); return; }
+  const tok = captchaToken('auth');
+  let error = null;
+  try { ({ error } = await sb.auth.resend({ type: 'signup', email, options: { emailRedirectTo: authRedirect('confirm'), captchaToken: tok } })); }
+  catch (e) { error = e; }
+  finally { resetCaptcha('auth'); }
+  if (!error) sayIn(out, tFill('auth_sent_again', { email }), true);
+  else sayIn(out, authErrorText(error, 'resend', 'auth', !!tok) || (isNetErr(error) ? t('fp_no_conn') : error.message));
+}
+
+// ── M-07: Forgot password ────────────────────────────────────────────────
+function openForgot() {
+  const from = (document.getElementById('sn-li-username')?.value || '').trim();
+  const box = document.getElementById('sn-fp-email');
+  if (box && from) box.value = from;
+  const ol = document.getElementById('login-overlay');
+  if (ol) ol.style.display = 'flex';
+  showAuthPanel('forgot');
+}
+// The same reply whatever the email, and on any 429, so no answer tells a
+// stranger whether an account exists. Only a failed robot check and no
+// connection say anything else; neither depends on the account.
+async function sendResetLink() {
+  const email = (document.getElementById('sn-fp-email')?.value || '').trim();
+  if (!email) { sayIn('sn-fp-err', t('fp_empty')); return; }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { sayIn('sn-fp-err', t('fp_bad_email')); return; }
+  const btn = document.getElementById('sn-fp-btn');
+  btn.disabled = true; btn.textContent = t('fp_sending');
+  const tok = captchaToken('auth');
+  let error = null;
+  try { ({ error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: authRedirect('reset'), captchaToken: tok })); }
+  catch (e) { error = e; }
+  finally { resetCaptcha('auth'); btn.disabled = false; btn.textContent = t('fp_send'); }
+  if (error && isCaptchaErr(error)) { sayIn('sn-fp-err', captchaMessage('auth', !!tok)); return; }
+  if (error && isNetErr(error)) { sayIn('sn-fp-err', t('fp_no_conn')); return; }
+  showAuthPanel('forgot-sent');
+  document.getElementById('sn-fps-body').textContent = tFill('fp_sent_text', { email });
+}
+// The emailed link opened PFMT: a full panel before anything else.
+let _recoverySession = null;
+function showNewPassword(session) {
+  _recoverySession = session;
+  const ol = document.getElementById('login-overlay');
+  if (ol) ol.style.display = 'flex';
+  showAuthPanel('newpw');
+  document.getElementById('sn-np-for').textContent = tFill('np_for', { email: (session && session.user && session.user.email) || '' });
+  const f = document.getElementById('sn-np-forgot'); if (f) f.hidden = true;
+  _setLoginLoading(false);
+}
+async function saveNewPassword() {
+  const pw = document.getElementById('sn-np-password')?.value || '';
+  const again = document.getElementById('sn-np-confirm')?.value || '';
+  if (pwChars(pw) < 8) { sayIn('sn-np-err', t('np_min8')); return; }
+  if (pw !== again) { sayIn('sn-np-err', t('np_mismatch')); return; }
+  const btn = document.getElementById('sn-np-btn');
+  btn.disabled = true; btn.textContent = t('np_saving');
+  let error = null;
+  try { ({ error } = await sb.auth.updateUser({ password: pw })); } catch (e) { error = e; }
+  btn.disabled = false; btn.textContent = t('np_save');
+  if (error) {
+    const timedOut = error.code === 'session_not_found' || error.status === 401 || error.status === 403;
+    sayIn('sn-np-err', error.code === 'weak_password' ? t('np_min8') : error.code === 'same_password' ? t('np_same')
+      : timedOut ? t('np_timed_out') : isNetErr(error) ? t('np_no_conn') : error.message);
+    const f = document.getElementById('sn-np-forgot'); if (f) f.hidden = !timedOut;
+    return;
+  }
+  // Anyone who knew the old password is signed out on their devices.
+  let others = true;
+  try { const r = await sb.auth.signOut({ scope: 'others' }); if (r && r.error) others = false; } catch (e) { others = false; }
+  _recoveryPending = false;
+  ['sn-np-password', 'sn-np-confirm'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+  let session = _recoverySession;
+  try { const r = await sb.auth.getSession(); if (r && r.data && r.data.session) session = r.data.session; } catch (e) {}
+  _recoverySession = null;
+  await _onSNAuthSuccess(session);
+  showToast(t(others ? 'np_done_others' : 'np_done'), 'success');
+}
+async function cancelNewPassword() {
+  _recoveryPending = false; _recoverySession = null;
+  ['sn-np-password', 'sn-np-confirm'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+  // This device only: other devices stay signed in.
+  try { await sb.auth.signOut({ scope: 'local' }); } catch (e) {}
+  showAuthPanel('login');
 }
 
 // ═══════════════════════════════════════════════
@@ -14922,8 +15446,11 @@ async function submitPinRecovery() {
   errEl.textContent = '';
   _setLoginLoading(true, 'Verifying…');
   try {
-    const { data, error } = await sb.auth.signInWithPassword({ email, password });
-    if (error) throw error;
+    const tok = captchaToken('auth');
+    let data, error;
+    try { ({ data, error } = await sb.auth.signInWithPassword({ email, password, options: { captchaToken: tok } })); }
+    finally { resetCaptcha('auth'); }
+    if (error) { error.pfmtText = authErrorText(error, 'signin', 'auth', !!tok); throw error; }
     state.appLockEnabled = false;
     state.appLockPinHash = '';
     state.appLockUser = null;
@@ -14933,7 +15460,7 @@ async function submitPinRecovery() {
     showToast('PIN removed — set a new one anytime in Settings', 'info');
   } catch(e) {
     _setLoginLoading(false);
-    errEl.textContent = e.message || 'Verification failed';
+    errEl.textContent = (e && e.pfmtText) || e.message || 'Verification failed';
   }
 }
 
@@ -14957,12 +15484,23 @@ async function doSNLogin() {
   btn.disabled = true;
   _setLoginLoading(true, 'Signing in…');
 
+  const tok = captchaToken('auth');
   try {
-    const { data, error } = await sb.auth.signInWithPassword({ email, password });
+    let data, error;
+    try { ({ data, error } = await sb.auth.signInWithPassword({ email, password, options: { captchaToken: tok } })); }
+    finally { resetCaptcha('auth'); }
     if (error) throw error;
     await _onSNAuthSuccess(data.session);
   } catch(e) {
-    errEl.textContent = e.message || 'Login failed. Check your details.';
+    if (e && e.code === 'email_not_confirmed') {
+      // Not a general error: say what to do, with Send again (M-01).
+      _confirmEmail = email;
+      errEl.textContent = '';
+      document.getElementById('sn-li-confirm-msg').textContent = tFill('auth_confirm_first', { email });
+      document.getElementById('sn-li-confirm').hidden = false;
+    } else {
+      errEl.textContent = authErrorText(e, 'signin', 'auth', !!tok) || e.message || 'Login failed. Check your details.';
+    }
     _setLoginLoading(false);
     btn.disabled = false;
   }
@@ -14979,24 +15517,30 @@ async function doSNRegister() {
   if (!displayName) { errEl.textContent = 'Enter your display name'; return; }
   if (!email)       { errEl.textContent = 'Enter your email'; return; }
   if (!password)    { errEl.textContent = 'Enter a password'; return; }
+  if (pwChars(password) < 8) { errEl.textContent = t('pw_min8'); return; }
   if (password !== confirm) { errEl.textContent = 'Passwords do not match'; return; }
 
   errEl.textContent = '';
   btn.disabled = true;
   _setLoginLoading(true, 'Creating account…');
 
+  const tok = captchaToken('auth');
   try {
     // Without a redirect the confirmation link falls back to the project's Site
     // URL, the bare github.io domain — a 404, since the app lives in a subfolder.
     // Supabase only honours this if the URL is in Auth → URL Configuration.
-    const { data, error } = await sb.auth.signUp({ email, password,
-      options: { emailRedirectTo: location.origin + location.pathname } });
+    let data, error;
+    try { ({ data, error } = await sb.auth.signUp({ email, password,
+      options: { emailRedirectTo: authRedirect('confirm'), captchaToken: tok } })); }
+    finally { resetCaptcha('auth'); }
     if (error) throw error;
     if (!data.session) {
+      // A panel, not a toast: a toast is gone before they reach their inbox.
       _setLoginLoading(false);
       btn.disabled = false;
-      showToast('Check your email to confirm your account, then sign in.', 'info');
-      showAuthPanel('login');
+      _confirmEmail = email;
+      showAuthPanel('confirm');
+      document.getElementById('sn-cf-body').textContent = tFill('cf_inbox_body', { email });
       return;
     }
     await sb.from('preferences').upsert({
@@ -15005,7 +15549,7 @@ async function doSNRegister() {
     });
     await _onSNAuthSuccess(data.session);
   } catch(e) {
-    errEl.textContent = e.message || 'Registration failed.';
+    errEl.textContent = authErrorText(e, 'signup', 'auth', !!tok) || e.message || 'Registration failed.';
     _setLoginLoading(false);
     btn.disabled = false;
   }
@@ -15043,6 +15587,7 @@ async function _onSNAuthSuccess(session) {
   await snLoadAll();
   _setLoginLoading(false);
   renderAll();
+  loadTelegramLink();
   // Someone new on this device: their own key, chat and profile in the boxes.
   if (prev !== uid) resetAccountFields();
   _revealAppAfterAuth(state.displayName || state.userEmail);
@@ -15077,7 +15622,7 @@ function _revealAppAfterAuth(welcomeName) {
 const personalDefaults = () => ({
   transactions: [], budgets: [], bills: [], goals: [], accounts: [], notes: [], notesSynced: false,
   geminiKey: '', aiModel: '', importPrefs: {}, savedSearches: [], repeatDismissed: [], costConfirmed: [], alertKept: [],
-  telegramChatId: '', notifyBudget: false, notifyBills: false, billLeadDays: 3,
+  telegramChatId: '', telegramLinked: false, telegramMoved: false, notifyBudget: false, notifyBills: false, billLeadDays: 3,
   userEmail: '', displayName: '', avatarColor: '#8B5CF6', monthlyIncomeTarget: 0,
   // The account's backup log fills these back in on the next sign-in, so
   // clearing them keeps one person's backup date from covering the next.
@@ -15520,14 +16065,18 @@ async function changePassword() {
 
   if (!newPw)   { showToast('Enter a new password', 'error'); return; }
   if (newPw !== confirm) { showToast('Passwords do not match', 'error'); return; }
-  if (newPw.length < 6) { showToast('The new password needs at least 6 characters', 'error'); return; }
+  if (pwChars(newPw) < 8) { showToast(t('pw_new_min8'), 'error'); return; }
   // The current password is checked first, against the signed-in email.
   // Without this, anyone at an unlocked app could set a new password and take
   // the account on every device.
   if (!current) { showToast('Enter your current password', 'error'); return; }
   if (!state.userEmail) { showToast('Sign in again to change your password', 'error'); return; }
+  const tok = captchaToken('pw');
   try {
-    const { error: checkErr } = await sb.auth.signInWithPassword({ email: state.userEmail, password: current });
+    let checkErr;
+    try { ({ error: checkErr } = await sb.auth.signInWithPassword({ email: state.userEmail, password: current, options: { captchaToken: tok } })); }
+    finally { resetCaptcha('pw'); }
+    if (checkErr && isCaptchaErr(checkErr)) { showToast(captchaMessage('pw', !!tok), 'error'); return; }
     if (checkErr) {
       // Only a real wrong-password answer says so. Other refusals come back as
       // 400 too ("Email not confirmed"), and each shows its own message.
@@ -15551,7 +16100,9 @@ async function changePassword() {
     document.getElementById('prof-pw-confirm').value = '';
     showToast('Password updated ✓', 'success');
   } catch(e) {
-    showToast(e.message || 'Password update failed', 'error');
+    // Should Supabase ever want a fresh sign-in for this, nothing changes.
+    showToast(e && e.code === 'reauthentication_needed' ? t('pw_reauth')
+      : e && e.code === 'weak_password' ? t('pw_new_min8') : (e && e.message) || 'Password update failed', 'error');
   }
 }
 
@@ -15585,6 +16136,7 @@ function fillAIKeyBox() {
 // and anything typed but not saved is cleared, so nothing of one person's can
 // be seen by, or saved to the account of, the next.
 function resetAccountFields() {
+  try { stopTgPoll(); _tgCode = null; _confirmEmail = ''; } catch (e) {}
   ['prof-pw-current', 'prof-pw-new', 'prof-pw-confirm', 'applock-pin', 'applock-pin-confirm', 'save-search-name',
    'plan-text', 'plan-amount', 'plan-date'].forEach(id => {
     const el = document.getElementById(id); if (el) el.value = '';
@@ -15615,6 +16167,17 @@ async function startApp() {
   // whoever signs in would see them while their own book loads (B-19).
   renderAll();
   _populateSettingsUI();
+
+  // An emailed link opened PFMT. A reset link's Set a new password comes
+  // before anything else, App Lock included: the link proves the email, and
+  // the lock still asks once the new password is saved (M-07).
+  if (_recoveryPending || /(error|access_token|type=)/.test(_bootHash) || /[?&]link=/.test(_bootSearch)) {
+    let session = null;
+    try { ({ data: { session } } = await sb.auth.getSession()); } catch (e) {}
+    readAuthLink(session);
+    cleanAuthUrl();
+    if (_recoveryPending && session) { showNewPassword(session); return; }
+  }
 
   // With App Lock on, a fresh page load always demands a full sign-in — no
   // silent session restore. The idle re-lock is different: that keeps the

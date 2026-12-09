@@ -276,7 +276,14 @@
     getSession: async () => ({ data: { session: sb.session || null } }),
     getUser: async () => ({ data: { user: sb.session ? sb.session.user : null } }),
     onAuthStateChange: cb => { listeners.push(cb); return { data: { subscription: { unsubscribe() { const i = listeners.indexOf(cb); if (i >= 0) listeners.splice(i, 1); } } } }; },
-    signOut: async () => { sb.calls.push({ table: 'auth', op: 'signOut' }); const had = !!sb.session; sb.session = null; if (had) tell('SIGNED_OUT', null); return { error: null }; },
+    // As supabase-js: 'global' (the default) and 'local' end this device's
+    // session; 'others' ends everyone else's and keeps this one (M-07).
+    signOut: async opts => {
+      const scope = (opts && opts.scope) || 'global';
+      sb.calls.push({ table: 'auth', op: 'signOut', scope });
+      if (scope === 'others') return { error: null };
+      const had = !!sb.session; sb.session = null; if (had) tell('SIGNED_OUT', null); return { error: null };
+    },
     signInWithPassword: async ({ email, password } = {}) => {
       const u = (sb.users || {})[email];
       if (!u) return { data: {}, error: { message: 'No network in tests' } };
@@ -288,7 +295,13 @@
     },
     signUp: async () => ({ data: {}, error: { message: 'No network in tests' } }),
     resetPasswordForEmail: async () => ({ data: {}, error: null }),
-    updateUser: async () => ({ data: {}, error: null })
+    resend: async () => ({ data: {}, error: null }),
+    // A new password is the one that signs in from then on.
+    updateUser: async attrs => {
+      const u = sb.session && (sb.users || {})[sb.session.user.email];
+      if (u && attrs && attrs.password) u.password = attrs.password;
+      return { data: { user: sb.session ? sb.session.user : null }, error: null };
+    }
   };
   // Storage: files kept in memory, per bucket. failWrites makes uploads fail too.
   sb.files = {};

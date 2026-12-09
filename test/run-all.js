@@ -28,6 +28,7 @@ const SUITES = [
   'data-check.test.js',          // Data check: possible top-ups, S$80 alerts; Year in review's N/A
   'batch2.test.js',              // Batch 2: next 14 days, all-time totals, roll over, bills, cents, rates, goals, paybacks, balances today
   'batch3.test.js',              // Batch 3: AI switch, samples, sign out with several people, storage failure, notes sync, repeats, receipts
+  'batchm.test.js',              // Batch M: limits in words, robot check, 8 characters, confirm email, Forgot password, Link Telegram
   'pfmt-notify.test.mjs',        // the alerts Edge Function, under a stubbed Deno
   'pfmt-telegram.test.mjs'       // quick add from Telegram: reading a message, the webhook, undo, setup
 ];

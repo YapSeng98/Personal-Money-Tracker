@@ -98,7 +98,7 @@ const snLoadAll = () => { log.loads.push({ rows: state.transactions.length, user
 const state = { currency: 'SGD', language: 'en', transactions: [], budgets: [], bills: [], goals: [], accounts: [], notes: [], nextId: 100 };
 const STUBS = { state, document, localDateStr, localStorage: store, enqueueWrite, flushOutbox, outbox, rejectedWrites, showToast,
   showConfirm, savePrefs, renderSyncBadge, renderAll, sb, navigator, snLoadAll,
-  _populateSettingsUI: noop, _showSNLogin: noop, _setLoginLoading: noop, _revealAppAfterAuth: noop, legsByGroup: () => new Map(),
+  _populateSettingsUI: noop, _showSNLogin: noop, loadTelegramLink: noop, _setLoginLoading: noop, _revealAppAfterAuth: noop, legsByGroup: () => new Map(),
   console: { warn: noop, log: noop, error: noop } };
 const src = 'let _txnVersion = 0, _localSaveFailed = false, _recurRunning = false;\n' + NAMES.map(extract).join('\n');
 const API = new Function(...Object.keys(STUBS), src + `; return {${NAMES.join(',')}};`)(...Object.values(STUBS));

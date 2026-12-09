@@ -2010,21 +2010,30 @@
         renderAll();
       }
 
-      // ── Quick add from Telegram: the Settings button ──
+      // ── Link Telegram with a one-time code (M-05) ──
       {
-        const keepUser = state.userId, keepChat = state.telegramChatId, keepInvoke = sb.functions.invoke;
-        state.userId = 'test-user'; state.telegramChatId = '555';
+        const keepUser = state.userId, keepInvoke = sb.functions.invoke, keepTables = window.__sb.tables.telegram_links;
+        state.userId = 'test-user'; state.telegramLinked = false; state.telegramMoved = false;
         nav('settings'); setSettingsGroup('alerts'); await wait(10);
-        ok(getComputedStyle($('#tg-quick-btn')).display !== 'none' && /Quick add from Telegram/.test($('#view-settings').textContent), 'telegram: Alerts offers quick add');
+        ok(!$('#tg-chat-id') && !$('#tg-quick-btn') && /Works once Telegram is linked above/.test($('#view-settings').textContent),
+           'telegram: no chat id box and no Turn on quick add; quick add says it works once linked');
+        ok($('#tg-link-status').textContent === 'Not linked' && $('#tg-link-btn').textContent === 'Link Telegram' && $('#tg-code').hidden, 'telegram: not linked shows Link Telegram');
+        const exp = new Date(Date.now() + 10 * 60000).toISOString();
         let called = null;
-        sb.functions.invoke = async (name, opts) => { called = [name, opts]; return { data: { ok: true }, error: null }; };
-        await setupTelegramQuickAdd();
-        ok(called && called[0] === 'pfmt-telegram' && called[1].body.action === 'setup' && /^On\./.test($('#tg-quick-status').textContent), 'telegram: Turn on asks the function to register the bot', JSON.stringify(called));
-        sb.functions.invoke = async () => ({ data: null, error: { message: 'Function not found' } });
-        await setupTelegramQuickAdd();
-        ok(/Function not found/.test($('#tg-quick-status').textContent) && /may not be deployed/.test($('#tg-quick-status').textContent), 'telegram: if the function is not there yet, it says so');
-        sb.functions.invoke = keepInvoke; state.userId = keepUser; state.telegramChatId = keepChat; $('#tg-quick-status').textContent = '';
-        setSettingsGroup('account');
+        sb.functions.invoke = async (name, opts) => { called = [name, opts]; return { data: { code: 'K7Q2M9', url: 'https://t.me/pfmt_test_bot?start=K7Q2M9', bot: 'pfmt_test_bot', expiresAt: exp }, error: null }; };
+        await linkTelegram();
+        ok(called && called[0] === 'pfmt-telegram' && called[1].body.action === 'link-code', 'telegram: Link Telegram asks the function for a code', JSON.stringify(called));
+        ok(!$('#tg-code').hidden && $('#tg-code-val').textContent === 'K7Q2M9' && $('#tg-open-bot').href === 'https://t.me/pfmt_test_bot?start=K7Q2M9'
+           && /@pfmt_test_bot/.test($('#tg-code-hint').textContent) && $('#tg-link-btn').hidden, 'telegram: the code shows with Open the bot and the bot\'s name');
+        window.__sb.tables.telegram_links = [{ user_id: 'test-user', chat_id: '555', linked_at: new Date().toISOString(), moved_at: null }];
+        await checkTgLinked(); await wait(10);
+        ok(state.telegramLinked && $('#tg-link-status').textContent === 'Linked' && $('#tg-code').hidden && $('#tg-link-btn').textContent === 'Unlink', 'telegram: once the bot has the code, Settings says Linked with Unlink');
+        window.__sb.tables.telegram_links = [{ user_id: 'test-user', chat_id: null, linked_at: null, moved_at: new Date().toISOString() }];
+        await loadTelegramLink(); await wait(10);
+        ok(!state.telegramLinked && /now linked to another PFMT account/.test($('#tg-link-status').textContent), 'telegram: a chat moved to another account says so');
+        stopTgPoll(); _tgCode = null;
+        sb.functions.invoke = keepInvoke; window.__sb.tables.telegram_links = keepTables; state.userId = keepUser; state.telegramLinked = false; state.telegramMoved = false;
+        renderTelegramLink(); setSettingsGroup('account');
       }
 
       // ── Labels, controls and the goal pace (2026-12-01 review) ──────────

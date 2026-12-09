@@ -119,8 +119,8 @@ function appFile(name, rev) {
 // The old-data fixtures (--make-fixtures), newest first, for the --fixes run.
 const FIXTURES = path.join(__dirname, 'fixtures');
 // The old-data gate reads the book made by the live app (--fixture=REV for
-// another): 4ee10e7 is push 1, da19fad is 1b, 3d3d5ae is Batch 2. Update it when a push goes live.
-const FIXTURE_REV = '3d3d5ae';
+// another): 4ee10e7 is push 1, da19fad is 1b, 3d3d5ae is Batch 2, 7cf5f64 is Batch 3. Update it when a push goes live.
+const FIXTURE_REV = '7cf5f64';
 function fixtureScript() {
   const want = (process.argv.find(a => a.startsWith('--fixture=')) || '').slice(10) || FIXTURE_REV;
   const files = fs.existsSync(FIXTURES) ? fs.readdirSync(FIXTURES).filter(f => /^old-book-.*\.json$/.test(f)).sort().reverse() : [];
