@@ -1,4 +1,6 @@
-# Personal Finance Money Tracker (PFMT)
+# PFMT
+
+A personal money tracker.
 
 A personal finance web app backed by Supabase. Track transactions across
 currencies, hold budgets and savings goals, tick off the bills you pay every
@@ -36,9 +38,9 @@ from a single HTML file hosted on GitHub Pages.
 |---|---|
 | Frontend | Vanilla JS + HTML5 + CSS3, one file, no build step |
 | Backend | Supabase — Postgres with Row Level Security |
-| Auth | Supabase Auth (email + password), JWT sessions |
-| Server logic | One Supabase Edge Function (Deno), `pfmt-notify` |
-| Scheduling | `pg_cron` + `pg_net`, one nightly job |
+| Auth | Supabase Auth (email + password, confirm by email, Forgot password), JWT sessions; Cloudflare Turnstile is built in but off until the owner switches it on |
+| Server logic | Two Supabase Edge Functions (Deno): `pfmt-notify` (alerts) and `pfmt-telegram` (quick add, Link Telegram) |
+| Scheduling | `pg_cron` + `pg_net`, one morning job (migration 010: written, not run yet) |
 | Local cache | Browser `localStorage` (`pfmt_state_v2`) |
 | Notifications | Telegram Bot API |
 | AI insights | Groq API (optional, user's own key) |
@@ -80,6 +82,9 @@ kept for the original filename.
         │  pg_cron — nightly 01:00 UTC        │
         └─────────────────────────────────────┘
 ```
+
+The `pg_cron` morning job in the drawing is written (migration 010) but not
+switched on yet; until it is, bill reminders come only from **Check my alerts now**.
 
 **Sync model.** Every change updates local state and `localStorage` first, then
 waits in an outbox until Supabase confirms it (see [Frontend](#frontend)). The
@@ -165,8 +170,14 @@ the block, redeploy both functions from the same commit.
 
 ## Data model
 
-Eight tables, all in `public`, all with RLS on and a `user_id` referencing
+Nine tables, all in `public`, all with RLS on and a `user_id` referencing
 `auth.users`. Full DDL: [`supabase/migrations/`](supabase/migrations/).
+
+**Migrations, 9 Dec 2026:** 001 to 009 are applied. 010 to 019 are written and
+not run; each runs only with the owner's OK. 011 adds checks (no negative
+amounts) and an index; 012 adds `telegram_links`, `telegram_link_codes` and the
+per-person daily counters (Link Telegram); 013 the per-person limits; 010 the
+morning run; 014 to 019 belong to features not built yet.
 
 ### `accounts`
 | Column | Type | Notes |
@@ -236,6 +247,9 @@ One row per user: `currency`, `language`, `theme`, `budget_alerts`, `now_assist`
 `trend_months`, `trend_metric`, `display_name`, `avatar_color`,
 `monthly_income_target`, `ai_api_key`, and the alert settings
 `telegram_chat_id`, `notify_budget`, `notify_bills`, `bill_lead_days`.
+Since v2.5 the app no longer writes `telegram_chat_id` (it only reads it and
+keeps it in backups): each person links their chat with a one-time code, and
+the link lives in `telegram_links` (migration 012).
 
 Settings follow you to every device. Choosing a theme, Budget Alerts, Now
 Assist, or the Analytics trend range or type saves it on the device at once
@@ -376,7 +390,7 @@ added to a home screen; `sw.js` caches the page and its pinned libraries
 (network-first for the page, never for Supabase), so it opens with no
 connection and queues changes in the outbox.
 
-**Four looks, one app.** Settings → Appearance groups them; the top-bar button
+**Eight looks, one app.** Settings → Appearance groups them; the top-bar button
 steps Nebula → Aurora → light → dark → Pro → Command Center. Only the look
 changes: every theme shows the same dashboard, panels, charts and insights,
 figure for figure (a browser check compares the dashboard's text across all
@@ -510,12 +524,15 @@ One Edge Function, `pfmt-notify`, reached two ways:
 | Caller | Authentication | Scope |
 |---|---|---|
 | The app, after you record an expense; the Settings buttons | your Supabase JWT, verified against `/auth/v1/user` | you |
-| `pg_cron`, nightly at 01:00 UTC (09:00 SGT) | `x-pfmt-cron-secret` header, constant-time compared | every user with alerts on |
+| `pg_cron`, each morning at 01:00 UTC (09:00 SGT), once migration 010 runs | `x-pfmt-cron-secret` header, checked against the secret in Vault | every user with a linked chat and alerts on, in four parts |
 
 The bot token lives **only** in the function's environment. A page served from
 GitHub Pages cannot keep a secret, and the token is shared across every user of
-the bot, so it belongs on the server side of the call. The app holds only the
-chat id — an address, which grants nothing.
+the bot, so it belongs on the server side of the call. The app holds no chat id:
+each person links their chat with a one-time code (Settings → Alerts → Link
+Telegram), and the link lives in `telegram_links`. Until migration 012 and the
+new functions go live, Settings shows "Not linked" and the app's alerts send
+nothing; quick add keeps working for chats set up before.
 
 ### What is sent, and how often
 
@@ -549,7 +566,7 @@ Setup: [TELEGRAM_SETUP.md](TELEGRAM_SETUP.md).
 ## Tests
 
 ```bash
-node test/run-all.js        # about 350,000 checks, no browser needed
+node test/run-all.js        # 19 suites, about 400,000 checks, no browser needed
 node test/e2e/run.js        # the real page in headless Chrome (needs Node 22+ and Chrome)
 node test/perf/bench.js     # how long a redraw takes with 5,000 transactions
 ```
@@ -560,16 +577,43 @@ wrong — not that a test is stale.
 
 | Suite | Checks | Protects |
 |---|---|---|
-| `budget-invariants.test.js` | 184 | budget figures never negative, never more than the Transactions list shows, bars always 0–100%, rollover capped, cash vs P&L conservation, currencies never mixed, every surface reporting the *same* month total, and statements that reconcile (opening + in − out = closing, a range equals its months added up), and a net worth line that matches every month's closing balance and ends on today's balances |
+| `budget-invariants.test.js` | 193 | budget figures never negative, never more than the Transactions list shows, bars always 0–100%, rollover capped, cash vs P&L conservation, currencies never mixed, every surface reporting the *same* month total, and statements that reconcile (opening + in − out = closing, a range equals its months added up), and a net worth line that matches every month's closing balance and ends on today's balances |
 | `bills-and-alerts.test.js` | 72 | the two copies of the shared rules are identical; one transaction never ticks two bills; a match is a real match; due dates survive short months; an alert never contradicts the budget card |
-| `pfmt-notify.test.mjs` | 48 | the Edge Function itself, under a stubbed Deno and a stubbed network — auth gates, claim-before-send, one message not many, HTML escaping, failed sends releasing their claims; the cron run is pinned to a date |
+| `pfmt-notify.test.mjs` | 81 | the Edge Function itself, under a stubbed Deno and a stubbed network — auth gates, claim-before-send, one message not many, HTML escaping, failed sends releasing their claims; the cron run is pinned to a date |
 | `data-integrity.test.js` | 17 | every broken transfer-pair shape is named, and no list ever hides a row it should show (3,000 randomised lists) |
-| `outbox.test.js` | 37 | writes queue, fold per row (into the row's latest write, so a change made after a failed send still lands last) and go out in order once; a dropped connection keeps them; a refusal moves aside; a reload keeps what hasn't landed; inserts go up in batches and a refused batch falls back to one row at a time |
+| `outbox.test.js` | 54 | writes queue, fold per row (into the row's latest write, so a change made after a failed send still lands last) and go out in order once; a dropped connection keeps them; a refusal moves aside; a reload keeps what hasn't landed; inserts go up in batches and a refused batch falls back to one row at a time |
 | `import.test.js` | 37 | bank CSVs with header lines, quoted fields, either date order and no header row; signed, split or DR/CR amounts; credit cards where spending is positive; duplicates matched one-to-one; categories learned from the book |
 | `app-lock.test.js` | 8 | the PIN is stored salted; an old PIN unlocks once and is re-stored |
 | `descriptions.test.js` | 68,324 | what the Description box offers. One entry per description however it was capitalised or spaced. Only the kind of row being added, each pair offered once. Starts-with first, then word starts in any order, Chinese from anywhere, then one typo exactly (against a full edit-distance calculation). Recent use outranks old. The usual category fills in, and both accounts of a transfer or purchase. Descriptions show as text, never markup. Covers 300 random books (`SEED=n` tries another 300). `PFMT_BACKUP=~/PFMT_Backups/<date>` also replays a real book in date order and reports how often what you wrote would have been offered after 0–3 letters |
-| `balance-and-fx.test.js` | 34,887 | Update balance and the one-currency total, on 400 random books (several currencies, cards in debt, rows after the day, rows in another account or currency): the row recorded brings that day to exactly the balance typed, leaves earlier days and other accounts alone and moves later days by the difference; a gain or loss on an investment or crypto account, a correction elsewhere, nothing when it already agrees. The total converts each currency once at its rate, USDT at the dollar's, your rate over the day's, and names any currency it has no rate for (2,000 random books against a total worked out in the test) |
-| `statement.test.js` | 246,920 | the monthly statement against figures worked out independently, on 400 random books (`SEED=n` tries another 400) holding every awkward case (several currencies, cards in debt, transfers, exchanges, asset purchases, oversized paybacks, claims, unfunded holdings, rows booked to no account, one-sided transfers) over months crossing a year end and February: every row exactly once, opening + in − out = closing line by line, each month opening where the last closed, money in and out equal to the dashboard's, every column adding to its total, the gap between balances and cash flow explained cause by cause, a range equal to its months, the Excel/CSV figures the same, no CSV cell a spreadsheet would run as a formula. `PFMT_BACKUP=~/PFMT_Backups/<date>` also checks every month of every book in a real backup |
+| `balance-and-fx.test.js` | 36,935 | Update balance and the one-currency total, on 400 random books (several currencies, cards in debt, rows after the day, rows in another account or currency): the row recorded brings that day to exactly the balance typed, leaves earlier days and other accounts alone and moves later days by the difference; a gain or loss on an investment or crypto account, a correction elsewhere, nothing when it already agrees. The total converts each currency once at its rate, USDT at the dollar's, your rate over the day's, and names any currency it has no rate for (2,000 random books against a total worked out in the test) |
+| `statement.test.js` | 277,225 | the monthly statement against figures worked out independently, on 400 random books (`SEED=n` tries another 400) holding every awkward case (several currencies, cards in debt, transfers, exchanges, asset purchases, oversized paybacks, claims, unfunded holdings, rows booked to no account, one-sided transfers) over months crossing a year end and February: every row exactly once, opening + in − out = closing line by line, each month opening where the last closed, money in and out equal to the dashboard's, every column adding to its total, the gap between balances and cash flow explained cause by cause, a range equal to its months, the Excel/CSV figures the same, no CSV cell a spreadsheet would run as a formula. `PFMT_BACKUP=~/PFMT_Backups/<date>` also checks every month of every book in a real backup |
+| `insights.test.js` | 4,536 | running high, budgets from history and Year in review, on random books |
+| `returns-and-repeats.test.js` | 3,553 | investment returns (Modified Dietz) and monthly repeat suggestions |
+| `pro.test.js` | 537 | the Pro look's overview panels: budget pace, movers, next 14 days |
+| `form-sums.test.js` | 8,523 | what the transaction form works out as you fill it in: sums, exchange rates, "After this" |
+| `data-check.test.js` | 68 | Data check: possible investment top-ups, budgets carrying the old S$80 alert, Year in review's N/A |
+| `batch2.test.js` | 123 | Batch 2 (v2.3): next 14 days, all-time totals, roll over, bills before they existed, cents, rates, goals, paybacks, balances today |
+| `batch3.test.js` | 109 | Batch 3 (v2.4): the AI switch, sample data, signing out with several people on one device, storage failure, notes sync, repeats, receipts |
+| `batchm.test.js` | 88 | Batch M (v2.5): limit messages, the robot check on all six password calls, 8 characters, confirm email, Forgot password, Link Telegram |
+| `pfmt-telegram.test.mjs` | 217 | quick add from Telegram under a stubbed Deno: reading a message, the webhook secret, linking by code, undo, daily limits |
+
+Counts are from `node test/run-all.js` on 9 Dec 2026, on the working copy (v2.5
+plus the function code that goes live with migration 012; the function tests
+committed in v2.5 give pfmt-notify 68 and pfmt-telegram 184).
+
+**Old books still load the same.** `node test/e2e/run.js --fixes=all` is the
+old-data gate run before every push: it loads books saved by earlier versions
+(`test/e2e/fixtures/old-book-<commit>.json`, one per release from 4161637 to
+7cf5f64) and checks they show the same figures, except where a fix was meant to
+change them. `--rev=<commit>` runs the app as it was at that commit, and
+`--make-fixtures` writes a new old book.
+
+**Each person sees only their own data.** `test/live/two-accounts.mjs` runs
+against the live project with two throwaway test accounts (never a real one)
+and the app's public key only: B tries to read, change, delete and overwrite A's
+rows, notes, receipts and settings, and a caller who isn't signed in tries the
+same. Every try must fail. It needs the network and the two accounts, so it is
+not part of run-all.
 
 The **browser suite** (`test/e2e/`) builds a copy of the page with supabase-js
 swapped for a recording fake (`fake-supabase.js`, which can also drop or refuse
@@ -678,10 +722,14 @@ running-high alerts. They are additive and safe to re-run. Until a migration
 runs, the app keeps what it adds on each device and never sends a column or
 table the server doesn't have yet.
 
+010 to 019 are written but not run (see [Data model](#data-model)). Each is a
+live change and runs only with the owner's OK. 012 must run before the two
+functions are redeployed, and 010 after.
+
 ### The Edge Function
 
 Two: `pfmt-notify` (alerts) and `pfmt-telegram` (quick add). See
-[TELEGRAM_SETUP.md § redeploy](TELEGRAM_SETUP.md#if-you-ever-need-to-redeploy-the-function).
+[TELEGRAM_SETUP.md § redeploy](TELEGRAM_SETUP.md#if-you-ever-need-to-redeploy-the-functions).
 Remember `--no-verify-jwt` for both, and run `node tools/sync-shared-rules.js` first.
 
 ### Before pushing anything
@@ -694,9 +742,17 @@ node test/run-all.js && node test/e2e/run.js && node tools/sync-shared-rules.js 
 
 ## Known limitations
 
-**Auth emails are capped at 2/hour.** Supabase's free built-in SMTP. Password
-resets and invitations hit `429 over_email_send_rate_limit` quickly. Configuring
-custom SMTP in Auth settings removes the cap.
+**Auth emails are capped until Gmail sending is set up.** Supabase's built-in
+sender allows only a few emails an hour for the whole project, so confirm and
+Forgot password emails hit `429 over_email_send_rate_limit` quickly. The fix is
+the owner's Gmail through SMTP, step by step in [SIGNUP_SETUP.md](SIGNUP_SETUP.md)
+Part 1 (not done yet as of 9 Dec 2026).
+
+**The robot check is off.** The app sends a Cloudflare Turnstile token on all
+six password calls once a site key is set (`TURNSTILE_SITE_KEY`, empty today),
+and the owner switches CAPTCHA on in Supabase only after that version is live
+([SIGNUP_SETUP.md](SIGNUP_SETUP.md) Part 3). Until then sign-ups are open with
+no bot check, and per-person limits (migration 013) aren't on the server yet.
 
 **`budgets.spent` is dead data.** Left over from the ServiceNow backend, which
 maintained it with a business rule. Nothing reads it — spend is always recomputed
@@ -711,16 +767,18 @@ it shows "(no longer an account)" rather than quietly picking another account.
 account name is rebuilt from the partner row on every load, so nothing reads
 the stored copy; old pairs that never had it filled keep it empty there.
 
-**Currencies are converted in one place only.** Every figure stays in the
-currency it was entered in and totals are grouped per currency. A
-cross-currency transfer takes both amounts from you rather than applying a
-rate. The single exception is the ≈ total on Accounts, an estimate at the day's
-ECB rates (or yours); nothing else reads those rates. Rates you set stay on
-the device that set them.
+**Currencies are never mixed in a total.** Every figure stays in the currency
+it was entered in and totals are grouped per currency. A cross-currency
+transfer stores both amounts as you typed them. Rates are used in only two
+places: the ≈ total on Accounts, an estimate at the day's ECB rates (or yours),
+and the transfer form, which suggests the amount received (you can change it).
+Rates you set stay on the device that set them, and apply only while the home
+currency is the one they were set against.
 
 **The offline copy lives in localStorage**, which browsers cap at about 5 MB:
-roughly 15,000 transactions. Past that, saving the offline copy fails quietly
-(the server still has everything); moving it to IndexedDB would lift the cap.
+roughly 15,000 transactions. Past that, saving the offline copy fails (the
+server still has everything); the app shows a lasting warning and the sync badge
+says "Not saved on this device". Moving it to IndexedDB would lift the cap.
 
 **Transactions load in pages of 1,000 until none are left**, so there is no
 ceiling on how many a user can have. Nothing renders until every page is in; if
@@ -740,4 +798,4 @@ wrong match is visible; tying the bill to a specific account fixes it.
 
 ---
 
-*PFMT — Personal Finance Money Tracker · Supabase + GitHub Pages*
+*PFMT · Supabase + GitHub Pages*

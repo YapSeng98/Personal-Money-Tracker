@@ -1,6 +1,6 @@
 # PFMT — User Guide
 
-**Personal Finance Money Tracker** · Track spending, budgets, bills, savings goals and accounts — synced to your own Supabase account, working offline, in your browser.
+**PFMT**, a personal money tracker · Track spending, budgets, bills, savings goals and accounts — synced to your own Supabase account, working offline, in your browser.
 
 ---
 
@@ -33,17 +33,30 @@ Open the app URL in any modern browser (Chrome, Safari, Edge, Firefox) on deskto
 ### Creating an account
 
 1. On the login screen, tap **Create one**
-2. Fill in your **email** and a **password** (at least 6 characters)
+2. Fill in your display name, **email** and a **password** (at least 8 characters), twice
 3. Tap **Create Account**
+4. The app shows **Check your inbox**. Open the email and tap its link: PFMT opens, ready to sign in.
+   Nothing came? Check spam, then tap **Send again**.
 
-> Supabase's free email allowance is **2 messages an hour**. If a confirmation or
-> password-reset email doesn't arrive, that limit is usually why — wait an hour
-> rather than requesting it repeatedly.
+If you try to sign in before confirming, the app says "Confirm your email first"
+and offers **Send again**.
+
+> Until PFMT sends its emails through Gmail (the owner's step, SIGNUP_SETUP.md),
+> Supabase's built-in sender allows only a few emails an hour for everyone. If a
+> confirmation or reset email doesn't arrive, wait a while rather than asking
+> again and again.
 
 ### Logging in
 
 1. Enter your **email** and **password**
 2. Press **Enter** or tap **Sign In**
+
+**Forgot your password?** Tap **Forgot password?** under Sign In, enter your
+email and tap **Send link**. The app always gives the same answer, whether or not
+that email has an account. The emailed link opens **Set a new password** (8
+characters or more); saving it signs you in and signs your other devices out. An
+old or used link says so, with a way to ask again. A password you already have
+keeps working even if it is shorter than 8 characters.
 
 Your session is remembered, so your next visit **skips the login screen**. The
 session lives in this browser only — signing in on your phone is a separate sign-in,
@@ -53,7 +66,7 @@ and both then see the same data. Sign out on any device you don't control.
 
 For a layer of privacy on top of auto-connect — a PIN prompt on every reopen, so a glance at an unlocked phone doesn't show your login already sitting there:
 
-1. **Settings → App Lock** → enter a 4–6 digit PIN twice → **Enable App Lock**
+1. **Settings → Security → App Lock** → enter a 4–6 digit PIN twice → **Enable App Lock**
 2. From then on, **signing in always ends at the PIN screen**:
 
    `username + password  →  🔒 PIN  →  Dashboard`
@@ -69,9 +82,9 @@ For a layer of privacy on top of auto-connect — a PIN prompt on every reopen, 
    | 🔒 Lock Now | PIN only |
    - It also **re-locks after 1 minute of inactivity**, so walking away from an open tab doesn't leave your finances on screen. Any click, tap, keypress, or scroll resets the timer
    - **🔒 Lock Now** in Settings locks it immediately if you'd rather not wait
-3. **Forgot it?** Tap **Forgot PIN?** on the lock screen and verify with your account username/password — that clears the PIN so you can set a new one
+3. **Forgot it?** Tap **Forgot PIN?** on the lock screen and sign in with your account password (**Verify & Reset PIN**). That clears the PIN so you can set a new one. Forgotten the password too? Reset it first with **Forgot password?**
 
-The PIN is stored only on this device (like the balance mask) — it never reaches Supabase, and doesn't sync to your other devices. Each device you use it on needs its own PIN set separately.
+The PIN is stored only on this device (like the balance mask) — it never reaches Supabase, and doesn't sync to your other devices. Each device you use it on needs its own PIN set separately. On a shared device the PIN belongs to the person who set it: someone else signing in isn't asked for it.
 
 ### Looks: AI, Ledger, Pro and Command Center
 
@@ -249,7 +262,7 @@ Set a monthly spending limit per category — the app tracks progress automatica
 ### Creating a budget
 
 1. Go to **Budgets** → **+ Add Budget**
-2. Pick a **category**, set the **monthly limit**, choose the **currency**, and, if you like, an **alert amount** (an amount of money, not a percentage; left blank, it is 80% of the limit)
+2. Pick a **category**, set the **monthly limit**, choose the **currency**, and, if you like, an **alert amount** (an amount of money, not a percentage). Left blank, the alert is automatic: 80% of this month's limit, roll over included, and the box shows the figure
 3. Tap **Save**
 
 You can hold the **same category in different currencies** (e.g. Food & Drink at S$500 *and* RM400) — each budget only counts transactions in **its own currency**. Creating a second budget for the same category + currency is blocked.
@@ -322,6 +335,7 @@ the same transaction, the one with fewer options gets it.
 | **DUE** | Not paid yet, due date still to come |
 | **OVERDUE** | Not paid, due date has passed |
 | **MISSED** | A month that has already ended and never got paid |
+| **Not set up yet** | A month before you added the bill. It never counts as outstanding |
 | **PAUSED** | Switched off — ignored entirely |
 
 The right-hand panel totals what you've paid and what's still outstanding, per
@@ -348,15 +362,21 @@ month's spending exactly as it should.
 PFMT can message you when a budget crosses its alert threshold and when a bill is
 coming due — so you hear about it without opening the app.
 
-**Setting it up is a one-time job: [TELEGRAM_SETUP.md](TELEGRAM_SETUP.md).** It
-needs a Telegram bot, which takes about ten minutes to create, and it only has to
-be done once.
+**Link your chat once, in a minute:** **Settings → Alerts → Link Telegram**. The
+app shows a one-time code (it works once, for 10 minutes). Tap **Open the bot**,
+then **Start**, and the bot replies "Linked to PFMT." Settings then shows
+**Linked**, with **Unlink**. Each Telegram chat belongs to one PFMT account.
+Details and the server side: [TELEGRAM_SETUP.md](TELEGRAM_SETUP.md).
 
-Once it's running, **Settings → Alerts on Telegram** controls it:
+> **As of 9 Dec 2026** the server half of Link Telegram isn't live yet. Until it
+> is, Settings shows **Not linked**, Link Telegram can't get a code, and no
+> alerts are sent. Quick add from a chat set up before keeps working.
+
+**Settings → Alerts → Alerts on Telegram** controls it:
 
 | Setting | What it does |
 |---|---|
-| Telegram Chat ID | Where messages go. Just an address — on its own it lets nobody message you |
+| Telegram | **Not linked** or **Linked**, with **Link Telegram** or **Unlink** |
 | Budget threshold alerts | Tells you when a category crosses its alert %, and again if it goes over |
 | Bill reminders | A daily check for bills coming due or already late |
 | Remind me this many days ahead | How much warning you want on a bill. Default 3 |
@@ -368,7 +388,7 @@ Once it's running, **Settings → Alerts on Telegram** controls it:
 One message with everything in it, not one per item:
 
 ```
-Dear CS,
+Dear Sam,
 
 PFMT - 17 Sep 2026
 
@@ -395,7 +415,7 @@ After you save an expense that hits its alert, that budget comes first, and ever
 other budget already past its alert is listed below it:
 
 ```
-Dear CS,
+Dear Sam,
 
 PFMT - 17 Sep 2026
 
@@ -416,8 +436,8 @@ MYR
 goes unpaid, so the daily check doesn't repeat the same bill every morning.
 
 Budget alerts arrive as soon as you record the expense that crossed the line.
-Bill reminders arrive on the morning schedule, since nobody has the app open at
-9am to notice a bill is due.
+Bill reminders will arrive each morning at 9am Singapore time once the morning
+run is switched on. Until then, tap **Check my alerts now** to get them.
 
 The figures in an alert are the same ones on the budget card, rollover included —
 an alert can never tell you something the app itself disagrees with.
@@ -551,20 +571,21 @@ The **AI assistant** toggle in Settings turns AI features on/off. Your financial
 
 **Settings** (⚙️ in the sidebar / hamburger drawer) contains everything else:
 
+Settings has five tabs: **Account**, **Preferences**, **Alerts**, **Data & backup** and **Security**.
+
 - **Profile card** — your avatar, display name, username, email, and member-since date, plus live stats (transactions, accounts, active goals)
 - **Edit Profile** — change display name, email, and monthly income target
-- **Change Password** — enter current + new password
+- **Change Password** (Security tab) — enter your current password, then a new one of at least 8 characters
 - **Preferences**
   - **Currency** — default currency for new entries
   - **Language** — English or 中文 (the whole interface switches instantly)
-  - **Budget Alerts** — toggle threshold notifications
-  - **AI assistant** — toggle AI features
-- **Account** — the Supabase project, who you're signed in as, a manual **Sync Data**, and **Sign Out**
-- **Alerts on Telegram** — chat id, which alerts to send, how far ahead to warn about bills, and a test button ([section 7](#7-alerts-on-telegram))
+  - **AI assistant** — off hides every AI button (the Dashboard card, AI Insights, Analyse my budgets, Coach my goals, Generate full report and Analyse my accounts); the choice follows you to every device
+- **Account** — the Supabase project, who you're signed in as, a manual **Sync Data**, and **Sign Out**. Signing out removes your data from this device, your AI key included. If changes haven't reached the server, or this device holds settings that aren't saved in your account (your own exchange rates, Data check answers, AI key), it tells you first
+- **Alerts on Telegram** — Link Telegram, which alerts to send, how far ahead to warn about bills, and a test button ([section 7](#7-alerts-on-telegram))
 - **Data tools**
-  - **Load Sample Data** — fill the app with demo data to explore
+  - **Load Sample Data** — demo data to explore. Offered only before you sign in, on an empty book, and it asks first
   - **Retag Transfers** — sets older transfer rows to the **Transfer** category so they stop showing up as ordinary spending. Safe to run twice; it reports how many it changed
-- **Clear All Data** — wipe everything on this device (asks for confirmation; your Supabase records are not deleted, and the next sync brings them back)
+- **Clear All Data** — wipe everything on this device, My notes included (asks first: "Clears this device only. Your data on the server comes back at the next sync.")
 
 ---
 
@@ -587,11 +608,13 @@ holding the app's public key, a stranger's queries return nothing.
 ### Exporting
 
 - **⬇ CSV** — download all transactions as a spreadsheet-friendly CSV
-- **Complete backup (JSON)** — every table in one file: accounts, transactions,
-  budgets, bills, goals, categories and your profile
+- **Complete backup (⬇ JSON)** — everything in one file: accounts, transactions,
+  budgets, bills, goals, categories, your notes and your profile, including who
+  owes you, receipt links and saved searches. Receipt photos themselves stay in
+  your account; the weekly Mac backup copies them.
 
-Backups deliberately carry **no** password, AI key, app-lock PIN or Telegram bot
-token, so a copied file can never be used to sign in as you.
+Backups deliberately carry **no** password, AI key, app-lock PIN, Telegram link or
+Telegram bot token, so a copied file can never be used to sign in as you.
 
 ### Automatic weekly backups
 
@@ -614,18 +637,18 @@ Setup is a one-time job, documented in `backup/README.md`.
 | Problem | Fix |
 |---|---|
 | **"Invalid or expired session"** | Your session lapsed. Sign in again. |
-| **Can't log in** | Check the email and password. If you asked for a reset email and nothing came, it's almost certainly the **2 emails an hour** limit on Supabase's free mail — wait an hour rather than requesting again. |
+| **Can't log in** | Check the email and password, or tap **Forgot password?**. "Confirm your email first" means the confirm link hasn't been opened: tap **Send again**. If an email doesn't come, it's usually the few-an-hour limit on Supabase's built-in mail: wait rather than asking again. |
 | **"Budget for this category and currency already exists"** | You already have a budget for that category in that currency. Edit the existing one, or pick a different currency. |
 | **Changes not appearing on another device** | Reload the page — data is pulled fresh on load. Or use **Settings → Sync Data**. |
 | **Old version showing after an update** | Hard-refresh: `Cmd/Ctrl+Shift+R` on desktop; on mobile, clear the site from browser cache. |
 | **Numbers look mixed between currencies** | They never are — check the blue currency section headers; each section's totals are independent. |
 | **AI buttons say a key is needed** | Add your free Groq API key under **Settings → AI Configuration**. |
 | **"Your API key was rejected" on one device** | That device holds an older key. Use an AI button once and it switches to your account's key automatically, or tap **use the key from my account ↻** in Settings to force it. |
-| **Started fresh by accident (sample data everywhere)** | Sample data loads only when no saved data exists. Sign in to restore your real data, or use **Clear All Data** then reload. |
+| **Sample data showing** | Sample data is offered only before you sign in, on an empty book, and only after you say yes. Use **Clear All Data**, then sign in: your real data comes back from the server. |
 | **A bill won't tick off** | The payment has to match on category, account and amount. Open the transaction and check its category matches the bill's; or set the bill to "amount changes each month" if it's a utility. |
 | **The wrong transaction ticked a bill** | A bill marked "amount varies" matches on category alone, so it can absorb another bill's payment. Tie one of them to a specific account. |
-| **No Telegram messages** | See [TELEGRAM_SETUP.md](TELEGRAM_SETUP.md) § Troubleshooting. Most often: you never messaged your own bot, so Telegram won't let it reply. |
+| **No Telegram messages** | Check Settings → Alerts shows **Linked**; if not, tap **Link Telegram**. "Link Telegram first" means this account has no linked chat. More in [TELEGRAM_SETUP.md](TELEGRAM_SETUP.md) § Troubleshooting. |
 
 ---
 
-*PFMT — Personal Finance Money Tracker · For setup, API, and developer documentation see [README.md](README.md)*
+*PFMT · For setup, API, and developer documentation see [README.md](README.md)*
