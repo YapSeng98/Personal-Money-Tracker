@@ -402,6 +402,10 @@ async function runOfflineFixes(dt, rev) {
     // The phone's saved book, with a change still waiting in its outbox. The
     // new worker renames its cache; that must clear Cache Storage only.
     await ev("(() => { state.outbox = (state.outbox || []).concat({ opId: 'qa-b05-op', table: 'transactions', kind: 'upsert', rowId: 'qa-b05-row', payload: { id: 'qa-b05-row' }, userId: 'qa-b05-user', notBefore: 0, tries: 0 }); saveState(); localStorage.setItem('pfmt_qa_b05', 'kept'); return true; })()");
+    // Another app on the same web address keeps its offline copy in Cache
+    // Storage too (the Planner, on yapseng98.github.io): the new worker must
+    // leave it alone (Planner-M4).
+    await ev("caches.open('planner-shell-v1').then(c => c.put(new URL('qa-planner.html', location.href).href, new Response('planner offline copy'))).then(() => true)");
     // Publish B with the worker as it is now; open online.
     mode.sw = swNow; mode.version = 'B';
     await ev("navigator.serviceWorker.getRegistration().then(r => r && r.update())");
@@ -411,6 +415,8 @@ async function runOfflineFixes(dt, rev) {
     ok(await ev(version) === 'B', 'B-05: online, the new version B opens', await ev(version));
     const names = await ev("caches.keys()") || [];
     ok(names.includes('pfmt-shell-v2') && !names.includes('pfmt-shell-v1'), 'B-05: the cache is now pfmt-shell-v2, and v1 is deleted', JSON.stringify(names));
+    const planner = await ev("caches.open('planner-shell-v1').then(c => c.match(new URL('qa-planner.html', location.href).href)).then(r => r ? r.text() : '')");
+    ok(names.includes('planner-shell-v1') && planner === 'planner offline copy', 'Planner-M4: another app\'s cache on the same address (planner-shell-v1) is still there, with its copy', JSON.stringify({ names, planner }));
     const kept = await ev("localStorage.getItem('pfmt_qa_b05') === 'kept' && (JSON.parse(localStorage.getItem('pfmt_state_v2') || '{}').outbox || []).some(o => o.opId === 'qa-b05-op')");
     ok(kept === true, 'B-05: renaming the cache leaves localStorage alone: the saved book and the change waiting in its outbox are still there', kept);
     const before = await ev(entries);

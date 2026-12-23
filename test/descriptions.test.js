@@ -119,7 +119,8 @@ group('The category it usually had');
   ix = book([row('2026-11-01', 'expense', 'Mystery', '')]);
   ok(ix[0].category === '' && API.descMeta(ix[0]) === 'S$10.00', 'no category: nothing to fill, and none shown', API.descMeta(ix[0]));
   ix = book([row('2026-11-01', 'expense', 'Lunch', 'Food & Drink', { amount: 12.5 })]);
-  ok(API.descMeta(ix[0]) === '🍜 Food & Drink · S$12.50', 'the line under it: category and the last amount', API.descMeta(ix[0]));
+  // D-20 (wave 1): plain text, with no emoji the app picked.
+  ok(API.descMeta(ix[0]) === 'Food & Drink · S$12.50', 'the line under it: category and the last amount', API.descMeta(ix[0]));
   ix = book([row('2026-11-01', 'expense', 'Wise top up', 'Transfer', { account: 'DBS', amount: 500, transferGroup: 'tg_w' }),
              row('2026-11-01', 'income', 'Wise top up', 'Transfer', { account: 'Wise USD', currency: 'USD', amount: 370, transferGroup: 'tg_w' })]);
   ok(API.descMeta(ix[0]) === 'DBS → Wise USD · S$500.00', 'a transfer shows where from and to, and what was sent', API.descMeta(ix[0]));

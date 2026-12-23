@@ -44,7 +44,7 @@ function extract(name) {
 
 const NAMES = [
   'TRANSLATIONS', 't', 'tFill', 'CUR_DECIMALS', 'curDecimals', 'roundAmount', 'calcAmount', '_snId', 'LS_KEY',
-  'setLocalSaveFailed', 'saveState',
+  'setLocalSaveFailed', 'OPS_DONE_MAX', 'opIdsHere', 'takeDeviceRow', 'takeDeviceOps', 'saveState',
   'notesTableMissing', 'applyLoadedNotes', 'mergeWithOutbox',
   'RECUR_FREQS', 'RECUR_MAX_CATCHUP', 'addDaysStr', 'recurDate', 'recurNextAfter', 'recurHalfWindow', 'recurAlreadyEntered',
   'recurId', 'nowStamp', 'runRecurring', 'isAssetGroup', 'migrateTransferCategories',
@@ -100,7 +100,12 @@ const STUBS = { state, document, localDateStr, localStorage: store, enqueueWrite
   showConfirm, savePrefs, renderSyncBadge, renderAll, sb, navigator, snLoadAll,
   _populateSettingsUI: noop, _showSNLogin: noop, loadTelegramLink: noop, _setLoginLoading: noop, _revealAppAfterAuth: noop, legsByGroup: () => new Map(),
   console: { warn: noop, log: noop, error: noop } };
-const src = 'let _txnVersion = 0, _localSaveFailed = false, _recurRunning = false;\n' + NAMES.map(extract).join('\n');
+// The two tabs' device copy (QA-M1): its one-line table list is read as it is
+// (extract() takes a list to a closing "];" line).
+// R1-S1's flags, and its timer (no other tab here, so it never needs to run).
+const src = 'let _txnVersion = 0, _localSaveFailed = false, _recurRunning = false, _deviceText = null, _opsHere = new Set();\n'
+  + 'let _deviceTimer = null, _deviceRedrawDue = false, _deviceMissed = false; const takeDeviceCopySoon = () => {};\n'
+  + HTML.match(/\nconst DEVICE_ROW_TABLES = \[[^\n]*\];/)[0] + '\n' + NAMES.map(extract).join('\n');
 const API = new Function(...Object.keys(STUBS), src + `; return {${NAMES.join(',')}};`)(...Object.values(STUBS));
 
 let failed = 0, passed = 0;

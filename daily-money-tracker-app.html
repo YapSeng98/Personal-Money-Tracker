@@ -170,15 +170,22 @@ body{font-family:var(--ff);background:transparent;color:var(--ink);display:flex;
 .bill-actions{display:flex;gap:4px;flex-shrink:0;}
 .bill-actions{align-items:center;}
 .bill-log{padding:5px 10px;font-size:12px;}
+/* Phones (QA-S2): Edit and Delete beside the name, and the amount on the next
+   line with Mark paid, which spans the two icon columns. The amount then has
+   the room left of the button and is never under it (S$120.00 showed as
+   "S$120.0" at 390), and Mark paid keeps its words at every width, never a
+   bare "+" (360). */
 @media(max-width:600px){
-  .bill-row{display:grid;grid-template-columns:22px minmax(0,1fr) auto;column-gap:12px;row-gap:8px;align-items:center;}
-  .bill-tick{align-self:start;margin-top:1px;}
-  .bill-main{grid-column:2/4;}
-  .bill-amt{grid-column:2;text-align:left;font-size:14px;}
-  .bill-actions{grid-column:3;justify-self:end;}
+  .bill-row{display:grid;grid-template-columns:22px minmax(0,1fr) auto auto;column-gap:8px;row-gap:8px;align-items:center;}
+  .bill-tick{grid-row:1;align-self:start;margin-top:1px;margin-right:4px;}
+  .bill-main{grid-column:2;grid-row:1;}
+  .bill-actions{display:contents;}
+  .bill-actions .icon-btn.edit{grid-column:3;grid-row:1;align-self:start;}
+  .bill-actions .icon-btn.del{grid-column:4;grid-row:1;align-self:start;}
+  .bill-amt{grid-column:2;grid-row:2;text-align:left;font-size:14px;}
+  .bill-log{grid-column:3/5;grid-row:2;justify-self:end;}
   .bill-sub{white-space:normal;}
 }
-@media(max-width:360px){ .bill-log span{display:none;} .bill-log{padding:6px 8px;} }
 .sidebar-bottom{position:relative;z-index:1;margin-top:auto;padding:0 20px;}
 .sn-status{background:rgba(99,102,241,.14);border:1px solid rgba(99,102,241,.28);border-radius:12px;padding:10px 12px;margin-bottom:10px;cursor:pointer;}
 .sn-status .dot{width:7px;height:7px;border-radius:50%;background:var(--jade);display:inline-block;margin-right:6px;animation:pulse 2s infinite;box-shadow:0 0 6px var(--jade);}
@@ -722,6 +729,10 @@ html[data-theme="dark"] select.form-input optgroup{color:var(--indigo-t);}
 .modal-title{font-family:var(--fd);font-size:20px;font-weight:700;}
 .modal-close{width:32px;height:32px;border-radius:10px;background:var(--surface);border:none;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;color:var(--muted);transition:all .15s;}
 .modal-close:hover{background:var(--border);transform:rotate(90deg);}
+.txn-noacct{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 14px;margin-bottom:16px;border-radius:12px;background:var(--sky-s);color:var(--ink);border:1px solid var(--border);font-size:13px;line-height:1.4;}
+.txn-noacct[hidden]{display:none;}
+.txn-noacct-why{font-size:12px;color:var(--ink2);margin-top:2px;}
+.txn-noacct .btn{min-height:44px;}
 .modal-edit-badge{display:inline-flex;align-items:center;gap:5px;background:var(--amber-s);border:1px solid #fde68a;border-radius:8px;padding:3px 10px;font-size:11px;font-weight:700;color:var(--amber-t);margin-bottom:16px;}
 
 /* type tabs */
@@ -879,6 +890,13 @@ input[type="number"].form-input{-moz-appearance:textfield;appearance:textfield;}
 input[type="number"].form-input::-webkit-outer-spin-button,input[type="number"].form-input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0;}
 .form-actions{display:flex;gap:10px;margin-top:22px;}
 .form-actions .btn{flex:1;justify-content:center;padding:12px;}
+/* D-25: the Save and Cancel bar stays at the bottom of every form window */
+.modal:has(> .form-actions){scroll-padding-bottom:84px;}
+.modal > .form-actions{position:sticky;bottom:-28px;z-index:3;margin:22px -32px -28px;padding:14px 32px 18px;background:var(--card);border-top:1px solid var(--border);}
+@media(max-width:600px){
+  .modal:has(> .form-actions){scroll-padding-bottom:76px;}
+  .modal > .form-actions{bottom:-20px;margin:18px -16px -20px;padding:12px 16px 14px;}
+}
 .form-divider{border:none;border-top:1px solid var(--border);margin:16px 0;}
 /* Descriptions used before, listed under the Description box. In the flow of
    the form rather than floating over it, so nothing below is covered; long
@@ -1335,6 +1353,24 @@ html[data-skin="command"] .hero-cur-net{text-shadow:0 0 22px rgba(120,190,255,.3
 .update-bar .ub-sub{color:var(--ink2);font-size:12.5px;}
 .update-bar .btn-ghost{color:var(--ink2);border-color:var(--indigo);}
 @media(max-width:900px){.update-bar{padding:10px 16px;}}
+/* D-34: About line, What's new window, Updated card */
+.set-about{display:flex;align-items:center;justify-content:center;gap:4px 10px;flex-wrap:wrap;width:100%;min-height:44px;margin-top:12px;padding:10px 12px;background:none;border:0;border-radius:10px;font:inherit;font-size:12.5px;color:var(--muted);cursor:pointer;}
+.set-about .sa-link{color:var(--indigo-t);font-weight:600;}
+.set-about:hover .sa-link{text-decoration:underline;}
+.set-about:focus-visible{outline:2px solid var(--indigo);outline-offset:2px;}
+.wn-ver + .wn-ver{margin-top:16px;padding-top:14px;border-top:1px solid var(--border);}
+.wn-ver-h{display:flex;align-items:baseline;gap:8px;margin:0 0 8px;font-size:14px;font-weight:700;color:var(--ink);}
+.wn-ver-h span{font-size:12px;font-weight:500;color:var(--muted);}
+.wn-list{margin:0;padding-left:18px;font-size:13px;line-height:1.55;color:var(--ink2);}
+.wn-list li + li{margin-top:4px;}
+.wn-card{max-width:640px;margin:0 0 14px;padding:14px 16px;background:var(--card);border:1px solid var(--border);border-left:3px solid var(--indigo);border-radius:12px;}
+.wn-card[hidden]{display:none!important;}
+.wn-card-head{display:flex;align-items:baseline;gap:4px 8px;flex-wrap:wrap;margin-bottom:8px;}
+.wn-card-title{margin:0;font-size:15px;font-weight:700;color:var(--ink);}
+.wn-card-date{font-size:12px;color:var(--muted);}
+.wn-card-more{margin:8px 0 0;font-size:12.5px;color:var(--muted);}
+.wn-card-acts{display:flex;gap:8px;justify-content:flex-end;margin-top:12px;}
+@media(max-width:600px){ .wn-card-acts .btn{flex:1;min-height:40px;justify-content:center;font-size:13px;} }
 /* ── Budgets from your history ── */
 .bsug-wrap:empty{display:none;}
 .bsug-wrap{margin-top:10px;}
@@ -1492,10 +1528,6 @@ html:not([data-skin="command"]) .empty-ico{display:flex;}
 .store-warn[hidden]{display:none;}
 .toast{position:fixed;bottom:24px;right:24px;z-index:999;background:var(--grad-violet);color:white;padding:12px 20px;border-radius:14px;font-size:13px;font-weight:500;display:flex;align-items:center;gap:8px;box-shadow:0 16px 40px -12px rgba(0,0,0,.4);transform:translateY(80px);opacity:0;transition:all .3s cubic-bezier(.2,.8,.2,1);}
 .toast.show{transform:translateY(0);opacity:1;}
-.toast.success::before{content:'✅';}
-.toast.error::before{content:'❌';}
-.toast.info::before{content:'💡';}
-.toast.has-action::before{content:'🗑️';}
 .toast-undo-btn{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.45);color:#fff;font-size:12px;font-weight:700;padding:4px 12px;border-radius:9px;cursor:pointer;font-family:var(--ff);flex-shrink:0;white-space:nowrap;}
 .toast-undo-btn:hover{background:rgba(255,255,255,.32);}
 
@@ -1559,6 +1591,7 @@ html:not([data-skin="command"]) .empty-ico{display:flex;}
   .panel-actions{flex-wrap:wrap;}
   .panel-actions .btn{white-space:nowrap;}
   .review-month-nav{flex-wrap:wrap;}
+  .type-tab{min-height:40px;}   /* D-27: the five type tabs, 40px tall on the phone */
 }
 @media(max-width:400px){
   .type-tabs{gap:2px;}
@@ -2087,6 +2120,15 @@ html:not([data-skin="command"]) .ai-btn:hover{transform:none;}
 .pr-date{font-size:12px;color:var(--muted);white-space:nowrap;}
 .pro-next-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));column-gap:24px;}
 .pro-next-list .pro-row{grid-template-columns:auto minmax(0,1fr) auto;}
+/* D-30: Pay on a bill in Next 14 days */
+.pro-next-list .pro-row:has(.pr-pay){grid-template-columns:auto minmax(0,1fr) auto auto;}
+.pr-pay{white-space:nowrap;}
+@media(max-width:600px){ .pr-pay{min-height:40px;min-width:48px;padding:0 12px;font-size:13px;justify-content:center;} }
+@media(max-width:380px){
+  .pro-next-list .pro-row:has(.pr-pay){grid-template-columns:auto minmax(0,1fr) auto;row-gap:6px;}
+  .pro-next-list .pro-row:has(.pr-pay) :is(.pr-date,.pr-name){grid-row:span 2;}
+  .pro-next-list .pro-row:has(.pr-pay) .pr-pay{grid-column:3;justify-self:end;}
+}
 .pro-status{position:sticky;bottom:0;z-index:40;margin-top:auto;}
 .pro-status{display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding:6px 20px;background:var(--card);border-top:1px solid var(--border);font-size:12px;color:var(--muted);}
 @media(max-width:900px){ .pro-status{display:none!important;} }
@@ -2323,6 +2365,31 @@ html[data-skin="ai"] .l-wrap{background:var(--glass);-webkit-backdrop-filter:blu
 html[data-skin="ai"][data-theme="light"] .l-blob{opacity:.5;}
 @media (prefers-reduced-motion:reduce){ html[data-skin="ai"] :is(.logo-mark,.l-icon,.spark-orb)::before,html[data-skin="ai"] .ai-edge::after,html[data-skin="ai"] .cmdk-trigger::after{animation:none;} }
 
+/* ── Round A, wave 1 parts (uiux-specs.md §0: D-13, D-16, D-20 only) ── */
+/* D-13: toasts above the phone bar */
+.toast:not(.show){pointer-events:none;}
+.toast .line-ico{flex:none;}
+.toast-undo-btn{margin-left:auto;}
+@media(max-width:900px){ .toast{left:12px;right:12px;bottom:calc(96px + env(safe-area-inset-bottom));} }
+@media(max-width:900px) and (max-height:500px){ .toast{bottom:calc(64px + env(safe-area-inset-bottom));} }
+/* D-16: thumb-sized buttons on phone */
+.acc-actions{display:flex;gap:4px;flex-shrink:0;margin-left:6px;}
+@media(max-width:600px){
+  :is(.budget-actions,.bill-actions,.goal-actions,.acc-actions){gap:8px;}
+  :is(.budget-actions,.bill-actions,.goal-actions,.acc-actions) .icon-btn{width:40px;height:40px;}
+  .txn-row:not(.is-wide):not(:has(.bulk-check)) .txn-actions .icon-btn.more{width:40px;height:40px;margin:-6px -10px -6px -4px;}
+  .rollover-toggle{min-height:40px;margin-top:2px;}
+  .rollover-toggle input{width:18px;height:18px;}
+}
+/* D-27: Update balance, labelled, on Investment and Crypto rows */
+.acc-bal-btn{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;}
+@media(max-width:600px){
+  .account-side{flex-wrap:wrap;justify-content:flex-end;row-gap:8px;max-width:100%;}
+  .acc-bal-btn{min-height:40px;padding:0 12px;font-size:13px;}
+}
+/* D-20: empty states use the line icon in every look */
+.empty .icon{display:none;}
+.empty-ico{display:flex;}
 </style>
 <!-- Pinned to one version, with its hash: a floating "@2" let every new 2.x release
      reach users untested, and the integrity check refuses a file that was altered. -->
@@ -2439,7 +2506,7 @@ html[data-skin="ai"][data-theme="light"] .l-blob{opacity:.5;}
         <div class="l-spinner"></div>
         <span id="login-connecting-msg">Connecting…</span>
       </div>
-      <div class="l-version">PFMT v2.0 · Supabase</div>
+      <div class="l-version" id="l-version"></div>
     </div>
   </div>
 </div>
@@ -2460,6 +2527,7 @@ html[data-skin="ai"][data-theme="light"] .l-blob{opacity:.5;}
   <div class="nav-section">Manage</div>
   <button class="nav-item" onclick="showView('accounts',this)"><span class="icon">🏦</span> Accounts</button>
   <button class="nav-item" onclick="showView('settings',this)"><span class="icon">⚙️</span> Settings</button>
+  <button class="nav-item" id="nav-backup" onclick="closeSidebar();exportFullBackup()" data-ico="download"><span class="icon">💾</span> Back up now</button>
   <button class="nav-item" onclick="openWall()" data-ico="wall"><span class="icon">🖥️</span> Wall display</button>
 </aside>
 
@@ -2483,9 +2551,9 @@ html[data-skin="ai"][data-theme="light"] .l-blob{opacity:.5;}
   </div>
   <div class="update-bar" id="update-bar" role="status" hidden>
     <span class="ub-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></span>
-    <span class="ub-text"><b>New version available</b><span class="ub-sub">Reload to use it. Your data and anything not yet synced stay as they are.</span></span>
+    <span class="ub-text"><b id="ub-title">New version available</b><span class="ub-sub" data-lkey="ub_sub">Reload to use it. Your data and anything not yet synced stay as they are.</span></span>
     <button class="btn btn-primary btn-sm" id="update-reload" onclick="applyUpdate()">Reload</button>
-    <button class="btn btn-ghost btn-sm" onclick="dismissUpdate()">Later</button>
+    <button class="btn btn-ghost btn-sm" onclick="dismissUpdate()" data-lkey="ub_later">Later</button>
   </div>
   <div class="month-nav" id="month-nav-bar">
     <button class="month-nav-btn" onclick="changeMonth(-1)" title="Previous month">‹</button>
@@ -2498,6 +2566,19 @@ html[data-skin="ai"][data-theme="light"] .l-blob{opacity:.5;}
   </div>
 
   <div class="content">
+    <!-- D-34: "Updated to v…", once per device, above whichever page is open -->
+    <section class="wn-card" id="wn-card" aria-labelledby="wn-card-title" hidden>
+      <div class="wn-card-head">
+        <h2 class="wn-card-title" id="wn-card-title"></h2>
+        <span class="wn-card-date" id="wn-card-date"></span>
+      </div>
+      <ul class="wn-list" id="wn-card-list"></ul>
+      <p class="wn-card-more" id="wn-card-more" hidden></p>
+      <div class="wn-card-acts">
+        <button type="button" class="btn btn-ghost btn-sm" onclick="openWhatsNew()" data-lkey="wn_see_all">See all changes</button>
+        <button type="button" class="btn btn-primary btn-sm" onclick="closeUpdatedCard()" data-lkey="wn_got_it">Got it</button>
+      </div>
+    </section>
 
     <!-- ════ DASHBOARD ════ -->
     <div class="view active" id="view-dashboard">
@@ -2755,7 +2836,7 @@ html[data-skin="ai"][data-theme="light"] .l-blob{opacity:.5;}
               <br><br>
               Nothing is stored as "paid": the tick is recomputed from your ledger
               every time this page opens, so it can never disagree with your
-              transactions. <strong>Log payment</strong> fills in the transaction for you.
+              transactions. <strong>Mark paid</strong> fills in the transaction for you.
             </div>
           </div>
         </div>
@@ -3045,7 +3126,7 @@ html[data-skin="ai"][data-theme="light"] .l-blob{opacity:.5;}
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
               <button class="btn btn-jade" id="applock-save-btn" onclick="saveAppLockPin()">Enable App Lock</button>
-              <button class="btn btn-ghost" id="applock-now-btn" onclick="lockAppNow()" style="display:none;">🔒 Lock Now</button>
+              <button class="btn btn-ghost" id="applock-now-btn" onclick="lockAppNow()" style="display:none;"><span data-line-ico="lock"></span> Lock now</button>
               <button class="btn btn-coral" id="applock-off-btn" onclick="turnOffAppLock()" style="display:none;">Turn Off</button>
             </div>
             <div style="font-size:11px;color:var(--muted);">Locks the whole app on this device until the PIN is entered — on open, and again automatically if you leave the app for more than a minute. Stored only on this device, never synced; if you forget it, reset it on the lock screen with your account password.</div>
@@ -3128,7 +3209,7 @@ html[data-skin="ai"][data-theme="light"] .l-blob{opacity:.5;}
           <div id="export-summary" style="font-size:12px;color:var(--muted);margin-bottom:12px;"></div>
           <div class="setting-row">
             <div><div class="setting-label">Complete backup</div><div class="setting-sub" data-lkey="set_backup_sub">Accounts, transactions, budgets, bills, goals, categories, your notes and your profile, in one file</div></div>
-            <button class="btn btn-jade" style="font-size:12px;padding:7px 14px;white-space:nowrap;" onclick="exportFullBackup()">⬇ JSON</button>
+            <button class="btn btn-jade" style="font-size:12px;padding:7px 14px;white-space:nowrap;" onclick="exportFullBackup()" data-lkey="set_backup_btn">Back up now</button>
           </div>
           <div class="setting-row">
             <div><div class="setting-label">Transactions</div><div class="setting-sub">Every row, all months, opens in Excel or Sheets</div></div>
@@ -3154,6 +3235,11 @@ html[data-skin="ai"][data-theme="light"] .l-blob{opacity:.5;}
 
         <!-- Sign Out -->
         <button class="profile-signout" onclick="snLogout()">Sign Out</button>
+        <!-- D-34: the version, under every Settings tab; opens What's new -->
+        <button type="button" class="set-about" id="set-about" onclick="openWhatsNew()">
+          <span class="sa-ver" id="set-about-ver"></span>
+          <span class="sa-link" data-lkey="about_whats_new">What's new</span>
+        </button>
 
       </div>
     </div>
@@ -3236,7 +3322,7 @@ html[data-skin="ai"][data-theme="light"] .l-blob{opacity:.5;}
       <div class="stmt-tb-group">
         <button class="btn btn-ghost" onclick="downloadStatement('xlsx')" title="Formatted for Excel, Numbers or Google Sheets">⬇ Excel</button>
         <button class="btn btn-ghost" onclick="downloadStatement('csv')" title="The same as the Excel file, as plain CSV">⬇ CSV</button>
-        <button class="btn btn-primary" onclick="printStatement()" title="Pick Save as PDF in the print window to keep a copy">🖨 PDF / Print</button>
+        <button class="btn btn-primary" onclick="printStatement()" title="Pick Save as PDF in the print window to keep a copy"><span data-line-ico="print"></span> Print or save PDF</button>
         <button class="modal-close" onclick="closeStatement()" aria-label="Close">✕</button>
       </div>
     </div>
@@ -3253,7 +3339,12 @@ html[data-skin="ai"][data-theme="light"] .l-blob{opacity:.5;}
       <div class="modal-title" id="txn-modal-title">Add Transaction</div>
       <button class="modal-close" onclick="closeTxnModal()">✕</button>
     </div>
-    <div id="txn-edit-badge" class="modal-edit-badge" style="display:none;">✏️ Editing transaction</div>
+    <div id="txn-edit-badge" class="modal-edit-badge" style="display:none;">Editing transaction</div>
+    <!-- No account yet (QA-S3): said first, with the way there. -->
+    <div class="txn-noacct" id="txn-noacct" role="status" hidden>
+      <div><strong id="txn-noacct-title">Add an account first</strong><div class="txn-noacct-why" id="txn-noacct-why"></div></div>
+      <button type="button" class="btn btn-primary btn-sm" id="txn-noacct-btn" onclick="goAddAccount()">Add an account</button>
+    </div>
     <div class="type-tabs">
       <button class="type-tab expense active" id="tab-expense" onclick="setType('expense',this)">Expense</button>
       <button class="type-tab income" id="tab-income" onclick="setType('income',this)">Income</button>
@@ -3385,7 +3476,7 @@ html[data-skin="ai"][data-theme="light"] .l-blob{opacity:.5;}
     <div class="form-group" id="txn-receipt-group" style="display:none;">
       <label class="form-label" for="txn-receipt-file">Receipt photo</label>
       <div class="receipt-row">
-        <label class="btn btn-ghost btn-sm receipt-pick"><input type="file" id="txn-receipt-file" accept="image/*" capture="environment" onchange="chooseReceipt(this)">📷 Take or choose a photo</label>
+        <label class="btn btn-ghost btn-sm receipt-pick"><input type="file" id="txn-receipt-file" accept="image/*" capture="environment" onchange="chooseReceipt(this)"><span data-line-ico="camera"></span> Take or choose a photo</label>
         <div id="txn-receipt-preview" class="receipt-preview"></div>
       </div>
       <div class="owed-hint" id="txn-receipt-hint"></div>
@@ -3465,6 +3556,17 @@ html[data-skin="ai"][data-theme="light"] .l-blob{opacity:.5;}
   </div>
 </div>
 
+<!-- D-34: What's new, every version, newest first -->
+<div class="modal-backdrop" id="whatsnew-modal">
+  <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="wn-title">
+    <div class="modal-header">
+      <div class="modal-title" id="wn-title" data-lkey="wn_title">What's new</div>
+      <button class="modal-close" onclick="closeWhatsNew()" aria-label="Close">✕</button>
+    </div>
+    <div id="wn-body"></div>
+  </div>
+</div>
+
 <div class="modal-backdrop" id="owed-modal">
   <div class="modal">
     <div class="modal-header">
@@ -3518,7 +3620,7 @@ html[data-skin="ai"][data-theme="light"] .l-blob{opacity:.5;}
       <div class="modal-title" id="budget-modal-title">Add Budget</div>
       <button class="modal-close" onclick="closeBudgetModal()">✕</button>
     </div>
-    <div id="budget-edit-badge" class="modal-edit-badge" style="display:none;">✏️ Editing budget</div>
+    <div id="budget-edit-badge" class="modal-edit-badge" style="display:none;">Editing budget</div>
     <div class="form-row">
       <div class="form-group">
         <label class="form-label">Category</label>
@@ -3573,7 +3675,7 @@ html[data-skin="ai"][data-theme="light"] .l-blob{opacity:.5;}
       <div class="modal-title" id="bill-modal-title">Add Bill</div>
       <button class="modal-close" onclick="closeBillModal()">✕</button>
     </div>
-    <div id="bill-edit-badge" class="modal-edit-badge" style="display:none;">✏️ Editing bill</div>
+    <div id="bill-edit-badge" class="modal-edit-badge" style="display:none;">Editing bill</div>
     <div class="form-group">
       <label class="form-label" id="lbl-bill-name">Bill name</label>
       <input class="form-input" type="text" id="bill-name" placeholder="Phone, rent, insurance…" maxlength="60">
@@ -3636,7 +3738,7 @@ html[data-skin="ai"][data-theme="light"] .l-blob{opacity:.5;}
       <div class="modal-title" id="goal-modal-title">New Savings Goal</div>
       <button class="modal-close" onclick="closeGoalModal()">✕</button>
     </div>
-    <div id="goal-edit-badge" class="modal-edit-badge" style="display:none;">✏️ Editing goal</div>
+    <div id="goal-edit-badge" class="modal-edit-badge" style="display:none;">Editing goal</div>
     <div class="form-row">
       <div class="form-group">
         <label class="form-label">Goal Name</label>
@@ -3685,7 +3787,7 @@ html[data-skin="ai"][data-theme="light"] .l-blob{opacity:.5;}
       <select class="form-input" id="goal-account" onchange="onGoalAccountChange()">
         <option value="">— None —</option>
       </select>
-      <div id="goal-account-hint" style="font-size:11px;color:var(--sky-t);margin-top:4px;display:none;">🔗 Saved amount now follows this account's balance — add a transaction on it to update the goal.</div>
+      <div id="goal-account-hint" style="font-size:11px;color:var(--sky-t);margin-top:4px;display:none;"><span data-line-ico="link" data-size="12"></span> Saved amount now follows this account's balance — add a transaction on it to update the goal.</div>
     </div>
     <div class="form-group">
       <label class="form-label">Remarks</label>
@@ -3830,6 +3932,7 @@ const TRANSLATIONS = {
     nav_main:'Main', nav_manage:'Manage', nav_dashboard:'Dashboard', nav_transactions:'Transactions',
     nav_budgets:'Budgets', nav_bills:'Bills', nav_goals:'Goals', nav_analytics:'Analytics', nav_accounts:'Accounts',
     nav_settings:'Settings', nav_notes:'Notes', topbar_notes:'Notes',
+    nav_backup:'Back up now', xfer_desc_to:'To {account}', xfer_desc_fx:'{from} to {to}', up_pay:'Pay', up_pay_aria:'Pay {name}',
     topbar_dashboard:'Dashboard', topbar_transactions:'All Transactions', topbar_budgets:'Budgets',
     topbar_bills:'Monthly Bills',
     topbar_goals:'Savings Goals', topbar_analytics:'Analytics', topbar_accounts:'Accounts', topbar_settings:'Settings',
@@ -3840,7 +3943,7 @@ const TRANSLATIONS = {
     bills_status_paid:'Paid', bills_status_due:'Due', bills_status_overdue:'Overdue',
     bills_status_upcoming:'Upcoming', bills_status_missed:'Missed', bills_status_notyet:'Not set up yet', bills_added_in:'Added in {month}',
     bills_due_on:'Due', bills_matched_by:'Matched to', bills_varies:'varies',
-    bills_log:'Log payment', bills_of:'of',
+    bills_log:'Mark paid', bills_log_hint:'Fills in the payment for you. Save it and the bill ticks itself off.', bills_of:'of',
     bills_inactive:'Paused', bills_count_paid:'bills paid', bills_count_paid_one:'bill paid',
     modal_add_bill:'Add Bill', modal_edit_bill:'Editing bill',
     lbl_bill_name:'Bill name', lbl_bill_amount:'Typical amount', lbl_bill_due:'Due day of month',
@@ -3863,6 +3966,8 @@ const TRANSLATIONS = {
     search_placeholder:'Search anything — grab, dbs, 27.90, >100…', filter_all_types:'Any Type',
     filter_expenses:'Expenses', filter_income:'Income', filter_assets:'Assets', filter_paybacks:'Paybacks', badge_payback:'PAYBACK', payback_hint:'Money someone paid you back — reduces what this category cost you, and is never counted as income', filter_all_currencies:'Any Currency', filter_all_accounts:'Any Account', filter_this_month:'This Month', filter_all_time:'All Time', month_bar_inactive:'Showing all months — set the period filter to This Month to use this', budget_view_txns:'View transactions in this category', hero_exch_in:'exchanged in', hero_exch_out:'exchanged out', hero_income:'income', hero_spent:'spent', hero_refunds:'refunds & claims', bal_will_market_gain:'{amt} will be recorded as a market gain on {date}. It changes the balance and Net, not income or spending.', bal_will_market_loss:'{amt} will be recorded as a market loss on {date}. It changes the balance and Net, not income or spending.', bal_will_correction:'{amt} will be recorded as a balance correction on {date}. It changes the balance and Net, not income or spending.', bal_missing_tip:'If a transaction is missing, add it instead: entered later, it would count twice.', stmt_market_gains:'Market gains', stmt_market_losses:'Market losses', stmt_corrections:'Balance corrections', stmt_adj_note:'Market gains and losses, and balance corrections, are in Net but not in income or spending.', hero_market_gain:'market gain', hero_market_loss:'market loss', hero_correction:'balance correction', msum_adj_title:'Market and corrections', dt_market_gain:'Market gain, not income or spending', dt_market_loss:'Market loss, not income or spending', dt_correction:'Balance correction, not income or spending', col_market:'Market', col_market_title:'Investment and crypto accounts changing in value. In Net, not in income or spending.', col_corr:'Corrections', col_corr_title:'Differences recorded with Update balance. In Net, not in income or spending.', filter_transfers:'Transfers',
     filter_all_cats:'Any Category', empty_no_txns_filter:'No transactions match your filters.',
+    empty_no_txns_yet:'No transactions yet.', empty_no_txns_in:'No transactions in {month}.',
+    noacct_first:'Add an account first', noacct_why:'Every transaction comes out of an account or goes into one.', noacct_btn:'Add an account',
     panel_monthly_budgets:'Monthly Budgets', btn_add_budget:'+ Add Budget',
     panel_monthly_overview:'Monthly Overview', ai_title_budget:'Budget Coach',
     ai_placeholder_budget:'Suggestions for each budget, from how this month is going.', ai_btn_budget:'Analyse my budgets',
@@ -3884,8 +3989,8 @@ const TRANSLATIONS = {
     empty_goal_cta:'New goal',
     empty_no_goals_summary:'Totals saved, and how many goals are active or reached, show here.', bills_overview_empty:'What is paid and still to pay this month shows here once you add a bill.',
     goals_total_saved:'Total Saved', goals_across:'across', goals_lbl:'goals',
-    goals_active:'Active', goals_achieved:'Achieved', goal_achieved_badge:'✓ ACHIEVED',
-    goal_to_go:'to go', goal_done:'🎉 Done!', goal_of:'of', goal_mo_left:'mo left',
+    goals_active:'Active', goals_achieved:'Achieved', goal_achieved_badge:'Achieved',
+    goal_to_go:'to go', goal_done:'Done', goal_of:'of', goal_mo_left:'mo left',
     goal_pace_need:'{need}/mo needed by {month}', goal_pace_plan:'{plan}/mo planned', goal_pace_short:'{gap} short',
     goal_pace_eta:'At {plan}/mo, reached by {month}', goal_on_track:'On track', goal_behind:'Behind',
     calc_tip:'You can type a sum: 12.50+8', calc_bad:'Check this sum',
@@ -3917,7 +4022,7 @@ const TRANSLATIONS = {
     settings_data:'Data', settings_load_samples:'Load Sample Data', settings_clear_data:'Clear All Data',
     btn_load_samples:'Load Samples', btn_clear_data:'Clear Data',
     modal_add_txn:'Add Transaction', modal_edit_txn:'Edit Transaction',
-    modal_editing_txn:'✏️ Editing transaction',
+    modal_editing_txn:'Editing transaction',
     modal_add_budget:'Add Budget', modal_edit_budget:'Edit Budget',
     modal_add_goal:'New Savings Goal', modal_edit_goal:'Edit Goal',
     modal_add_account:'Add Account', modal_edit_account:'Edit Account',
@@ -3946,10 +4051,10 @@ const TRANSLATIONS = {
     confirm_del_goal:'Delete goal?', confirm_del_account:'Delete account?',
     confirm_del_account_msg:'This will remove the account from your records.',
     confirm_bulk_del_txn:'Delete {n} transactions?',
-    toast_txn_saved:'Transaction saved', toast_txn_updated:'Transaction updated ✓',
+    toast_txn_saved:'Transaction saved', toast_txn_updated:'Transaction updated',
     toast_txn_deleted:'Transaction deleted', toast_no_txns_export:'No transactions to export',
     toast_csv_downloaded:'CSV downloaded',
-    toast_budget_saved:'Budget saved', toast_budget_updated:'Budget updated ✓',
+    toast_budget_saved:'Budget saved', toast_budget_updated:'Budget updated',
     toast_budget_deleted:'Budget deleted', toast_budget_exists:'Budget for this category already exists',
     toast_account_exists:'You already have an account called {name}',
     bal_title:'Update {name}', bal_date:'Date', bal_actual:'Actual balance ({cur})', bal_record:'Record difference', bal_cancel:'Cancel',
@@ -3958,7 +4063,7 @@ const TRANSLATIONS = {
     acc_arrange_hint:'Use ▲ and ▼ to change the order within each currency. Every account list in the app follows it.',
     acc_arrange_local:'For now this order is kept on this device only. It syncs to your other devices once the database has the account order column (migration 007).',
     fx_title:'Exchange rates', fx_today:"Use today's rates", fx_save:'Save', fx_rates:'Rates', fx_total:'Total in {cur}',
-    toast_goal_saved:'Goal saved', toast_goal_updated:'Goal updated ✓',
+    toast_goal_saved:'Goal saved', toast_goal_updated:'Goal updated',
     toast_goal_deleted:'Goal deleted',
     toast_undone:'Restored', btn_undo:'Undo',
     toast_bulk_txn_deleted:'{n} transactions deleted', toast_bulk_cat_applied:'Category updated for {n} transactions',
@@ -3969,7 +4074,7 @@ const TRANSLATIONS = {
     rollover_badge:'+{amt} rolled over',
     toast_account_saved:'Account saved', toast_account_deleted:'Account deleted',
     toast_data_cleared:'All data cleared', toast_pin_updated:'PIN updated successfully',
-    toast_groq_saved:'✓ Groq key saved', toast_groq_toast:'Groq API key saved',
+    toast_groq_saved:'Groq key saved', toast_groq_toast:'Groq API key saved',
     toast_enter_amount:'Enter a valid amount', toast_enter_desc:'Enter a description',
     toast_enter_date:'Select a date', toast_enter_budget_amt:'Enter a valid budget amount',
     toast_alert_amount:'Enter the amount you want to be warned at — e.g. 380 to hear about it once you have spent 380',
@@ -3981,7 +4086,7 @@ const TRANSLATIONS = {
     dc_alert_why:'{category}: alert set to {alert} on a {limit} budget, probably from an old bug.', dc_alert_auto:'Set to automatic ({amt})', dc_alert_keep:'Keep {amt}',
     banner_topup_head_one:'{n} expense may be a top-up.', banner_topup_head_many:'{n} expenses may be top-ups.', banner_topup_body:'If the money went into your own investment account, it\'s a transfer, not spending.', banner_pairs_head_one:'{p} transfer needs attention.', banner_pairs_head_many:'{p} transfers need attention.', banner_pairs_body_one:'It doesn\'t form a proper pair, so account balances may be off.', banner_pairs_body_many:'They don\'t form a proper pair, so account balances may be off.', banner_pairs_part_one:'{p} transfer needs attention', banner_pairs_part_many:'{p} transfers need attention', banner_topup_part_one:'{n} expense may be a top-up', banner_topup_part_many:'{n} expenses may be top-ups', banner_both:'{pairs} and {topups}.', banner_both_body:'Balances or spending may be off.', banner_review:'Review',
     set_ai_label:'AI assistant', set_ai_sub:'Shows AI Insights and the AI buttons on Budgets, Goals, Analytics and Accounts. Off hides them all.', toast_ai_on:'AI assistant on', toast_ai_off:'AI assistant off. The AI buttons are hidden.',
-    set_dc_label:'Data check', set_dc_sub:'Transfers that don\'t pair up, expenses that may be top-ups, and budget alerts that look wrong', set_dc_btn:'Check now', set_dc_count:' · {n} to look at', set_backup_sub:'Accounts, transactions, budgets, bills, goals, categories, your notes and your profile, in one file',
+    set_dc_label:'Data check', set_dc_sub:'Transfers that don\'t pair up, expenses that may be top-ups, and budget alerts that look wrong', set_dc_btn:'Check now', set_dc_count:' · {n} to look at', set_backup_sub:'Saves everything to this device in one file: accounts, transactions, budgets, bills, goals, categories, your notes and your profile.', set_backup_btn:'Back up now',
     hint_roll_new_limit:'Roll over works out last month\'s unused amount with the new limit.',
     hint_alert_roll:'Leave blank for automatic: 80% of the limit, {amt} this month with roll over. Or type an amount.', hint_alert_month:'Leave blank for automatic: 80% of the limit, {amt} this month. Or type an amount.',
     toast_enter_goal_name:'Enter a goal name', toast_enter_goal_target:'Enter a valid target amount', toast_goal_min_zero:'Must be 0 or more',
@@ -4032,18 +4137,23 @@ const TRANSLATIONS = {
     toast_receipt_signin:'The transaction is saved, but the receipt photo isn\'t: photos are kept with your account. Sign in to attach one.',
     toast_receipt_no008:'The transaction is saved, but the receipt photo isn\'t: the database hasn\'t had update 008 yet.',
     toast_enter_account_name:'Enter an account name', toast_enter_api_key:'Enter an API key',
-    ai_no_key:'⚠️ Add your free Groq API key in <strong>Settings → AI Configuration</strong> to enable insights.',
-    ai_need_txns:'📭 No transactions yet. Insights are generated from your own data — add a transaction first.',
-    ai_need_budgets:'📊 No budgets yet. Add a budget and this coach will analyse your actual spending against it.',
-    ai_need_goals:'🎯 No savings goals yet. Add a goal and this coach will advise on reaching it.',
-    ai_need_accounts:'🏦 No accounts yet. Add an account and this coach will analyse your real balances.',
+    ai_no_key:'Add your free Groq API key in <strong>Settings → AI Configuration</strong> to enable insights.',
+    ai_need_txns:'No transactions yet. Insights are generated from your own data — add a transaction first.',
+    ai_need_budgets:'No budgets yet. Add a budget and this coach will analyse your actual spending against it.',
+    ai_need_goals:'No savings goals yet. Add a goal and this coach will advise on reaching it.',
+    ai_need_accounts:'No accounts yet. Add an account and this coach will analyse your real balances.',
     sn_not_connected:'Not connected',
+    about_whats_new:"What's new", about_aria:"What's new in PFMT v{v}", wn_title:"What's new", wn_updated:'Updated to v{v}',
+    wn_more_one:"Plus 1 earlier update you haven't seen.", wn_more_many:"Plus {n} earlier updates you haven't seen.", wn_see_all:'See all changes', wn_got_it:'Got it',
+    ub_title_v:'New version available: v{v}', ub_title:'New version available', ub_sub:'Reload to use it. Your data and anything not yet synced stay as they are.',
+    ub_reload:'Reload', ub_reloading:'Reloading…', ub_later:'Later',
   },
   zh: {
     bnav_home:'主页', bnav_txns:'交易', bnav_goals:'目标', bnav_review:'分析',
     nav_main:'主要', nav_manage:'管理', nav_dashboard:'仪表盘', nav_transactions:'交易记录',
     nav_budgets:'预算', nav_bills:'账单', nav_goals:'目标', nav_analytics:'分析', nav_accounts:'账户',
     nav_settings:'设置', nav_notes:'备注', topbar_notes:'备注',
+    nav_backup:'立即备份', xfer_desc_to:'转到 {account}', xfer_desc_fx:'{from} 换 {to}', up_pay:'付款', up_pay_aria:'支付{name}',
     topbar_dashboard:'仪表盘', topbar_transactions:'全部交易', topbar_budgets:'预算',
     topbar_bills:'每月账单',
     topbar_goals:'储蓄目标', topbar_analytics:'分析', topbar_accounts:'账户', topbar_settings:'设置',
@@ -4054,7 +4164,7 @@ const TRANSLATIONS = {
     bills_status_paid:'已付', bills_status_due:'待付', bills_status_overdue:'逾期',
     bills_status_upcoming:'即将到期', bills_status_missed:'未付', bills_status_notyet:'尚未设立', bills_added_in:'于 {month} 添加',
     bills_due_on:'到期', bills_matched_by:'匹配交易', bills_varies:'金额浮动',
-    bills_log:'记录付款', bills_of:'共',
+    bills_log:'标记已付', bills_log_hint:'为你填好这笔付款。保存后，账单会自动勾选为已付。', bills_of:'共',
     bills_inactive:'已暂停', bills_count_paid:'笔账单已付', bills_count_paid_one:'笔账单已付',
     modal_add_bill:'添加账单', modal_edit_bill:'编辑账单',
     lbl_bill_name:'账单名称', lbl_bill_amount:'常规金额', lbl_bill_due:'每月到期日',
@@ -4077,6 +4187,8 @@ const TRANSLATIONS = {
     search_placeholder:'搜索任何内容 — 描述、账户、金额、>100…', filter_all_types:'全部类型',
     filter_expenses:'支出', filter_income:'收入', filter_assets:'资产', filter_paybacks:'还款', badge_payback:'还款', payback_hint:'他人还给你的钱 — 会抵扣该类别的支出，不计为收入', filter_all_currencies:'全部货币', filter_all_accounts:'全部账户', filter_this_month:'本月', filter_all_time:'全部时间', month_bar_inactive:'正在显示所有月份 — 将时间筛选设为“本月”方可使用', budget_view_txns:'查看该类别的交易', hero_exch_in:'换汇转入', hero_exch_out:'换汇转出', hero_income:'收入', hero_spent:'支出', hero_refunds:'退款与报销', bal_will_market_gain:'{amt} 将于 {date} 记为市值收益。它会改变余额和净额，不计入收入或支出。', bal_will_market_loss:'{amt} 将于 {date} 记为市值亏损。它会改变余额和净额，不计入收入或支出。', bal_will_correction:'{amt} 将于 {date} 记为余额校正。它会改变余额和净额，不计入收入或支出。', bal_missing_tip:'如果是漏记了交易，请直接添加：之后再补记会重复计算。', stmt_market_gains:'市值收益', stmt_market_losses:'市值亏损', stmt_corrections:'余额校正', stmt_adj_note:'市值收益、亏损和余额校正计入净额，但不计入收入或支出。', hero_market_gain:'市值收益', hero_market_loss:'市值亏损', hero_correction:'余额校正', msum_adj_title:'市值变动与余额校正', dt_market_gain:'市值收益，不计入收入或支出', dt_market_loss:'市值亏损，不计入收入或支出', dt_correction:'余额校正，不计入收入或支出', col_market:'市值变动', col_market_title:'投资和加密账户的市值变动。计入净额，不计入收入或支出。', col_corr:'余额校正', col_corr_title:'通过“更新余额”记录的差额。计入净额，不计入收入或支出。', filter_transfers:'转账',
     filter_all_cats:'全部类别', empty_no_txns_filter:'没有符合筛选条件的交易。',
+    empty_no_txns_yet:'还没有交易。', empty_no_txns_in:'{month}没有交易。',
+    noacct_first:'请先添加账户', noacct_why:'每笔交易都要从一个账户支出，或存入一个账户。', noacct_btn:'添加账户',
     panel_monthly_budgets:'月度预算', btn_add_budget:'+ 添加预算',
     panel_monthly_overview:'月度概览', ai_title_budget:'预算顾问',
     ai_placeholder_budget:'点击下方获取 AI 预算建议。', ai_btn_budget:'分析我的预算',
@@ -4098,8 +4210,8 @@ const TRANSLATIONS = {
     empty_goal_cta:'新目标',
     empty_no_goals_summary:'已存总额，以及进行中和已达成的目标数，会显示在这里。', bills_overview_empty:'添加账单后，这里会显示本月已付和待付的金额。',
     goals_total_saved:'总储蓄', goals_across:'共', goals_lbl:'个目标',
-    goals_active:'进行中', goals_achieved:'已达成', goal_achieved_badge:'✓ 已达成',
-    goal_to_go:'还需', goal_done:'🎉 完成！', goal_of:'/', goal_mo_left:'个月剩余',
+    goals_active:'进行中', goals_achieved:'已达成', goal_achieved_badge:'已达成',
+    goal_to_go:'还需', goal_done:'完成', goal_of:'/', goal_mo_left:'个月剩余',
     goal_pace_need:'{month} 前每月需 {need}', goal_pace_plan:'计划每月 {plan}', goal_pace_short:'每月差 {gap}',
     goal_pace_eta:'按每月 {plan}，预计 {month} 达成', goal_on_track:'进度正常', goal_behind:'落后',
     calc_tip:'可直接输入算式：12.50+8', calc_bad:'请检查算式',
@@ -4131,7 +4243,7 @@ const TRANSLATIONS = {
     settings_data:'数据', settings_load_samples:'加载示例数据', settings_clear_data:'清除全部数据',
     btn_load_samples:'加载示例', btn_clear_data:'清除数据',
     modal_add_txn:'添加交易', modal_edit_txn:'编辑交易',
-    modal_editing_txn:'✏️ 正在编辑交易',
+    modal_editing_txn:'正在编辑交易',
     modal_add_budget:'添加预算', modal_edit_budget:'编辑预算',
     modal_add_goal:'新建储蓄目标', modal_edit_goal:'编辑目标',
     modal_add_account:'添加账户', modal_edit_account:'编辑账户',
@@ -4160,10 +4272,10 @@ const TRANSLATIONS = {
     confirm_del_goal:'删除目标？', confirm_del_account:'删除账户？',
     confirm_del_account_msg:'这将从记录中删除该账户。',
     confirm_bulk_del_txn:'删除 {n} 笔交易？',
-    toast_txn_saved:'交易已保存', toast_txn_updated:'交易已更新 ✓',
+    toast_txn_saved:'交易已保存', toast_txn_updated:'交易已更新',
     toast_txn_deleted:'交易已删除', toast_no_txns_export:'没有可导出的交易',
     toast_csv_downloaded:'CSV 已下载',
-    toast_budget_saved:'预算已保存', toast_budget_updated:'预算已更新 ✓',
+    toast_budget_saved:'预算已保存', toast_budget_updated:'预算已更新',
     toast_budget_deleted:'预算已删除', toast_budget_exists:'该类别的预算已存在',
     toast_account_exists:'已有名为 {name} 的账户',
     bal_title:'更新 {name}', bal_date:'日期', bal_actual:'实际余额 ({cur})', bal_record:'记录差额', bal_cancel:'取消',
@@ -4172,7 +4284,7 @@ const TRANSLATIONS = {
     acc_arrange_hint:'用 ▲ 和 ▼ 调整同一币种内的顺序。应用中所有账户列表都按此顺序显示。',
     acc_arrange_local:'目前此顺序只保存在本设备上。数据库加入账户顺序列（迁移 007）后，会同步到您的其他设备。',
     fx_title:'汇率', fx_today:'使用今日汇率', fx_save:'保存', fx_rates:'汇率', fx_total:'合计 ({cur})',
-    toast_goal_saved:'目标已保存', toast_goal_updated:'目标已更新 ✓',
+    toast_goal_saved:'目标已保存', toast_goal_updated:'目标已更新',
     toast_undone:'已恢复', btn_undo:'撤销',
     toast_bulk_txn_deleted:'已删除 {n} 笔交易', toast_bulk_cat_applied:'已为 {n} 笔交易更新类别',
     bulk_select_btn:'选择', bulk_cancel:'取消', bulk_select_all:'全选', bulk_clear:'清除',
@@ -4183,7 +4295,7 @@ const TRANSLATIONS = {
     toast_goal_deleted:'目标已删除',
     toast_account_saved:'账户已保存', toast_account_deleted:'账户已删除',
     toast_data_cleared:'全部数据已清除', toast_pin_updated:'PIN 更新成功',
-    toast_groq_saved:'✓ Groq 密钥已保存', toast_groq_toast:'Groq API 密钥已保存',
+    toast_groq_saved:'Groq 密钥已保存', toast_groq_toast:'Groq API 密钥已保存',
     toast_enter_amount:'请输入有效金额', toast_enter_desc:'请输入描述',
     toast_enter_date:'请选择日期', toast_enter_budget_amt:'请输入有效预算金额',
     toast_alert_amount:'请输入提醒金额 — 例如输入 380，表示花费达到 380 时提醒',
@@ -4195,7 +4307,7 @@ const TRANSLATIONS = {
     dc_alert_why:'{category}：{limit} 的预算，提醒设为 {alert}，可能是旧错误造成的。', dc_alert_auto:'设为自动（{amt}）', dc_alert_keep:'保留 {amt}',
     banner_topup_head_one:'有 {n} 笔支出可能是充值。', banner_topup_head_many:'有 {n} 笔支出可能是充值。', banner_topup_body:'如果钱转入了你自己的投资账户，那是转账，不是支出。', banner_pairs_head_one:'有 {p} 笔转账需要处理。', banner_pairs_head_many:'有 {p} 笔转账需要处理。', banner_pairs_body_one:'它们没有正确配对，账户余额可能有误。', banner_pairs_body_many:'它们没有正确配对，账户余额可能有误。', banner_pairs_part_one:'{p} 笔转账需要处理', banner_pairs_part_many:'{p} 笔转账需要处理', banner_topup_part_one:'{n} 笔支出可能是充值', banner_topup_part_many:'{n} 笔支出可能是充值', banner_both:'{pairs}，{topups}。', banner_both_body:'余额或支出可能有误。', banner_review:'查看',
     set_ai_label:'AI 助手', set_ai_sub:'显示 AI 洞察，以及预算、目标、分析和账户页上的 AI 按钮。关闭后全部隐藏。', toast_ai_on:'AI 助手已开启', toast_ai_off:'AI 助手已关闭，AI 按钮已隐藏。',
-    set_dc_label:'数据检查', set_dc_sub:'未配对的转账、可能是充值的支出，以及看起来不对的预算提醒', set_dc_btn:'立即检查', set_dc_count:' · {n} 项待查看', set_backup_sub:'账户、交易、预算、账单、目标、类别、你的备注和个人资料，合在一个文件里',
+    set_dc_label:'数据检查', set_dc_sub:'未配对的转账、可能是充值的支出，以及看起来不对的预算提醒', set_dc_btn:'立即检查', set_dc_count:' · {n} 项待查看', set_backup_sub:'把所有内容保存到此设备上的一个文件里：账户、交易、预算、账单、目标、类别、你的备注和个人资料。', set_backup_btn:'立即备份',
     hint_roll_new_limit:'结转会按新的限额计算上月未用的金额。',
     hint_alert_roll:'留空即为自动：限额的 80%，本月含结转为 {amt}。也可以输入金额。', hint_alert_month:'留空即为自动：限额的 80%，本月为 {amt}。也可以输入金额。',
     toast_enter_goal_name:'请输入目标名称', toast_enter_goal_target:'请输入有效目标金额', toast_goal_min_zero:'必须为 0 或以上',
@@ -4246,12 +4358,16 @@ const TRANSLATIONS = {
     toast_receipt_signin:'交易已保存，但收据照片未保存：照片随账户保存。请登录后再附上。',
     toast_receipt_no008:'交易已保存，但收据照片未保存：数据库尚未完成 008 更新。',
     toast_enter_account_name:'请输入账户名称', toast_enter_api_key:'请输入 API 密钥',
-    ai_no_key:'⚠️ 请在 <strong>设置 → AI 配置</strong> 中添加免费 Groq API 密钥以启用洞察。',
-    ai_need_txns:'📭 尚无交易记录。洞察基于您的实际数据生成 — 请先添加一笔交易。',
-    ai_need_budgets:'📊 尚无预算。添加预算后，教练将根据您的实际支出进行分析。',
-    ai_need_goals:'🎯 尚无储蓄目标。添加目标后，教练将提供达成建议。',
-    ai_need_accounts:'🏦 尚无账户。添加账户后，教练将分析您的实际余额。',
+    ai_no_key:'请在 <strong>设置 → AI 配置</strong> 中添加免费 Groq API 密钥以启用洞察。',
+    ai_need_txns:'尚无交易记录。洞察基于您的实际数据生成 — 请先添加一笔交易。',
+    ai_need_budgets:'尚无预算。添加预算后，教练将根据您的实际支出进行分析。',
+    ai_need_goals:'尚无储蓄目标。添加目标后，教练将提供达成建议。',
+    ai_need_accounts:'尚无账户。添加账户后，教练将分析您的实际余额。',
     sn_not_connected:'未连接',
+    about_whats_new:'更新内容', about_aria:'PFMT v{v} 的更新内容', wn_title:'更新内容', wn_updated:'已更新到 v{v}',
+    wn_more_one:'另有 1 次你还没看过的更新。', wn_more_many:'另有 {n} 次你还没看过的更新。', wn_see_all:'查看全部更新', wn_got_it:'知道了',
+    ub_title_v:'有新版本：v{v}', ub_title:'有新版本', ub_sub:'重新加载即可使用。你的数据和尚未同步的内容都不会受影响。',
+    ub_reload:'重新加载', ub_reloading:'正在重新加载…', ub_later:'稍后',
   }
 };
 function t(key) { return (TRANSLATIONS[state.language] || TRANSLATIONS.en)[key] || TRANSLATIONS.en[key] || key; }
@@ -4260,6 +4376,142 @@ function t(key) { return (TRANSLATIONS[state.language] || TRANSLATIONS.en)[key] 
 function tFill(key, vals) {
   return Object.keys(vals).reduce((str, k) => str.split('{' + k + '}').join(String(vals[k])), t(key));
 }
+
+// ═══════════════════════════════════════════════
+// THE VERSION AND WHAT'S NEW (D-34)
+// ═══════════════════════════════════════════════
+// Newest first. Each push that changes this page adds one entry at the top
+// (.claude/team/review/whats-new.md): the next number, the push day in
+// Singapore time, and 3–5 lines in EN and ZH. test/wave1.test.js fails when
+// the page changes and the number doesn't, and the New version bar reads the
+// first entry's number from the fetched page, so keep "{ v: '…'" first.
+const WHATS_NEW = [
+  { v: '2.6', date: '2026-12-23',
+    en: ["Save stays on screen in every form, and + opens the number pad straight away.",
+         "Buttons say what they do: Update balance, Mark paid, and Back up now, which is in the menu too.",
+         "Pay a bill from Home: bills due this month in Next 14 days have Pay.",
+         "A transfer with no description is named for you, such as \"To OCBC Savings\".",
+         "The version and this list are at the bottom of Settings."],
+    zh: ["每个表单的“保存”都留在屏幕上，点 + 会直接打开数字键盘。",
+         "按钮写明用途：更新余额、标记已付，以及立即备份（菜单里也有）。",
+         "在首页直接付账单：“未来 14 天”里本月到期的账单都有“付款”。",
+         "没写描述的转账会自动命名，例如“转到 OCBC Savings”。",
+         "版本号和这份更新列表在“设置”页底部。"] },
+  { v: '2.5', date: '2026-12-09',
+    en: ["After Create account, a \"Check your inbox\" step shows where to confirm your email, with Send again if it doesn't arrive.",
+         "\"Forgot password?\" on the sign-in screen sends a link to set a new password.",
+         "New passwords need at least 8 characters. The password you have now still works.",
+         "Link Telegram with a one-time code, in Settings → Alerts. If Telegram is already set up, it keeps working."],
+    zh: ["创建账户后，会显示“请查收邮件”，告诉你去哪里确认邮箱；没收到时可以点“重新发送”。",
+         "登录页的“忘记密码？”会发送一个设置新密码的链接。",
+         "新密码至少需要 8 个字符。你现在的密码仍然可以使用。",
+         "在“设置 → 提醒”里用一次性验证码关联 Telegram。已经设置好的 Telegram 会继续正常使用。"] },
+  { v: '2.4', date: '2026-12-09',
+    en: ["With AI assistant off, every AI button is hidden. The Budget Alerts switch, which did nothing, is gone.",
+         "Signing out removes your data from this device, your AI key included. If anything would be lost, it tells you first.",
+         "Sample data is offered only on an empty book before you sign in, and asks first.",
+         "If this device can't save your changes, a warning tells you.",
+         "The Notes amount and the Min and Max filters read \"1,200\" as 1,200."],
+    zh: ["关闭 AI 助手后，所有 AI 按钮都会隐藏。不起作用的“预算提醒”开关已移除。",
+         "退出登录会从此设备移除你的数据，包括你的 AI 密钥。如果有内容会丢失，会先告诉你。",
+         "只有在登录前、账本为空时才会提供示例数据，并且会先询问。",
+         "如果此设备无法保存你的更改，会显示警告。",
+         "备注里的金额以及最小、最大金额筛选，现在能正确读取“1,200”。"] },
+  { v: '2.3', date: '2026-12-08',
+    en: ["A payback bigger than a category's spending brings it to S$0, and the extra counts as money back in Net.",
+         "Accounts show today's balance. Rows dated later show as \"scheduled\".",
+         "A bill no longer shows MISSED for months before you added it.",
+         "Next 14 days lists every date of a repeat.",
+         "Amounts are rounded to the cent when you save them."],
+    zh: ["已还款超过某类别的支出时，该类别显示为 S$0，多出的部分计入净额的退款。",
+         "账户显示今天的余额。日期在之后的记录显示为“已排期”。",
+         "账单在你添加之前的月份不再显示为“未付”。",
+         "“未来 14 天”会列出重复交易的每一个日期。",
+         "保存金额时会四舍五入到分。"] },
+  { v: '2.2', date: '2026-12-08',
+    en: ["Market gains and losses, and balance corrections, have their own line under Net. They no longer count as income or spending.",
+         "The Investment expense category is now \"Investment costs\". Adding one asks if it's really money going into your own investment account.",
+         "Data check (Settings → Data & backup) lists rows that may need a second look. Nothing changes until you choose.",
+         "A blank budget alert is automatic: 80% of the month's limit, roll over included."],
+    zh: ["市值收益、亏损和余额校正在净额下方单独显示，不再计入收入或支出。",
+         "投资支出类别改名为“Investment costs”。添加时会问：这笔钱是否其实是转入你自己的投资账户？",
+         "数据检查（设置 → 数据与备份）会列出可能需要再看一眼的记录。你确认之前不会做任何更改。",
+         "预算提醒留空即为自动：本月限额的 80%，含结转。"] },
+  { v: '2.1', date: '2026-12-07',
+    en: ["Roll over stays on after a reload, and on your other devices.",
+         "Add Transaction opens on your first SGD account, and SGD comes first in the lists.",
+         "Complete backup also saves your notes, who owes you, receipt links and saved searches.",
+         "Change Password asks for your current password first.",
+         "With no signal, the app opens the newest version you've opened before."],
+    zh: ["结转开启后，重新加载或换设备也会保持开启。",
+         "“添加交易”默认使用你的第一个 SGD 账户，列表中 SGD 也排在最前。",
+         "“完整备份”现在也会保存你的备注、谁欠你钱、收据链接和已保存的搜索。",
+         "“修改密码”会先要求输入当前密码。",
+         "没有网络时，应用会打开你之前打开过的最新版本。"] }
+];
+const APP_VERSION = WHATS_NEW[0];   // the number and date shown everywhere
+// "9 Dec 2026" / "2026年12月9日". Built by hand: en-GB writes September as
+// "Sept" in current Chrome, and no time zone can move the day.
+function fmtVersionDate(iso) {
+  const [y, m, d] = iso.split('-').map(Number);
+  return state.language === 'zh' ? `${y}年${m}月${d}日`
+    : `${d} ${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][m - 1]} ${y}`;
+}
+const versionLabel = () => `PFMT v${APP_VERSION.v} · ${fmtVersionDate(APP_VERSION.date)}`;
+const wnLines = e => (state.language === 'zh' ? e.zh : e.en) || e.en;
+const wnListHTML = e => wnLines(e).map(l => `<li>${esc(l)}</li>`).join('');
+// Everything that shows the version, in the app's language (applyLanguage).
+function renderVersionBits() {
+  ['l-version', 'set-about-ver'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = versionLabel(); });
+  const about = document.getElementById('set-about');
+  if (about) about.setAttribute('aria-label', tFill('about_aria', { v: APP_VERSION.v }));
+  document.querySelectorAll('#set-about [data-lkey],#whatsnew-modal [data-lkey],#wn-card [data-lkey],#update-bar [data-lkey]').forEach(el => { el.textContent = t(el.dataset.lkey); });
+  renderUpdateTitle();
+  const card = document.getElementById('wn-card');
+  if (card && !card.hidden) fillUpdatedCard();
+  const win = document.getElementById('whatsnew-modal');
+  if (win && win.classList.contains('open')) fillWhatsNew();
+}
+function fillWhatsNew() {
+  document.getElementById('wn-body').innerHTML = WHATS_NEW.map(e =>
+    `<section class="wn-ver"><h3 class="wn-ver-h">v${esc(e.v)} <span>${esc(fmtVersionDate(e.date))}</span></h3><ul class="wn-list">${wnListHTML(e)}</ul></section>`).join('');
+}
+function openWhatsNew() {
+  fillWhatsNew();
+  closeUpdatedCard();
+  document.getElementById('whatsnew-modal').classList.add('open');
+}
+function closeWhatsNew() { const m = document.getElementById('whatsnew-modal'); if (m) m.classList.remove('open'); }
+// "Updated to v…", once per device after an update. The version this device
+// last saw is its own setting, outside the book: Sign out keeps it, and it
+// isn't personal.
+const SEEN_KEY = 'pfmt_seen_version';
+let _wnSkipped = 0;   // versions between the one last seen and this one
+function fillUpdatedCard() {
+  document.getElementById('wn-card-title').textContent = tFill('wn_updated', { v: APP_VERSION.v });
+  document.getElementById('wn-card-date').textContent = fmtVersionDate(APP_VERSION.date);
+  document.getElementById('wn-card-list').innerHTML = wnListHTML(APP_VERSION);
+  const more = document.getElementById('wn-card-more');
+  more.hidden = !_wnSkipped;
+  more.textContent = _wnSkipped === 1 ? t('wn_more_one') : tFill('wn_more_many', { n: _wnSkipped });
+}
+function maybeShowUpdated() {
+  // Never over the sign-in screen or the PIN lock: if one is back on screen,
+  // nothing is marked seen, and the next time the app shows will do.
+  const ol = document.getElementById('login-overlay');
+  if (ol && getComputedStyle(ol).display !== 'none') return;
+  let seen = null; try { seen = localStorage.getItem(SEEN_KEY); } catch (e) {}
+  if (seen === APP_VERSION.v) return;
+  // Marked seen when shown, not when closed, so a reload never brings it back.
+  try { localStorage.setItem(SEEN_KEY, APP_VERSION.v); } catch (e) {}
+  if (seen === null && !_bookAtBoot) return;   // a brand-new device or install: nothing to tell
+  // Found by its place in the list, not by comparing numbers, so 2.10 and 2.9
+  // can't go wrong. A version not in the list counts as none skipped.
+  _wnSkipped = seen === null ? 0 : Math.max(0, WHATS_NEW.findIndex(e => e.v === seen) - 1);
+  fillUpdatedCard();
+  document.getElementById('wn-card').hidden = false;
+}
+function closeUpdatedCard() { const c = document.getElementById('wn-card'); if (c) c.hidden = true; }
 
 // ═══════════════════════════════════════════════
 // STATE
@@ -4332,6 +4584,9 @@ let state = {
 // LOCALSTORAGE PERSISTENCE
 // ═══════════════════════════════════════════════
 const LS_KEY = 'pfmt_state_v2';
+// Whether this device held a book before anything loaded: an update to a
+// device in use shows "Updated to v…", a brand-new one doesn't (D-34).
+const _bookAtBoot = (() => { try { return !!localStorage.getItem(LS_KEY); } catch (e) { return false; } })();
 // Whether the last save to this device failed (B-21): storage full, blocked or
 // private mode. Never silent: one lasting warning and the sync badge say so
 // until a save works again.
@@ -4344,9 +4599,169 @@ function setLocalSaveFailed(on) {
     renderSyncBadge();
   } catch (e) { /* the page isn't built yet */ }
 }
+// ── Two tabs, one device copy (QA-M1) ──
+// Every tab of the app in this browser saves to the same device copy. A tab
+// that wrote its own state over it dropped the changes another tab still had
+// waiting to be sent: close that other tab while offline and they were gone.
+// So a save first takes in what another tab has written since (its waiting
+// changes, matched by opId, with the rows they are about), and the 'storage'
+// event below does the same as soon as the other tab saves. Each tab also
+// lists the changes it has finished with (sent, refused and discarded, undone,
+// or folded into a newer one) in opsDone, so the other tabs drop their copies
+// rather than send an old one again, and never take one back in. A tab of an
+// older version writes no opsDone, so nothing is dropped because of it.
+// The device copy as this tab last wrote or read it, the opIds this tab held
+// at that moment, and how many finished opIds the device copy remembers.
+let _deviceText = null;
+let _opsHere = new Set();
+// R1-S1: one timer takes the newest copy; a redraw owed while this tab is
+// hidden or a window is open; another tab's finished changes this tab never
+// held (see readServerForDevice).
+let _deviceTimer = null, _deviceRedrawDue = false, _deviceMissed = false;
+const OPS_DONE_MAX = 1000;
+const DEVICE_ROW_TABLES = ['transactions', 'budgets', 'bills', 'goals', 'accounts', 'notes'];
+function opIdsHere() {
+  return new Set([...(state.outbox || []), ...(state.outboxRejected || [])].map(o => o.opId));
+}
+// This device copy's row `rowId` replaces this tab's (or removes it, if the
+// copy has no such row).
+function takeDeviceRow(saved, table, rowId) {
+  if (!DEVICE_ROW_TABLES.includes(table) || !Array.isArray(saved[table])) return false;
+  const id = String(rowId);
+  const is = r => !!r && (String(r.id) === id || String(_snId(r) || '') === id);
+  const theirs = saved[table].find(is);
+  const list = state[table] || (state[table] = []);
+  const k = list.findIndex(is);
+  if (theirs) { if (k >= 0) list[k] = theirs; else list.unshift(theirs); return true; }
+  if (k >= 0) { list.splice(k, 1); return true; }
+  return false;
+}
+// Takes in another tab's waiting changes from a parsed device copy, and drops
+// the ones another tab has finished. With no copy, only notes what this tab
+// finished since it last looked. True when anything here changed.
+function takeDeviceOps(saved) {
+  const done = Array.isArray(state.opsDone) ? state.opsDone : (state.opsDone = []);
+  const doneSet = new Set(done);
+  const finish = id => { if (id && !doneSet.has(id)) { doneSet.add(id); done.push(id); } };
+  const here = opIdsHere();
+  _opsHere.forEach(id => { if (!here.has(id)) finish(id); });
+  let changed = false;
+  if (saved && typeof saved === 'object') {
+    // One finished in another tab that this tab never held was made and sent
+    // between two looks here: its row isn't known here (R1-S1).
+    const sameBook = (saved.bookUser || null) === (state.bookUser || null);
+    (Array.isArray(saved.opsDone) ? saved.opsDone : []).forEach(id => {
+      if (sameBook && id && !doneSet.has(id) && !here.has(id)) _deviceMissed = true;
+      finish(id);
+    });
+    const touched = [];
+    // Finished in another tab: dropped here too (one this tab is sending
+    // finishes itself when the server answers).
+    ['outbox', 'outboxRejected'].forEach(key => {
+      const list = state[key] || [];
+      const keep = list.filter(o => !(doneSet.has(o.opId) && !o.sending));
+      if (keep.length === list.length) return;
+      list.forEach(o => { if (!keep.includes(o)) touched.push(o); });
+      state[key] = keep;
+      changed = true;
+    });
+    // Still waiting in another tab: kept here too, in the same list.
+    const mine = opIdsHere();
+    ['outbox', 'outboxRejected'].forEach(key => {
+      (Array.isArray(saved[key]) ? saved[key] : []).forEach(o => {
+        if (!o || !o.opId || mine.has(o.opId) || doneSet.has(o.opId)) return;
+        const copy = Object.assign({}, o, { sending: false });
+        (state[key] || (state[key] = [])).push(copy);
+        mine.add(o.opId); touched.push(copy); changed = true;
+      });
+    });
+    // The rows those changes are about, as the other tab has them (only when
+    // both tabs hold the same person's book).
+    if ((saved.bookUser || null) === (state.bookUser || null))
+      touched.forEach(o => { if (takeDeviceRow(saved, o.table, o.rowId)) changed = true; });
+  }
+  if (done.length > OPS_DONE_MAX) done.splice(0, done.length - OPS_DONE_MAX);
+  _opsHere = opIdsHere();
+  return changed;
+}
+// Another tab saved: take in its waiting changes, so this tab shows them,
+// counts them in the sync badge and keeps them in its own saves. An import of
+// 200 rows in one tab is 200 saves, so 200 events here: they are taken at most
+// once every DEVICE_EVENT_MS, from the newest copy only (R1-S1). Each one
+// used to parse the copy, redraw and save, which kept a 5,000-row tab busy
+// for seconds and made the other tab answer each save.
+const DEVICE_EVENT_MS = 100;
+function onDeviceCopyChanged(e) {
+  if (!e || e.key !== LS_KEY || !e.newValue || e.newValue === _deviceText) return;
+  takeDeviceCopySoon();
+}
+// One timer for all of it: the newest copy is taken when it fires, and a
+// redraw still owed (a save here took another tab's changes in) is done then.
+function takeDeviceCopySoon() {
+  if (_deviceTimer) return;
+  _deviceTimer = setTimeout(() => { _deviceTimer = null; takeNewDeviceCopy(); if (_deviceRedrawDue) redrawForDevice(); readServerForDevice(); }, DEVICE_EVENT_MS);
+}
+// Reads the device copy and, if another tab has written it since this one
+// last looked, takes in its waiting changes (and drops the ones it finished).
+// Also run before each send (flushOutbox), so a tab that heard nothing for a
+// while (asleep, or its events held back) never sends a change another tab has
+// already finished (R1-S2). True when anything here changed.
+function takeNewDeviceCopy() {
+  let raw = null, saved = null;
+  try { raw = localStorage.getItem(LS_KEY); } catch (err) { return false; }
+  if (!raw || raw === _deviceText) return false;
+  try { saved = JSON.parse(raw); } catch (err) { return false; }
+  if (!saved || typeof saved !== 'object') return false;
+  const changed = takeDeviceOps(saved);
+  _deviceText = raw;
+  // A copy written by an older version can be missing this tab's changes:
+  // write them back at once rather than at this tab's next save.
+  const list = k => (Array.isArray(saved[k]) ? saved[k] : []);
+  const there = new Set([...list('outbox'), ...list('outboxRejected')].map(o => o && o.opId));
+  if ([...opIdsHere()].some(id => !there.has(id))) saveState();
+  if (changed) { _txnVersion++; renderSyncBadge(); redrawForDevice(); }
+  readServerForDevice();
+  return changed;
+}
+// Draws what another tab changed, without saving (the copy came from the
+// device: a save here would only send the other tab an event back). Not while
+// this tab is hidden or a window is open: then when it shows again, or the
+// window closes (Save or Cancel).
+function redrawForDevice() {
+  if (document.hidden || document.querySelector('.modal-backdrop.open')) { _deviceRedrawDue = true; return; }
+  _deviceRedrawDue = false;
+  renderAll({ save: false });
+}
+// Only the newest copy is read, so a change another tab both made and sent
+// between two looks here (an import's rows, or anything while this tab was
+// asleep) never shows in a copy as waiting, and its row was never taken. The
+// server has them all: it is read once, quietly, when this tab shows and no
+// window is open, without the one-minute wait of a normal return.
+function readServerForDevice() {
+  if (!_deviceMissed || document.hidden || document.querySelector('.modal-backdrop.open')) return;
+  if (_returnRefresh) { _returnRefresh.then(readServerForDevice, readServerForDevice); return; }
+  if (refreshOnReturn(Date.now(), true)) _deviceMissed = false;
+}
+// This tab shows again, or a window closes: what is owed is done now.
+function deviceCatchUp() { if (_deviceRedrawDue) redrawForDevice(); readServerForDevice(); }
+window.addEventListener('storage', onDeviceCopyChanged);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) deviceCatchUp(); });
+document.querySelectorAll('.modal-backdrop').forEach(el => new MutationObserver(() => {
+  if (!el.classList.contains('open')) deviceCatchUp();
+}).observe(el, { attributes: true, attributeFilter: ['class'] }));
 function saveState() {
   _txnVersion++;
   try {
+    // What another tab has written since this one last looked comes first, so
+    // its waiting changes are never written over (QA-M1).
+    let raw = null;
+    try { raw = localStorage.getItem(LS_KEY); } catch (e) { /* a blocked store: the write below says so */ }
+    let saved = null;
+    if (raw && raw !== _deviceText) { try { saved = JSON.parse(raw); } catch (e) { saved = null; } }
+    // Taken in here, another tab's changes are drawn soon (R1-S1), unless the
+    // page is drawn first anyway (renderAll clears the flag).
+    if (takeDeviceOps(saved)) { _deviceRedrawDue = true; takeDeviceCopySoon(); }
+    else if (_deviceMissed) takeDeviceCopySoon();
     const toSave = {
       transactions: state.transactions,
       budgets: state.budgets,
@@ -4360,6 +4775,7 @@ function saveState() {
       outbox: state.outbox || [],
       importPrefs: state.importPrefs || {},
       outboxRejected: state.outboxRejected || [],
+      opsDone: state.opsDone || [],
       budgetCur: state.budgetCur,
       lastSync: state.lastSync,
       currency: state.currency,
@@ -4397,7 +4813,9 @@ function saveState() {
       bookUser: state.bookUser || null, appLockUser: state.appLockUser || null, heldPrefs: state.heldPrefs || {}, heldDevice: state.heldDevice || {},
       proCur: state.proCur, proRange: state.proRange
     };
-    localStorage.setItem(LS_KEY, JSON.stringify(toSave));
+    const text = JSON.stringify(toSave);
+    localStorage.setItem(LS_KEY, text);
+    _deviceText = text;
     if (_localSaveFailed) setLocalSaveFailed(false);
   } catch(e) {
     // Storage full, blocked or private mode (B-21): said once, and it stays.
@@ -4414,6 +4832,14 @@ function loadState() {
     if (saved.anthropicKey && !saved.geminiKey) saved.geminiKey = saved.anthropicKey;
     delete saved.anthropicKey;
     Object.assign(state, saved);
+    // A change saved while another tab was sending it is not on its way from
+    // this tab: unmarked, so the finished list (opsDone) can drop it here once
+    // that tab is done. Left marked, it was kept, and sent again later over a
+    // newer edit (R1-S3).
+    ['outbox', 'outboxRejected'].forEach(k => { if (Array.isArray(state[k])) state[k].forEach(o => { if (o && o.sending) o.sending = false; }); });
+    // What this tab holds now is what the device holds (QA-M1).
+    _deviceText = raw;
+    _opsHere = opIdsHere();
     return true;
   } catch(e) { return false; }
 }
@@ -4694,9 +5120,20 @@ function pfmtBillDueDate(bill, month) {
 // every render, the same way budgets and savings rate are — so there is no
 // "paid" flag that can fall out of step with the ledger.
 //
-// One transaction can only settle one bill: bills with the fewest candidates
-// are matched first, so a bill whose only possible payment is a single row is
-// never robbed of it by a looser bill that had other options.
+// One transaction can only settle one bill, and it goes to the bill it names.
+// Pairing runs in three rounds: (1) the description is the bill's name,
+// (2) one contains the other, (3) any payment that qualifies. Names compare
+// trimmed, in any case, after NFKC (full-width letters and spaces) and with
+// runs of spaces as one. In each round the bills with the fewest unclaimed
+// candidates in that round go first, so a bill whose only possible payment is
+// a single row is never robbed of it by a looser bill that had other options;
+// then the fewest unclaimed candidates of any name (two "Phone plan" bills:
+// the one that can use only the named payment takes it, the other can still
+// take an unnamed one); then a fixed bill before one that varies; then by id.
+// Each bill takes the unclaimed candidate closest to its amount, to the cent,
+// then the earliest, then the lowest id.
+// Without the rounds, paying "Phone plan" S$40 could tick a varying
+// "Electricity" bill instead, depending only on which bill's id sorted first.
 function pfmtMatchBills(bills, txns, month, fallbackCur) {
   const pool = txns.filter(function (t) {
     // A row the app added on a schedule can't prove you paid anything, and
@@ -4715,18 +5152,36 @@ function pfmtMatchBills(bills, txns, month, fallbackCur) {
              Math.abs(t.amount - b.amount) <= tol;
     }) };
   });
-  ranked.sort(function (a, b) {
-    return a.cands.length - b.cands.length || String(a.bill.id).localeCompare(String(b.bill.id));
-  });
+  // 2: the description is the bill's name; 1: one contains the other; 0: neither.
+  const norm = function (s) { return String(s || '').normalize('NFKC').toLowerCase().replace(/\s+/g, ' ').trim(); };
+  const named = function (b, t) {
+    const n = norm(b.name), d = norm(t.description);
+    if (!n || !d) return 0;
+    return n === d ? 2 : (n.indexOf(d) >= 0 || d.indexOf(n) >= 0) ? 1 : 0;
+  };
+  // Distance in whole cents, so float noise can't decide a tie (S$40.30 is as far from 40.40 as from 40.20).
+  const cents = function (t, b) { return Math.round(Math.abs(t.amount - b.amount) * 100); };
   const claimed = {}, out = {};
-  ranked.forEach(function (r) {
-    let best = null;
-    r.cands.forEach(function (t) {
-      if (claimed[t.id]) return;
-      if (!best || Math.abs(t.amount - r.bill.amount) < Math.abs(best.amount - r.bill.amount)) best = t;
+  ranked.forEach(function (r) { out[r.bill.id] = null; });
+  [2, 1, 0].forEach(function (min) {
+    const open = ranked.filter(function (r) { return !out[r.bill.id]; }).map(function (r) {
+      const free = r.cands.filter(function (t) { return !claimed[t.id]; });
+      return { r: r, all: free.length, cands: free.filter(function (t) { return named(r.bill, t) >= min; }) };
     });
-    if (best) claimed[best.id] = true;
-    out[r.bill.id] = best;
+    open.sort(function (a, b) {
+      const x = String(a.r.bill.id), y = String(b.r.bill.id);
+      return a.cands.length - b.cands.length || a.all - b.all ||
+             (!!a.r.bill.amountVaries - !!b.r.bill.amountVaries) || (x < y ? -1 : x > y ? 1 : 0);
+    });
+    open.forEach(function (o) {
+      let best = null;
+      o.cands.forEach(function (t) {
+        if (claimed[t.id]) return;
+        const d = cents(t, o.r.bill), bd = best ? cents(best, o.r.bill) : Infinity;
+        if (!best || d < bd || (d === bd && (t.date < best.date || (t.date === best.date && String(t.id) < String(best.id))))) best = t;
+      });
+      if (best) { claimed[best.id] = true; out[o.r.bill.id] = best; }
+    });
   });
   return out;
 }
@@ -4825,6 +5280,8 @@ function confirmResolve(val) {
   if (_confirmResolve) _confirmResolve(val);
   _confirmResolve = null;
 }
+// The title and message are plain text (textContent): pass names as they are,
+// never through esc(), or "A&B" shows as "A&amp;B" (A-N3).
 function showConfirm(title, msg, okLabel = 'Delete', okClass = 'btn-coral') {
   return new Promise(res => {
     _confirmResolve = res;
@@ -4890,10 +5347,22 @@ function lockTypeTabs(allowed) {
   });
 }
 
-function openTxnModal(id = null) {
+function openTxnModal(id = null, opts = {}) {
+  // Where the focus goes back to when the form closes: note it now, before the form takes
+  // the focus (a new row focuses Amount at once, below). The dialogs' observer runs only
+  // after this function, when the focus is already inside, and keeps an opener noted here.
+  // A real control outside the form is this opening's opener, even if an entry is left from
+  // a form closed in this same tick (the observer hasn't cleared it yet); an existing entry
+  // is kept only when the focus is on the page or inside the form (closed and reopened).
+  const txnBd = document.getElementById('txn-modal'), opener = document.activeElement;
+  if (!txnBd.classList.contains('open')) {
+    if (opener && opener !== document.body && !txnBd.contains(opener)) _dialogOpener.set(txnBd, opener);
+    else if (!_dialogOpener.has(txnBd)) _dialogOpener.set(txnBd, opener);
+  }
   const editing = id !== null;
   _recordingNote = null;
   _txnCopyOf = null;
+  _editBase = null;
   lockTypeTabs(null);
   hideDescSuggestions();
   document.getElementById('txn-modal-title').textContent  = editing ? t('modal_edit_txn') : t('modal_add_txn');
@@ -4918,12 +5387,23 @@ function openTxnModal(id = null) {
   if (state.accounts.length) {
     accSel.innerHTML = accountOptionsHTML(state.accounts);
   } else {
-    accSel.innerHTML = '<option value="" disabled>No accounts — add one in Accounts tab</option>';
+    accSel.innerHTML = `<option value="" disabled>${esc(t('noacct_first'))}</option>`;
+  }
+  // No account yet (QA-S3): a new row's form says so first, with a button that
+  // goes there. An edit doesn't: its row keeps the account it has.
+  const noAcct = !state.accounts.length && !editing;
+  document.getElementById('txn-noacct').hidden = !noAcct;
+  if (noAcct) {
+    document.getElementById('txn-noacct-title').textContent = t('noacct_first');
+    document.getElementById('txn-noacct-why').textContent = t('noacct_why');
+    document.getElementById('txn-noacct-btn').textContent = t('noacct_btn');
   }
 
   if (editing) {
     const txn = state.transactions.find(x => x.id == id);
     if (!txn) return;
+    // The row (both rows of a pair) as the form opens it: Save sends only what changes from this (QA-M2).
+    noteEditBase(txn.transferGroup ? state.transactions.filter(x => x.transferGroup === txn.transferGroup) : [txn]);
 
     // A transfer is two rows. Load both back into the one form: the outgoing leg
     // supplies From/amount, the incoming leg supplies To/amount received.
@@ -5010,9 +5490,56 @@ function openTxnModal(id = null) {
     syncCurrencyToAccount();
   }
   document.getElementById('txn-modal').classList.add('open');
-  setTimeout(() => document.getElementById('txn-amount').focus(), 100);
+  const amt = document.getElementById('txn-amount');
+  // A new row: focus in the same tap, so iPhone opens the number pad (D-26).
+  // An edit keeps the delayed focus, so the keyboard doesn't cover the form.
+  // Already filled in (focus: false): the dialog itself takes the focus, so the keyboard
+  // stays down, and the dialogs' focus fallback (150 ms later) finds it inside and leaves it.
+  // With no account yet, the focus goes to "Add an account" instead (QA-S3).
+  if (id == null) {
+    if (noAcct) document.getElementById('txn-noacct-btn').focus();
+    else if (opts.focus !== false) amt.focus(); else document.querySelector('#txn-modal .modal').focus({ preventScroll: true });
+  }
+  else setTimeout(() => amt.focus(), 100);
+}
+
+// ── An edit sends only what the person changed (QA-M2) ──
+// The form used to send every field of the row as this tab had it, so a tab
+// or device showing an older copy put back an amount or a name that another
+// one had changed meanwhile. Now the rows are noted as the form opens them,
+// and Save puts on the row, and sends, only the fields that differ from that.
+let _editBase = null;
+function noteEditBase(rows) { _editBase = new Map(rows.map(r => [String(r.id), JSON.parse(JSON.stringify(r))])); }
+const TXN_FIELD_COL = { type: 'type', amount: 'amount', description: 'description', category: 'category', account: 'account', date: 'date',
+  notes: 'notes', currency: 'currency', owedBy: 'owed_by', settles: 'settles', transferGroup: 'transfer_group', transferPeer: 'transfer_peer',
+  isRecurring: 'is_recurring', recurringFrequency: 'recurring_frequency', nextRunDate: 'next_run_date' };
+const REPEAT_FIELDS = ['isRecurring', 'recurringFrequency', 'nextRunDate'];
+// Of `fields`, the ones whose value in `after` differs from the row as the
+// form opened it ('', null, undefined and false all mean "not set"). A
+// repeat's three fields go together. A row the form didn't open: all of them.
+function editedFields(row, after, fields) {
+  const base = _editBase && row ? _editBase.get(String(row.id)) : null;
+  if (!base) return fields.slice();
+  const norm = v => (v == null || v === false || v === '') ? '' : String(v);
+  const out = fields.filter(f => norm(base[f]) !== norm(after[f]));
+  if (out.some(f => REPEAT_FIELDS.includes(f))) REPEAT_FIELDS.forEach(f => { if (fields.includes(f) && !out.includes(f)) out.push(f); });
+  return out;
+}
+// The columns of an update that belong to those fields.
+function editedCols(payload, fields) {
+  const cols = new Set(fields.map(f => TXN_FIELD_COL[f]));
+  const out = {};
+  Object.keys(payload).forEach(c => { if (cols.has(c)) out[c] = payload[c]; });
+  return out;
 }
 function closeTxnModal() { hideDescSuggestions(); document.getElementById('txn-modal').classList.remove('open'); }
+// "Add an account" in the form (QA-S3): Accounts, with its Add form open.
+// On a phone Accounts is inside ☰, so this is the one tap that gets there.
+function goAddAccount() {
+  closeTxnModal();
+  showView('accounts');
+  openAccountModal();
+}
 
 const saveBtnClass = type => type === 'expense' ? 'btn btn-coral' : type === 'income' ? 'btn btn-jade'
   : type === 'asset' ? 'btn btn-purple' : type === 'payback' ? 'btn btn-amber' : 'btn btn-primary';
@@ -5175,7 +5702,7 @@ function accountOptionsHTML(accounts) {
   // The home currency's group first, so a new transaction opens on one of its
   // accounts (the form takes the first option); the rest A→Z.
   const curs = Object.keys(byCur).sort(byHomeCurrency);
-  const opt = a => `<option value="${esc(a.name)}">${a.icon || accountIcon(a.type)} ${esc(a.name)}</option>`;
+  const opt = a => `<option value="${esc(a.name)}">${esc(a.name)}</option>`;   // an option can't hold an icon (D-20)
   if (curs.length <= 1) return accounts.map(opt).join('');
   return curs.map(c => `<optgroup label="${c}">${byCur[c].map(opt).join('')}</optgroup>`).join('');
 }
@@ -5266,7 +5793,7 @@ function setSelectVal(id, val, missingLabel) {
   sel.value = val;
 }
 const goneAccountLabel = name => name ? `${name} (no longer an account)` : '— No account —';
-const goneCategoryLabel = cat => cat ? `${catIcon(cat)} ${cat}` : '—';
+const goneCategoryLabel = cat => cat ? cat : '—';
 
 // ═══════════════════════════════════════════════
 // SUMS IN THE TRANSACTION FORM
@@ -5624,7 +6151,7 @@ function descMarked(text, typed) {
 function descMeta(e) {
   const amt = fmtWithCur(e.amount, e.currency);
   if (e.kind === 'transfer') return `${e.account || '—'} → ${e.other || '—'} · ${amt}`;
-  return (e.category ? `${catIcon(e.category)} ${pfmtCategoryLabel(e.category, e.kind)} · ` : '') + amt;
+  return (e.category ? `${pfmtCategoryLabel(e.category, e.kind)} · ` : '') + amt;
 }
 
 let _descIndex = null, _descShown = [], _descActive = -1;
@@ -5811,6 +6338,9 @@ function enqueueWrite(table, kind, rowId, payload, notBefore) {
     if (prev) {
       prev.payload = Object.assign({}, prev.payload, payload);
       if (kind === 'upsert') prev.kind = 'upsert';
+      // A new opId for the new content (QA-M1): another tab holding the old one
+      // may send it, and its opsDone must not then drop this change with it.
+      prev.opId = newId();
       saveState();
       return prev;
     }
@@ -5847,6 +6377,9 @@ function flushOutbox() {
     // a settled promise in _flushing that made every later flush a no-op.
     await Promise.resolve();
     try {
+      // What another tab has finished or queued since this one last looked
+      // comes first, so nothing it sent is sent again from here (R1-S2).
+      takeNewDeviceCopy();
       for (;;) {
         if (!state.userId || (typeof navigator !== 'undefined' && navigator.onLine === false)) break;
         const now = Date.now();
@@ -5952,7 +6485,7 @@ function renderSyncBadge() {
   if (_localSaveFailed) {
     el.hidden = false;
     el.className = 'btn btn-sm sync-badge bad';
-    el.innerHTML = `⚠<span class="sb-words"> ${esc(t('sync_not_saved_device'))}</span>`;
+    el.innerHTML = `${lineIcon('warn', 13)}<span class="sb-words"> ${esc(t('sync_not_saved_device'))}</span>`;
     el.setAttribute('aria-label', t('sync_not_saved_device'));
     el.title = t('store_warn');
     return;
@@ -5964,7 +6497,7 @@ function renderSyncBadge() {
   el.className = 'btn btn-sm sync-badge' + (refused ? ' bad' : '');
   // On a phone only the count shows (the words would crowd the top bar).
   const n = refused || pending;
-  el.innerHTML = refused ? `⚠ ${n}<span class="sb-words"> change${n > 1 ? 's' : ''} not saved</span>` : `⟳ ${n}<span class="sb-words"> not synced</span>`;
+  el.innerHTML = refused ? `${lineIcon('warn', 13)} ${n}<span class="sb-words"> change${n > 1 ? 's' : ''} not saved</span>` : `⟳ ${n}<span class="sb-words"> not synced</span>`;
   el.setAttribute('aria-label', el.textContent);
   el.title = refused ? 'The server refused these changes. Tap to see them.'
                      : 'Saved on this device and waiting to be sent. Tap to send now.';
@@ -5990,7 +6523,7 @@ function openSyncProblems() {
   list.innerHTML = mine.length ? mine.map(o => {
     const row = (state[o.table] || []).find(r => String(r.id) === o.rowId);
     const what = row ? esc(row.description || row.name || row.category || o.rowId) : esc(o.rowId);
-    return `<div class="dc-item"><div class="dc-why">⚠ ${esc(limitText(o.lastError) || o.lastError || 'Refused by the server')}</div>
+    return `<div class="dc-item"><div class="dc-why">${lineIcon('warn', 13)} ${esc(limitText(o.lastError) || o.lastError || 'Refused by the server')}</div>
       <div class="dc-leg"><span>${o.kind === 'delete' ? 'Delete' : o.kind === 'update' ? 'Change to' : 'New'} ${o.table.replace(/s$/, '')}: ${what}</span></div>
       <div class="dc-actions"><button class="btn btn-ghost btn-sm" onclick="retryRejected('${o.opId}')">Try again</button>
       <button class="btn btn-sm btn-coral" onclick="discardRejected('${o.opId}')">Discard my change</button></div></div>`;
@@ -6034,10 +6567,12 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 // it was and says nothing; the next return or a reload tries again.
 let _returnRefresh = null;
 const RETURN_REFRESH_MS = 60000;
-function refreshOnReturn(now = Date.now()) {
+// `force`: read now, whenever the last read was (another tab's finished
+// changes, readServerForDevice).
+function refreshOnReturn(now = Date.now(), force = false) {
   if (_returnRefresh || !state.userId || (typeof navigator !== 'undefined' && navigator.onLine === false)) return _returnRefresh;
   if (document.querySelector('.modal-backdrop.open') || (typeof _isCurrentlyLocked === 'function' && _isCurrentlyLocked())) return null;
-  if (state.lastSync && now - Date.parse(state.lastSync) < RETURN_REFRESH_MS) return null;
+  if (!force && state.lastSync && now - Date.parse(state.lastSync) < RETURN_REFRESH_MS) return null;
   _returnRefresh = snLoadAll({ quiet: true })
     .then(ok => { if (ok && !document.querySelector('.modal-backdrop.open')) renderAll(); return ok; })
     .finally(() => { _returnRefresh = null; });
@@ -6114,24 +6649,31 @@ async function updateAssetFunding(editId, { amt, desc, cat, to, currency, date, 
   // money arriving: adding a new one beside it made three rows of a pair.
   const expenseLeg = group ? state.transactions.find(t => t.transferGroup === group && t.id !== assetRow.id && t.type !== 'asset') : null;
 
-  Object.assign(assetRow, { type:'asset', amount:amt, description:desc, category:cat,
-                            account:to, currency, date, notes });
+  // Only what was changed in the form goes on a row and to the server (QA-M2);
+  // `extra` (a new or dropped pair link) always goes.
+  const SYNCED = ['type', 'amount', 'description', 'category', 'account', 'date', 'notes', 'currency', 'transferPeer'];
+  const edit = (row, after) => editedFields(row, after, Object.keys(after)).forEach(f => { row[f] = after[f]; });
+  edit(assetRow, { type:'asset', amount:amt, description:desc, category:cat, account:to, currency, date, notes });
 
-  const syncRow = (row, extra={}) => {
+  // `pair`: the group both rows stay in. An update that goes names it, so the
+  // asset and its funding leg are kept or refused together (R1-M1).
+  const syncRow = (row, extra={}, pair=null) => {
     const rid = _snId(row);
     if (!state.userId || !rid) return Promise.resolve();
-    return dbUpdate('transactions', rid, { type: row.type, amount: row.amount,
+    const patch = Object.assign(editedCols({ type: row.type, amount: row.amount,
       description: row.description, category: row.category, account: row.account,
-      date: row.date, notes: row.notes, currency: row.currency, transfer_peer: row.transferPeer || null, ...extra })
+      date: row.date, notes: row.notes, currency: row.currency, transfer_peer: row.transferPeer || null }, editedFields(row, row, SYNCED)), extra);
+    if (!Object.keys(patch).length) return Promise.resolve();
+    if (pair) patch.transfer_group = pair;
+    return dbUpdate('transactions', rid, patch)
       .catch(e => showToast('Sync: ' + e.message, 'warning'));
   };
 
   if (fundFrom && expenseLeg) {
-    Object.assign(expenseLeg, { type:'expense', amount:amt, description:desc, category:cat,
-                                account:fundFrom, currency, date, notes });
+    edit(expenseLeg, { type:'expense', amount:amt, description:desc, category:cat, account:fundFrom, currency, date, notes });
     assetRow.transferPeer   = fundFrom;
     expenseLeg.transferPeer = to;
-    syncRow(assetRow); syncRow(expenseLeg);
+    syncRow(assetRow, {}, group); syncRow(expenseLeg, {}, group);
 
   } else if (fundFrom && !expenseLeg) {
     const g = group || ('ag_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8));
@@ -6228,22 +6770,38 @@ async function updateTransferPair(editId, { amt, recvAmt, desc, cat, from, to, f
   }
   if (!out || !inc) { showToast('This transfer is missing a side — delete and re-add it.', 'error'); return; }
 
-  Object.assign(out, { amount: amt,     account: from, currency: fromCur, transferPeer: to,
-                       description: desc, category: cat, date, notes });
-  Object.assign(inc, { amount: recvAmt, account: to,   currency: toCur,   transferPeer: from,
-                       description: desc, category: cat, date, notes });
+  // Each leg takes, and sends, only what was changed in the form (QA-M2). The
+  // form fills both legs from one set of boxes, so a change to the shared
+  // fields reaches both, and an account change moves the other leg's peer too.
+  const legFields = [
+    [out, { type: 'expense', amount: amt,     account: from, currency: fromCur, transferPeer: to,
+            description: desc, category: cat, date, notes }],
+    [inc, { type: 'income',  amount: recvAmt, account: to,   currency: toCur,   transferPeer: from,
+            description: desc, category: cat, date, notes }]
+  ].map(([leg, after]) => {
+    const fields = editedFields(leg, after, Object.keys(after));
+    fields.forEach(f => { leg[f] = after[f]; });
+    return [leg, fields];
+  });
   saveState();
 
   // Queued, not awaited, so the form closes at once (see saveTransferPair).
+  // Each leg's update names its pair (transfer_group, unchanged), so the two
+  // are one change in the outbox (opGroup): a leg the server refuses takes the
+  // other's waiting update with it into Sync problems, and Discard or Try
+  // again acts on both. Without it one leg's new amount landed alone (R1-M1).
   if (state.userId) {
-    [out, inc].forEach(leg => {
+    legFields.forEach(([leg, fields]) => {
       const rid = _snId(leg);
       if (!rid) return;
-      dbUpdate('transactions', rid, {
+      const patch = editedCols({
         type: leg.type, amount: leg.amount, description: leg.description,
         category: leg.category, account: leg.account, date: leg.date,
         notes: leg.notes, currency: leg.currency, transfer_group: leg.transferGroup, transfer_peer: leg.transferPeer
-      });
+      }, fields);
+      if (!Object.keys(patch).length) return;
+      if (leg.transferGroup) patch.transfer_group = leg.transferGroup;
+      dbUpdate('transactions', rid, patch);
     });
   }
 
@@ -6263,7 +6821,7 @@ async function saveTransaction() {
 }
 async function saveTransactionNow() {
   const amt   = amountSaved('txn-amount', document.getElementById('txn-currency').value);
-  const desc  = document.getElementById('txn-desc').value.trim();
+  let desc  = document.getElementById('txn-desc').value.trim();
   const cat   = document.getElementById('txn-cat').value;
   const acct  = document.getElementById('txn-account').value;
   const date  = document.getElementById('txn-date').value;
@@ -6271,7 +6829,20 @@ async function saveTransactionNow() {
   const currency = document.getElementById('txn-currency').value;
   const editId   = document.getElementById('txn-edit-id').value;
 
+  // A transaction belongs to an account: with none yet, saving would add a row
+  // that moves no balance (QA-S3). Only a new row: an edit of a row whose
+  // account was deleted still saves, as before.
+  if (editId === '' && !state.accounts.length) { showToast(t('noacct_first'), 'error'); document.getElementById('txn-noacct-btn').focus(); return; }
   if (!amt || amt <= 0) { showToast(t('toast_enter_amount'), 'error'); return; }
+  // A transfer with no description is named like the app's own suggestions (D-28).
+  if (!desc && state.currentType === 'transfer') {
+    const toName = document.getElementById('txn-to-account').value;
+    if (toName && toName !== acct) {
+      const toCur = transferToCur(toName, currency);
+      desc = toCur !== currency ? tFill('xfer_desc_fx', { from: currency, to: toCur })
+                                : tFill('xfer_desc_to', { account: toName });
+    }
+  }
   if (!desc)             { showToast(t('toast_enter_desc'), 'error'); return; }
   // The tabs are locked while a pair is open (lockTypeTabs); this is the same
   // rule enforced at save, so nothing can strand one side of a pair.
@@ -6388,12 +6959,15 @@ async function saveTransactionNow() {
     const idx = state.transactions.findIndex(tx => tx.id == editId);
     if (idx >= 0) {
       const old = state.transactions[idx];
-      state.transactions[idx] = { ...old, type: state.currentType, amount: amt,
-        description: desc, category: cat, account: acct, date, notes, currency, ...extraFields,
-        ...(old.recurringSource ? {} : recurFields) };
+      const after = { type: state.currentType, amount: amt, description: desc, category: cat, account: acct, date, notes, currency,
+        ...extraFields, ...(old.recurringSource ? {} : recurFields) };
+      // Only what was changed in the form, on the row and to the server (QA-M2).
+      const fields = editedFields(old, after, Object.keys(after));
+      state.transactions[idx] = { ...old, ...Object.fromEntries(fields.map(f => [f, after[f]])) };
+      const patch = editedCols(dbPayload, fields);
       const rid = _snId(old);
-      if (state.userId && rid) {
-        written = dbUpdate('transactions', rid, dbPayload)
+      if (state.userId && rid && Object.keys(patch).length) {
+        written = dbUpdate('transactions', rid, patch)
           .catch(e => showToast('Sync: ' + e.message, 'warning'));
       }
       showToast(t('toast_txn_updated'), 'success');
@@ -6422,6 +6996,11 @@ async function saveTransactionNow() {
   // about now, with the new total — not once a month, and not at a scheduled run.
   if (state.currentType === 'expense' || state.currentType === 'payback')
     written.then(() => notifyAfterSpend(cat, currency, date));
+  // A repeat that starts in the past is caught up now, as its hint says
+  // ("Added automatically from …"), not at the next load (QA-S1). After the
+  // row itself has gone to the server, as at a load.
+  if (freq) written.then(() => runRecurring()).then(made => { if (made) renderAll(); })
+    .catch(e => console.warn('repeat not caught up:', e && e.message));
 }
 
 async function deleteTransaction(id) {
@@ -6435,7 +7014,7 @@ async function deleteTransaction(id) {
     : [txn];
 
   const detail = txn.transferGroup
-    ? `Transfer ${esc(txn.account)} → ${esc(txn.transferPeer || '?')} — removes both sides`
+    ? `Transfer ${txn.account} → ${txn.transferPeer || '?'} — removes both sides`
     : `"${txn.description}" — ${fmtWithCur(txn.amount, txn.currency || state.currency)}`;
   const ok = await showConfirm(t('confirm_del_txn'), detail);
   if (!ok) return;
@@ -6979,7 +7558,7 @@ function renderImport() {
     return;
   }
   if (_imp.error) {
-    body.innerHTML = `<div class="dc-why">⚠ ${esc(_imp.error)}</div><label class="btn btn-ghost" for="imp-file">Choose another file</label>`;
+    body.innerHTML = `<div class="dc-why">${lineIcon('warn', 13)} ${esc(_imp.error)}</div><label class="btn btn-ghost" for="imp-file">Choose another file</label>`;
     return;
   }
   const t = _imp.table, c = _imp.cols;
@@ -7009,7 +7588,7 @@ function renderImport() {
   const colsOpen = _imp.colsOpen === undefined ? !colsFound : _imp.colsOpen;
   const colsLine = colsFound
     ? `Columns: <b>${colName(c.date)}</b> · <b>${c.desc.map(colName).join(' + ')}</b> · <b>${c.amount !== -1 ? colName(c.amount) : [c.out, c.in].filter(k => k !== -1).map(colName).join(' / ')}</b>`
-    : '⚠ Some columns weren’t found. Choose them here.';
+    : `${lineIcon('warn', 13)} Some columns weren’t found. Choose them here.`;
   body.innerHTML = `<div class="imp-file"><b>${esc(_imp.name)}</b> · ${t.rows.length} row${t.rows.length === 1 ? '' : 's'} found
       <label class="btn btn-ghost btn-sm" for="imp-file">Choose another file</label></div>
     <div class="imp-grid imp-acc">
@@ -7027,7 +7606,7 @@ function renderImport() {
       <label>Money in<select class="form-input" id="imp-col-in" onchange="impSet('in',this.value)">${colOpts(c.in, '— not used')}</select></label>
       <label class="imp-check"><input type="checkbox" id="imp-flip" ${_imp.flip ? 'checked' : ''} onchange="impSet('flip',this.checked)"> Spending shows as a positive amount (credit card)</label>
     </div></details>
-    <div class="imp-summary">${noAmount ? '⚠ Choose the amount column, or the money out and money in columns.' : !acc ? '⚠ Pick the account this statement is for.'
+    <div class="imp-summary">${noAmount ? `${lineIcon('warn', 13)} Choose the amount column, or the money out and money in columns.` : !acc ? `${lineIcon('warn', 13)} Pick the account this statement is for.`
       : `${items.length} row${items.length === 1 ? '' : 's'} · <b>${adding.length} to add</b>${dupN ? ` · ${dupN} already in your book (unticked)` : ''}`}</div>
     <div class="imp-table-wrap"><table class="imp-table">
       <thead><tr><th><input type="checkbox" ${adding.length && adding.length === items.length ? 'checked' : ''} onchange="impPickAll(this.checked)" aria-label="Import every row"><span class="imp-all">Select all</span></th>
@@ -7186,7 +7765,7 @@ function topupWhyText(w) {
 }
 function topupItemHTML(f) {
   const x = f.t, id = esc(String(x.id));
-  return `<div class="dc-item"><div class="dc-why">${f.why.map(w => `<div>⚠ ${esc(topupWhyText(w))}</div>`).join('')}</div>
+  return `<div class="dc-item"><div class="dc-why">${f.why.map(w => `<div>${lineIcon('warn', 13)} ${esc(topupWhyText(w))}</div>`).join('')}</div>
     <div class="dc-leg"><span>${fmtDate(x.date)} · ${esc(x.description || '—')} · ${esc(catName(x))} · ${esc(x.account || '—')}</span><span>${fmtWithCur(x.amount, x.currency)}</span></div>
     <div class="dc-actions"><button type="button" class="btn btn-ghost btn-sm" data-id="${id}" onclick="dataCheckCost(this.dataset.id)">${esc(t('dc_cost'))}</button>
       <button type="button" class="link-btn" data-id="${id}" onclick="dataCheckShow(this.dataset.id)">${esc(t('dc_show'))}</button></div></div>`;
@@ -7194,7 +7773,7 @@ function topupItemHTML(f) {
 function alertItemHTML(b) {
   const cur = b.currency || state.currency, id = esc(String(b.id));
   const auto = pfmtAlertAt(Object.assign({}, b, { alertAmount: 0 }), pfmtBudgetLimit(b, state.transactions, localYM(), state.currency));
-  return `<div class="dc-item"><div class="dc-why">⚠ ${esc(tFill('dc_alert_why', { category: spendCatName(b.category), alert: fmtWithCur(b.alertAmount, cur), limit: fmtWithCur(b.amount, cur) }))}</div>
+  return `<div class="dc-item"><div class="dc-why">${lineIcon('warn', 13)} ${esc(tFill('dc_alert_why', { category: spendCatName(b.category), alert: fmtWithCur(b.alertAmount, cur), limit: fmtWithCur(b.amount, cur) }))}</div>
     <div class="dc-actions"><button type="button" class="btn btn-ghost btn-sm" data-id="${id}" onclick="dataCheckAlertAuto(this.dataset.id)">${esc(tFill('dc_alert_auto', { amt: fmtWithCur(auto, cur) }))}</button>
       <button type="button" class="btn btn-ghost btn-sm" data-id="${id}" onclick="dataCheckAlertKeep(this.dataset.id)">${esc(tFill('dc_alert_keep', { amt: fmtWithCur(b.alertAmount, cur) }))}</button></div></div>`;
 }
@@ -7211,7 +7790,7 @@ function pairItemsHTML(problems) {
       `<button class="btn btn-ghost btn-sm" onclick="dataCheckSeparate('${g}')" title="Keep the rows as ordinary income or spending, no longer linked">Make separate</button>`;
     const edit = p.kind === 'same' || p.kind === 'types'
       ? `<button class="btn btn-ghost btn-sm" onclick="closeDataCheck();dataCheckEdit('${g}')">Edit</button>` : '';
-    return `<div class="dc-item"><div class="dc-why">⚠ ${esc(p.why)}</div>${rows}
+    return `<div class="dc-item"><div class="dc-why">${lineIcon('warn', 13)} ${esc(p.why)}</div>${rows}
       <div class="dc-actions"><button class="btn btn-sm btn-coral" onclick="dataCheckDelete('${g}')">Delete</button>${split}${edit}</div></div>`;
   });
 }
@@ -7687,6 +8266,9 @@ function accountIcon(type) {
   const ty = type || '';
   return ty.includes('Credit') ? '💳' : ty.includes('Cash') ? '💵' : ty.includes('Crypto') ? '🪙' : '🏦';
 }
+// On screen an account shows a line icon for its type (D-20). accountIcon()
+// stays for the stored icon column, so no row changes.
+const accountLineIcon = ty => lineIcon((ty || '').includes('Credit') ? 'card' : (ty || '').includes('Cash') ? 'cash' : (ty || '').includes('Crypto') ? 'coin' : 'accounts', 18);
 
 // A new crypto account (an exchange or a wallet) is almost always held in
 // USDT, so picking the type picks the currency too; it can still be changed.
@@ -8024,7 +8606,7 @@ function renderReturns() {
   document.getElementById('returns-body').innerHTML = `<div class="ret-wrap"><table class="ret-table"><thead><tr><th>Account</th><th>Value</th><th>This month</th><th>3 months</th><th>12 months</th><th>6 months</th></tr></thead>`
     + groups.join('')
     + `</table></div><p class="ret-note">${anyUpdate ? 'Return is the gain or loss you recorded, against what was in the account. A month you didn\'t update counts as no change until you next do.'
-      : 'Returns appear once you update a balance: use ⚖ Update balance on the account each month.'}</p>`;
+      : 'Returns appear once you update a balance: use Update balance on the account each month.'}</p>`;
 }
 
 function openBalanceModal(id) {
@@ -8780,6 +9362,9 @@ function applyLanguage() {
     btn.appendChild(document.createTextNode(' ' + t('nav_' + view)));
     if (badge) btn.appendChild(badge);
   });
+  // Back up now has no page of its own (D-29).
+  const navBackup = document.getElementById('nav-backup');
+  if (navBackup && navBackup.lastChild) navBackup.lastChild.nodeValue = ' ' + t('nav_backup');
   // Topbar buttons
   const desktopAI = document.querySelector('.btn.btn-ghost.desktop-only[onclick="openAI()"]');
   if (desktopAI) desktopAI.textContent = t('btn_ai');
@@ -8869,6 +9454,7 @@ function applyLanguage() {
   // Search placeholder
   const searchInput = document.getElementById('search-input');
   if (searchInput) searchInput.placeholder = t('search_placeholder');
+  renderVersionBits();
 }
 
 // Each page draws only while it is on screen. Every change used to redraw all
@@ -8898,8 +9484,10 @@ function renderView(name) {
   if (VIEW_RENDERERS[name]) VIEW_RENDERERS[name]();
 }
 
-function renderAll() {
+// { save: false }: only draw (another tab's copy taken in, R1-S1).
+function renderAll(opts) {
   _txnVersion++;
+  _deviceRedrawDue = false;
   applyLanguage();
   updateMonthUI();
   syncLinkedGoals();
@@ -8911,7 +9499,7 @@ function renderAll() {
   renderProStatus();
   refreshSampleRow();
   applyAssist();
-  saveState();
+  if (!(opts && opts.save === false)) saveState();
 }
 
 
@@ -9014,7 +9602,7 @@ function upcomingItems(bills, txns, notes, today, fallbackCur, horizon = 14) {
   [m0, nextMonthKey(m0)].forEach(m => pfmtBillsToRemind(bills, txns, m, today, horizon, fallbackCur).forEach(r => {
     const twin = pairedRepeat(r.bill, r.due);
     if (twin) { claimed.add(twin); return; }
-    out.push({ kind: 'bill', name: r.bill.name, amount: Number(r.bill.amount) || 0, currency: r.bill.currency || fallbackCur,
+    out.push({ kind: 'bill', billId: r.bill.id, name: r.bill.name, amount: Number(r.bill.amount) || 0, currency: r.bill.currency || fallbackCur,
                date: r.due, days: r.days, out: true, varies: !!r.bill.amountVaries });
   }));
   (notes || []).forEach(n => {
@@ -9159,13 +9747,17 @@ function renderProOverview() {
   const due = upcomingDue(up);
   const dayLabel = d => new Date(d + 'T12:00:00').toLocaleDateString('en-SG', { weekday: 'short', day: 'numeric', month: 'short' });
   const kindLabel = { bill: 'Bill', note: 'Note', repeat: 'Repeats' };
+  // Pay only on a bill due in today's month, late or not. It passes the row's own
+  // due date, so the payment counts in that month whatever month the bar shows.
+  // Next month's bills are listed without Pay until Finance rules on paying early (M-4).
+  const payable = i => i.kind === 'bill' && i.billId != null && String(i.date).slice(0, 7) === today.slice(0, 7);
   const next = `<section class="panel pro-panel pro-next" aria-labelledby="pro-next-h">
       <div class="pro-ph"><h2 class="pro-pt" id="pro-next-h">Next 14 days</h2><span class="pro-sub" id="pro-next-due">${Object.keys(due).length
         ? Object.entries(due).map(([c, v]) => esc(fmtWithCur(v, c))).join(' · ') + ' due' : 'Nothing due'}</span></div>
       ${up.length ? `<div class="pro-next-list">${up.slice(0, 12).map(i => `<div class="pro-row">
           <span class="pr-date">${esc(dayLabel(i.date))}</span>
           <span class="pr-name">${esc(i.name)}<small>${kindLabel[i.kind]}${i.days < 0 ? ` · <b class="late">late ${-i.days} day${i.days === -1 ? '' : 's'}</b>` : i.days === 0 ? ' · today' : ''}${i.varies ? ' · amount varies' : ''}</small></span>
-          <span class="pr-num${i.in ? ' in' : ''}">${i.amount ? (i.in ? '+' : '') + esc(fmtWithCur(i.amount, i.currency)) : '–'}</span></div>`).join('')}</div>`
+          <span class="pr-num${i.in ? ' in' : ''}">${i.amount ? (i.in ? '+' : '') + esc(fmtWithCur(i.amount, i.currency)) : '–'}</span>${payable(i) ? `<button type="button" class="btn btn-ghost btn-sm pr-pay" onclick="logBillPayment('${esc(String(i.billId))}', '${esc(i.date)}')" aria-label="${esc(tFill('up_pay_aria', { name: i.name }))}">${esc(t('up_pay'))}</button>` : ''}</div>`).join('')}</div>`
         : `<p class="pro-empty">No bills, dated notes or repeating transactions in the next 14 days.</p>`}
     </section>`;
   el.innerHTML = `<div class="pro-grid">${nw}${pace}${flow}${movers}${next}</div>`;
@@ -9778,12 +10370,12 @@ function collapseTransfers(arr) {
   });
 }
 
-// 🔁 MONTHLY on the row that holds the schedule; 🔁 AUTO on the rows it added.
+// "Monthly" on the row that holds the schedule; "Auto" on the rows it added (line icons, D-20).
 function recurBadgeHTML(txn) {
   const st = 'background:var(--sky-s);color:var(--sky-t);font-size:10px;font-weight:700;padding:1px 5px;border-radius:4px;';
-  if (txn.recurringSource) return `<span style="${st}" title="Added automatically by a recurring transaction">🔁 AUTO</span>`;
+  if (txn.recurringSource) return `<span style="${st}" title="Added automatically by a recurring transaction">${lineIcon('again', 11)} Auto</span>`;
   if (txn.isRecurring && RECUR_FREQS[txn.recurringFrequency])
-    return `<span style="${st}" title="Repeats ${txn.recurringFrequency}${txn.nextRunDate ? ' — next ' + fmtDate(txn.nextRunDate) : ''}">🔁 ${RECUR_FREQS[txn.recurringFrequency].toUpperCase()}</span>`;
+    return `<span style="${st}" title="Repeats ${txn.recurringFrequency}${txn.nextRunDate ? ' — next ' + fmtDate(txn.nextRunDate) : ''}">${lineIcon('again', 11)} ${RECUR_FREQS[txn.recurringFrequency]}</span>`;
   return '';
 }
 
@@ -9825,7 +10417,7 @@ function txnRowHTML(txn, showActions = true, forceBadge = false, selectMode = fa
       <div class="txn-body">
         <div class="txn-name">${esc(txn.description)}</div>
         <div class="txn-meta">${route}${inDay ? '' : ' · ' + fmtDate(txn.date)} · <span style="background:${tint};color:${inkC};font-size:10px;font-weight:700;padding:1px 5px;border-radius:4px;">${badge}</span>${problem
-          ? ` · <button type="button" class="pair-warn" onclick="openDataCheck()" title="${esc(problem)}">⚠ Needs attention</button>` : ''}${_pendingTxnIds.has(String(txn.id))
+          ? ` · <button type="button" class="pair-warn" onclick="openDataCheck()" title="${esc(problem)}">${lineIcon('warn', 13)} Needs attention</button>` : ''}${_pendingTxnIds.has(String(txn.id))
           ? ' · <span class="pending-chip" title="Saved on this device, not sent yet">⟳ Not synced</span>' : ''}</div>
         ${txnNoteHTML(txn, showActions)}${txnExtrasHTML(txn)}
       </div>
@@ -9888,7 +10480,7 @@ function noteHTML(text) {
 function txnNoteHTML(txn, editable) {
   const text = noteText(txn);
   if (!text) return '';
-  const inner = `<span class="nt-ico" aria-hidden="true">📝</span><span>${noteHTML(text)}</span>`;
+  const inner = `<span class="nt-ico" aria-hidden="true">${lineIcon('note', 13)}</span><span>${noteHTML(text)}</span>`;
   return editable
     ? `<button type="button" class="txn-note" onclick="openNoteModal('${txn.id}')" title="Change this note">${inner}</button>`
     : `<div class="txn-note">${inner}</div>`;
@@ -10027,7 +10619,7 @@ function renderNotes() {
   document.getElementById('notes-recent').innerHTML = bare.length
     ? bare.map(t => `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;">`
         + `<div style="flex:1 1 260px;min-width:0;">${txnRowHTML(t, false)}</div>`
-        + `<button type="button" class="btn btn-ghost btn-sm notes-add" onclick="openNoteModal('${t.id}')">📝 Add note</button></div>`).join('')
+        + `<button type="button" class="btn btn-ghost btn-sm notes-add" onclick="openNoteModal('${t.id}')">${lineIcon('note', 14)} Add note</button></div>`).join('')
     : `<div class="empty" style="padding:14px 0;"><p>Every recent transaction has a note.</p></div>`;
 }
 
@@ -10372,7 +10964,7 @@ function togglePlanDone(id) {
 async function deletePlanNote(id) {
   const n = (state.notes || []).find(x => String(x.id) === String(id));
   if (!n) return;
-  if (!(await showConfirm('Delete this note?', esc(n.text.slice(0, 120))))) return;
+  if (!(await showConfirm('Delete this note?', n.text.slice(0, 120)))) return;
   state.notes = state.notes.filter(x => x !== n);
   writeNote(n, 'delete');
   renderPlanNotes(); renderPlanDue();
@@ -10381,10 +10973,13 @@ async function deletePlanNote(id) {
 function recordPlanNote(id) {
   const n = (state.notes || []).find(x => String(x.id) === String(id));
   if (!n) return;
-  openTxnModal();
+  // An amount from the note is filled in, so the keyboard would only cover the
+  // form; a note without one puts the cursor in Amount in the same tap (D-26).
+  const hasAmount = n.amount != null && n.amount !== '';
+  openTxnModal(null, { focus: !hasAmount });
   const type = n.kind || 'expense';
   setType(type, document.getElementById('tab-' + type));
-  if (n.amount != null && n.amount !== '') document.getElementById('txn-amount').value = n.amount;
+  if (hasAmount) document.getElementById('txn-amount').value = n.amount;
   document.getElementById('txn-desc').value = n.text.split('\n')[0].slice(0, 100);
   const acc = state.accounts.find(a => (a.currency || state.currency) === (n.currency || state.currency));
   if (acc) { setSelectVal('txn-account', acc.name); document.getElementById('txn-account').dispatchEvent(new Event('change')); }
@@ -10526,7 +11121,8 @@ function markOwedPaid(id) {
   const x = owedItems(state.transactions, localDateStr(), state.currency).find(i => String(i.txn.id) === String(id));
   if (!x) return;
   closeOwedModal();
-  openTxnModal();
+  // What's left is filled in, so the keyboard would only cover the form (D-26).
+  openTxnModal(null, { focus: false });
   setType('payback', document.getElementById('tab-payback'));
   document.getElementById('txn-amount').value = x.left;
   document.getElementById('txn-desc').value = (x.who === 'Claim' ? `Claim paid: ${x.txn.description}` : `${x.who} paid back: ${x.txn.description}`).slice(0, 100);
@@ -10601,7 +11197,7 @@ function txnExtrasFromForm(type) {
 function txnExtrasHTML(txn) {
   const bits = [];
   if (txn.owedBy && txn.type === 'expense') bits.push(`<span class="owed-chip">Owed by ${esc(txn.owedBy)}</span>`);
-  if (txn.receiptPath) bits.push(`<button type="button" class="rc-chip" onclick="event.stopPropagation();viewReceipt('${esc(String(txn.id))}')" aria-label="View the receipt photo">📎 Receipt</button>`);
+  if (txn.receiptPath) bits.push(`<button type="button" class="rc-chip" onclick="event.stopPropagation();viewReceipt('${esc(String(txn.id))}')" aria-label="View the receipt photo">${lineIcon('receipt', 13)} Receipt</button>`);
   return bits.length ? `<div class="txn-meta" style="margin-top:3px;display:flex;gap:6px;flex-wrap:wrap;">${bits.join('')}</div>` : '';
 }
 
@@ -10631,7 +11227,7 @@ function showReceiptPreview(r) {
   if (!box) return;
   box.innerHTML = !r ? '' : r.url
     ? `<img src="${r.url}" alt="The new receipt photo"><span>Attached when you save</span><button type="button" class="btn btn-ghost btn-sm" onclick="dropReceipt()">Remove</button>`
-    : `<span>📎 Receipt attached</span><button type="button" class="btn btn-ghost btn-sm" onclick="viewReceipt('${esc(String(r.id))}')">View</button><button type="button" class="btn btn-ghost btn-sm" onclick="dropReceipt()">Remove</button>`;
+    : `<span>${lineIcon('receipt', 13)} Receipt attached</span><button type="button" class="btn btn-ghost btn-sm" onclick="viewReceipt('${esc(String(r.id))}')">View</button><button type="button" class="btn btn-ghost btn-sm" onclick="dropReceipt()">Remove</button>`;
 }
 function dropReceipt() { _receiptBlob = null; _receiptRemove = true; showReceiptPreview(null); }
 async function attachReceipt(id, written) {
@@ -10870,7 +11466,7 @@ function renderDataBanner() {
   const head = p && n ? tFill('banner_both', { pairs: one('banner_pairs_part', p), topups: one('banner_topup_part', n) })
     : p ? one('banner_pairs_head', p) : one('banner_topup_head', n);
   const body = p && n ? t('banner_both_body') : p ? one('banner_pairs_body', p) : t('banner_topup_body');
-  el.innerHTML = `<div class="data-banner"><span>⚠ <b>${esc(head)}</b> ${esc(body)}</span>
+  el.innerHTML = `<div class="data-banner"><span>${lineIcon('warn', 13)} <b>${esc(head)}</b> ${esc(body)}</span>
     <button class="btn btn-ghost btn-sm" onclick="openDataCheck()">${esc(t('banner_review'))}</button></div>`;
 }
 
@@ -10950,7 +11546,12 @@ function renderTransactions() {
   const showSummary = !!(searchF || minF !== null || maxF !== null || ['year', '3m', 'range'].includes(periodF));
   const label = periodLabel({ period: periodF, from: fromF, to: toF });
 
-  if (!txns.length) { document.getElementById('all-txns').innerHTML = (showSummary ? searchSummaryHTML([], label) : '') + `<div class="empty"><div class="icon">📭</div><p>${t('empty_no_txns_filter')}</p></div>`; return; }
+  // "Match your filters" only when a filter is set (QA-S3): an empty book says
+  // so, and so does an empty month.
+  const emptyWords = anyFilter ? t('empty_no_txns_filter')
+    : !state.transactions.length ? `${t('empty_no_txns_yet')}<br>${t('empty_add_first')}`
+    : esc(tFill('empty_no_txns_in', { month: getMonthLabel(state.filterMonth) }));
+  if (!txns.length) { document.getElementById('all-txns').innerHTML = (showSummary ? searchSummaryHTML([], label) : '') + `<div class="empty"><div class="icon">📭</div><p>${emptyWords}</p></div>`; return; }
 
   // The month bar does not drive this page in All Time; dim it rather than
   // leaving a control that looks live but changes nothing.
@@ -11370,7 +11971,7 @@ function renderBudgets() {
       </div>
       ${rollover > 0 ? `<div class="budget-rollover-badge">${t('rollover_badge').replace('{amt}', fmtWithCur(rollover, b.currency))}</div>` : ''}
       ${paid.extra > 0 ? `<div class="budget-rollover-badge">↩ ${esc(tFill('budget_paid_back', { back: fmtWithCur(paid.back, b.currency), used: fmtWithCur(paid.used, b.currency), extra: fmtWithCur(paid.extra, b.currency) }))}</div>` : ''}
-      ${badPct ? `<div class="budget-badpct-badge" title="${esc(t('budget_alert_off_hint'))}">⚠️ ${t('budget_alert_off').replace('{amt}', fmtWithCur(b.alertAmount, b.currency))}</div>` : ''}
+      ${badPct ? `<div class="budget-badpct-badge" title="${esc(t('budget_alert_off_hint'))}">${lineIcon('warn', 13)} ${t('budget_alert_off').replace('{amt}', fmtWithCur(b.alertAmount, b.currency))}</div>` : ''}
       <label class="rollover-toggle" onclick="event.stopPropagation()" title="${esc(t('rollover_hint'))}">
         <input type="checkbox" ${b.rollover ? 'checked' : ''} onchange="toggleBudgetRollover('${b.id}', this.checked)">
         <span>${t('rollover_toggle')}</span>
@@ -11449,6 +12050,12 @@ const BILL_CHIP = {
   notyet  : { key:'bills_status_notyet',   bg:'var(--surface)', fg:'var(--muted)'  }
 };
 
+const BILLS_NARROW_MQ = '(max-width: 600px)';
+if (window.matchMedia) {
+  const mq = window.matchMedia(BILLS_NARROW_MQ);
+  const redraw = () => { if (activeViewName() === 'bills') renderBills(); };
+  if (mq.addEventListener) mq.addEventListener('change', redraw); else if (mq.addListener) mq.addListener(redraw);
+}
 function renderBills() {
   const listEl = document.getElementById('bills-list');
   const overEl = document.getElementById('bills-overview');
@@ -11472,6 +12079,10 @@ function renderBills() {
     return;
   }
 
+  // On a phone Mark paid sits under Edit and Delete (QA-S2), so it comes after
+  // them in the row too: Tab then goes the way the eye reads. A laptop keeps
+  // it first, where it shows (Bills is redrawn when the width crosses 600 px).
+  const narrow = !!(window.matchMedia && window.matchMedia(BILLS_NARROW_MQ).matches);
   const month   = state.filterMonth;
   const today   = localDateStr();
   const matched = billMatches(month);
@@ -11497,6 +12108,9 @@ function renderBills() {
     const chip  = BILL_CHIP[r.status];
     const paused= b.isActive === false;
     const notyet= r.status === 'notyet';
+    // No Mark paid on a later month's bill, as Pay on Home: today's date would
+    // land the payment in this month (until Finance rules on paying early, M-4).
+    const later = r.due.slice(0, 7) > today.slice(0, 7);
     // The amount shown is what actually left the account once a payment is
     // matched; until then it is the bill's own typical figure.
     const amt   = paid ? r.match.amount : b.amount;
@@ -11506,8 +12120,9 @@ function renderBills() {
       : paid
       ? `${t('bills_matched_by')} “${esc(r.match.description)}” · ${fmtDate(r.match.date)}`
       : `${t('bills_due_on')} ${dueDay} ${getMonthLabel(month)}${b.account ? ' · ' + esc(b.account) : ''}${b.amountVaries ? ' · ' + t('bills_varies') : ''}`;
+    const log = !paid && !paused && !notyet && !later ? `<button type="button" class="btn btn-ghost btn-sm bill-log" onclick="logBillPayment('${b.id}', '${r.due}')" title="${esc(t('bills_log_hint'))}" aria-label="${esc(t('bills_log'))}: ${esc(b.name)}">${lineIcon('plus', 14)}<span>${esc(t('bills_log'))}</span></button>` : '';
     return `<div class="bill-row${paid ? ' is-paid' : ''}${paused ? ' is-paused' : ''}${notyet ? ' is-notyet' : ''}">
-      <div class="bill-tick${paid ? ' on' : late ? ' late' : ''}">${paid ? '✓' : late ? '!' : ''}</div>
+      <div class="bill-tick${paid ? ' on' : late ? ' late' : ''}">${paid ? lineIcon('check', 12) : late ? '!' : ''}</div>
       <div class="bill-main">
         <div class="bill-name">
           ${catMark(b.category)} ${esc(b.name)}
@@ -11517,9 +12132,10 @@ function renderBills() {
       </div>
       <div class="bill-amt">${fmtWithCur(amt, cur)}</div>
       <div class="bill-actions">
-        ${!paid && !paused && !notyet ? `<button type="button" class="btn btn-ghost btn-sm bill-log" onclick="logBillPayment('${b.id}')" aria-label="${esc(t('bills_log'))}: ${esc(b.name)}">${lineIcon('plus', 14)}<span>${esc(t('bills_log'))}</span></button>` : ''}
+        ${narrow ? '' : log}
         <button class="icon-btn edit" onclick="openBillModal('${b.id}')" title="Edit bill" aria-label="Edit ${esc(b.name)}">${lineIcon('edit', 16)}</button>
         <button class="icon-btn del"  onclick="deleteBill('${b.id}')"    title="Delete bill" aria-label="Delete ${esc(b.name)}">${lineIcon('trash', 16)}</button>
+        ${narrow ? log : ''}
       </div>
     </div>`;
   }).join('');
@@ -11589,7 +12205,7 @@ function openBillModal(id = null) {
   if (editing && !bill) return;
 
   document.getElementById('bill-modal-title').textContent  = editing ? t('modal_edit_bill') : t('modal_add_bill');
-  document.getElementById('bill-edit-badge').textContent   = '✏️ ' + t('modal_edit_bill');
+  document.getElementById('bill-edit-badge').textContent   = t('modal_edit_bill');
   document.getElementById('bill-edit-badge').style.display = editing ? 'inline-flex' : 'none';
   document.getElementById('bill-edit-id').value            = editing ? id : '';
 
@@ -11678,7 +12294,7 @@ async function deleteBill(id) {
   const bill = state.bills.find(b => b.id == id);
   if (!bill) return;
   const ok = await showConfirm(t('confirm_del_bill'),
-    `${esc(bill.name)} — ${fmtWithCur(bill.amount, bill.currency)}. Your transactions are not touched.`);
+    `${bill.name} — ${fmtWithCur(bill.amount, bill.currency)}. Your transactions are not touched.`);
   if (!ok) return;
   state.bills = state.bills.filter(b => b.id != id);
   if (state.userId) dbDelete('bills', id).catch(e => showToast('Delete: ' + e.message, 'warning'));
@@ -11687,25 +12303,30 @@ async function deleteBill(id) {
   renderAll();
 }
 
-// "Log payment" doesn't invent a transaction — it opens the normal form with
-// the bill's details filled in, so the payment lands in the ledger the same way
-// every other expense does, and the tick then follows from the ledger itself.
-function logBillPayment(id) {
+// Mark paid (Bills) and Pay (Home) don't invent a transaction — they open the
+// normal form with the bill's details filled in, so the payment lands in the
+// ledger the same way every other expense does, and the tick then follows from
+// the ledger itself. dueDate is the tapped row's own due date (YYYY-MM-DD).
+function logBillPayment(id, dueDate) {
   const bill = state.bills.find(b => b.id == id);
   if (!bill) return;
-  openTxnModal();
+  // A fixed amount is already filled in, so the keyboard would only cover Save;
+  // a varying one focuses Amount in the same tap (D-26).
+  openTxnModal(null, { focus: !!bill.amountVaries });
   setType('expense', document.getElementById('tab-expense'));
   document.getElementById('txn-desc').value     = bill.name;
   document.getElementById('txn-amount').value   = bill.amountVaries ? '' : bill.amount;
   document.getElementById('txn-currency').value = bill.currency || state.currency;
   setSelectVal('txn-cat', bill.category);
   if (bill.account) setSelectVal('txn-account', bill.account);
-  // Dated to the due day when that day has already arrived, so a bill paid late
-  // still lands in the month it was for; otherwise today.
-  const due   = pfmtBillDueDate(bill, state.filterMonth);
+  // The month is the tapped row's, never the month bar: Home's Next 14 days
+  // counts from today, whatever month is in view. Dated to the due day when that
+  // day has already arrived, so a bill paid late still lands in the month it was
+  // for; otherwise today.
   const today = localDateStr();
+  const month = /^\d{4}-\d{2}-\d{2}$/.test(String(dueDate || '')) ? String(dueDate).slice(0, 7) : today.slice(0, 7);
+  const due   = pfmtBillDueDate(bill, month);
   document.getElementById('txn-date').value = due <= today ? due : today;
-  setTimeout(() => document.getElementById('txn-amount').focus(), 120);
 }
 
 /* ── GOALS VIEW ── */
@@ -11791,8 +12412,8 @@ function renderGoals() {
       <div class="goal-header">
         <div class="goal-title">
           ${g.icon} ${esc(g.name)}
-          ${achieved ? `<span style="background:var(--jade-s);color:var(--jade-t);font-size:10px;font-weight:700;padding:2px 7px;border-radius:5px;">${t('goal_achieved_badge')}</span>` : ''}
-          ${g.linkedAccount ? `<span title="Synced from ${esc(g.linkedAccount)}" style="background:var(--sky-s);color:var(--sky-t);font-size:10px;font-weight:700;padding:2px 7px;border-radius:5px;">🔗 ${esc(g.linkedAccount)}</span>` : ''}
+          ${achieved ? `<span style="background:var(--jade-s);color:var(--jade-t);font-size:10px;font-weight:700;padding:2px 7px;border-radius:5px;display:inline-flex;align-items:center;gap:3px;">${lineIcon('check', 11)}${t('goal_achieved_badge')}</span>` : ''}
+          ${g.linkedAccount ? `<span title="Synced from ${esc(g.linkedAccount)}" style="background:var(--sky-s);color:var(--sky-t);font-size:10px;font-weight:700;padding:2px 7px;border-radius:5px;">${lineIcon('link', 11)} ${esc(g.linkedAccount)}</span>` : ''}
         </div>
         <div class="goal-right">
           ${!isMultiCurGoals ? `<div style="display:flex;align-items:center;justify-content:flex-end;gap:5px;margin-bottom:2px;"><span style="background:var(--sky-s);color:var(--sky-t);font-size:10px;font-weight:700;padding:1px 6px;border-radius:4px;letter-spacing:.5px;">${g.currency || state.currency}</span></div>` : ''}
@@ -12553,7 +13174,7 @@ function monthFlowDetail(cur, mk) {
     ${sec('Currency exchange', exHTML)}${sec('Refunds &amp; claims', refHTML)}
     ${sec(esc(t('msum_adj_title')), adjHTML)}
   </div>${movedHTML}
-  <button class="btn btn-ghost btn-sm msum-stmt-btn" onclick="openStatement('${mk}')">📄 Statement for ${getMonthLabel(mk)}</button>`;
+  <button class="btn btn-ghost btn-sm msum-stmt-btn" onclick="openStatement('${mk}')">${lineIcon('notes', 14)} Statement for ${getMonthLabel(mk)}</button>`;
 }
 
 function renderMonthlySummary() {
@@ -12885,7 +13506,7 @@ function renderStatement() {
         <div>Generated ${stamp}</div>
       </div>
     </div>
-    ${broken.length ? `<div class="stmt-flag">⚠ ${broken.length} transfer${broken.length > 1 ? 's don\'t' : ' doesn\'t'} form a proper pair. The balances below count ${broken.length > 1 ? 'them' : 'it'} as recorded; fix ${broken.length > 1 ? 'them' : 'it'} under Transactions → Review.</div>` : ''}
+    ${broken.length ? `<div class="stmt-flag">${lineIcon('warn', 13)} ${broken.length} transfer${broken.length > 1 ? 's don\'t' : ' doesn\'t'} form a proper pair. The balances below count ${broken.length > 1 ? 'them' : 'it'} as recorded; fix ${broken.length > 1 ? 'them' : 'it'} under Transactions → Review.</div>` : ''}
     ${mk === localYM() ? `<div class="stmt-flag">${label} isn't over yet, so these figures will change as you add transactions.</div>`
       : mk > localYM() ? `<div class="stmt-flag">${label} hasn't started yet.</div>` : ''}`;
 
@@ -13455,6 +14076,9 @@ function effectiveBal(acc) {
 // A goal linked to an account tracks that account's live balance instead of a
 // manually-typed figure. Runs on every renderAll() but only writes/syncs when
 // the computed value actually moved, so it stays cheap and doesn't spam the API.
+// The goals this tab has seen at today's figure: their saved amount is today's,
+// so any move from it is a real change and is saved (found by fuzz.js, seed 5).
+const _goalsOnToday = new Set();
 function syncLinkedGoals() {
   state.goals.forEach(g => {
     if (!g.linkedAccount) return;
@@ -13462,13 +14086,16 @@ function syncLinkedGoals() {
     if (!acc) return;
     // Today's balance (B-40), as Accounts shows it.
     const newCurrent = balanceToday(acc);
-    if (newCurrent === g.current) return;
+    if (newCurrent === g.current) { _goalsOnToday.add(String(g.id)); return; }
     // A goal saved under the old rule holds the balance with every row counted.
     // When that is all that differs (rows dated after today), the goal shows
     // today's figure here without a write, so no stored row is re-saved just
     // because this rule changed; the next real change saves today's figure.
-    const onlyScheduled = g.current === effectiveBal(acc);
+    // Not for a goal already seen at today's figure: with no later rows, the
+    // two rules agree, and a row then moved past today is a real change.
+    const onlyScheduled = !_goalsOnToday.has(String(g.id)) && g.current === effectiveBal(acc);
     g.current = newCurrent;
+    _goalsOnToday.add(String(g.id));
     g.status = g.current >= g.target ? 'achieved' : 'in_progress';
     const rid = _snId(g);
     if (state.userId && rid && !onlyScheduled) {
@@ -13685,17 +14312,19 @@ function renderAccounts() {
     const isNeg = bal < 0;
     const later = scheduledLine(a, today);
     return `<div class="account-row">
-        <div class="account-ico" style="background:${isNeg?'var(--coral-s)':'var(--jade-s)'};">${a.icon||accountIcon(a.type)}</div>
+        <div class="account-ico" style="background:${isNeg?'var(--coral-s)':'var(--jade-s)'};">${accountLineIcon(a.type)}</div>
         <div class="account-body">
           <div class="account-name">${esc(a.name)}</div>
           <div class="account-type">${esc(a.institution)} · ${esc(a.type)}</div>
         </div>
         <div class="account-side">
         <div class="account-bal" style="color:${isNeg?'var(--coral-t)':'var(--ink)'}">${maskAmt((isNeg?'-':'')+fmtWithCur(Math.abs(bal),cur))}${later ? `<span class="account-sched">${state.balancesMasked ? esc(t('acc_scheduled_masked')) : esc(later)}</span>` : ''}</div>
-        ${_arrangingAccounts ? arrangeButtonsHTML(a) : `<div style="display:flex;gap:4px;flex-shrink:0;margin-left:6px;">
-          <button onclick="openBalanceModal('${a.id}')" style="background:none;border:none;cursor:pointer;padding:4px 6px;border-radius:6px;color:var(--muted);font-size:14px;" title="${t('bal_action')}" aria-label="${t('bal_action')}">⚖️</button>
-          <button onclick="openAccountModal('${a.id}')" style="background:none;border:none;cursor:pointer;padding:4px 6px;border-radius:6px;color:var(--muted);font-size:14px;" title="Edit">${lineIcon('edit', 16)}</button>
-          <button onclick="deleteAccount('${a.id}')" style="background:none;border:none;cursor:pointer;padding:4px 6px;border-radius:6px;color:var(--muted);font-size:14px;" title="Delete">${lineIcon('trash', 16)}</button>
+        ${_arrangingAccounts ? arrangeButtonsHTML(a) : `<div class="acc-actions">
+          ${['Investment', 'Crypto'].includes(a.type)
+            ? `<button type="button" class="btn btn-ghost btn-sm acc-bal-btn" onclick="openBalanceModal('${a.id}')" aria-label="${esc(t('bal_action'))}: ${esc(a.name)}">${lineIcon('scale', 14)}<span>${esc(t('bal_action'))}</span></button>`
+            : `<button type="button" class="icon-btn" onclick="openBalanceModal('${a.id}')" title="${esc(t('bal_action'))}" aria-label="${esc(t('bal_action'))}: ${esc(a.name)}">${lineIcon('scale', 16)}</button>`}
+          <button type="button" class="icon-btn edit" onclick="openAccountModal('${a.id}')" title="Edit" aria-label="Edit ${esc(a.name)}">${lineIcon('edit', 16)}</button>
+          <button type="button" class="icon-btn del" onclick="deleteAccount('${a.id}')" title="Delete" aria-label="Delete ${esc(a.name)}">${lineIcon('trash', 16)}</button>
         </div>`}
         </div>
       </div>`;
@@ -14349,7 +14978,7 @@ function updateLastSync() {
     ? new Date(state.lastSync).toLocaleString('en-SG', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' })
     : 'never';
   if (state.syncFailed) {
-    el.innerHTML = `<span style="color:var(--amber-t);font-weight:600;">⚠️ Couldn't sync — showing your copy from ${when}</span> <button class="btn btn-ghost btn-sm" style="padding:2px 8px;font-size:11px;" onclick="syncNow()">Retry</button>`;
+    el.innerHTML = `<span style="color:var(--amber-t);font-weight:600;">${lineIcon('warn', 13)} Couldn't sync — showing your copy from ${when}</span> <button class="btn btn-ghost btn-sm" style="padding:2px 8px;font-size:11px;" onclick="syncNow()">Retry</button>`;
   } else if (state.lastSync) {
     el.textContent = 'Last sync: ' + new Date(state.lastSync).toLocaleTimeString('en-SG', { hour:'2-digit', minute:'2-digit' });
   }
@@ -14392,7 +15021,7 @@ function changeLanguage(lang) {
   saveState();
   renderAll();
   syncPreferencesToSN();
-  showToast(lang === 'zh' ? '语言已切换为中文 ✓' : 'Language set to English ✓', 'success');
+  showToast(lang === 'zh' ? '语言已切换为中文' : 'Language set to English', 'success');
 }
 function toggleSetting(key, el) {
   // The AI assistant is on until turned off, even with no value saved yet.
@@ -14794,9 +15423,11 @@ function clearData() {
   });
 }
 
+// A line icon says what kind of toast it is, in every look (D-20).
+const TOAST_ICON = { success: 'check', error: 'error', info: 'info', warning: 'warn' };
 function showToast(msg, type='success') {
   const el = document.getElementById('toast');
-  el.textContent = msg;
+  el.innerHTML = lineIcon(TOAST_ICON[type] || 'info', 16) + `<span>${esc(msg)}</span>`;
   el.className = `toast ${type} show`;
   setTimeout(()=>el.classList.remove('show'), 3200);
 }
@@ -14812,7 +15443,7 @@ function undoToast(msg, restoreFn, commitFn, delayMs = 6000) {
   // right away rather than leaving two timers racing each other.
   if (_pendingUndo) { clearTimeout(_pendingUndo.timer); _pendingUndo.commit(); _pendingUndo = null; }
   const el = document.getElementById('toast');
-  el.innerHTML = `<span>${esc(msg)}</span><button type="button" class="toast-undo-btn" onclick="_runPendingUndo()">${t('btn_undo')}</button>`;
+  el.innerHTML = `${lineIcon('trash', 16)}<span>${esc(msg)}</span><button type="button" class="toast-undo-btn" onclick="_runPendingUndo()">${t('btn_undo')}</button>`;
   el.className = 'toast info show has-action';
   const timer = setTimeout(() => {
     el.classList.remove('show');
@@ -14852,7 +15483,7 @@ function closeSidebar() {
 document.addEventListener('keydown', e => {
   if (e.key==='Escape') {
     closeCmdK(); closeShortcuts();
-    closeTxnModal(); closeBudgetModal(); closeGoalModal(); closeStatement(); closeDataCheck(); closeSyncProblems(); closeImport(); closeYearReview(); closeWall(); closeOwedModal(); closeReceipt(); closeTxnSheet();
+    closeTxnModal(); closeBudgetModal(); closeGoalModal(); closeStatement(); closeDataCheck(); closeSyncProblems(); closeImport(); closeYearReview(); closeWall(); closeOwedModal(); closeWhatsNew(); closeReceipt(); closeTxnSheet();
     ['account-modal','confirm-modal'].forEach(id=>document.getElementById(id).classList.remove('open'));
   }
   if ((e.ctrlKey||e.metaKey) && e.key==='n') { e.preventDefault(); openTxnModal(); }
@@ -14922,14 +15553,28 @@ function lineIcon(name, size = 19) {
   eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
   eyeoff: '<path d="M10.6 5.1A10.6 10.6 0 0 1 12 5c6.4 0 10 7 10 7a17.7 17.7 0 0 1-2.4 3.3M6.6 6.6C3.9 8.3 2 12 2 12s3.6 7 10 7a9.8 9.8 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2M3 3l18 18"/>',
   wall: '<rect x="2" y="3" width="20" height="14" rx="1"/><path d="M8 21h8M12 17v4M6 13h3l1.5-4 2 6 1.5-2H18"/>',
-  notes: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h5"/>',
   again: '<path d="M20 12a8 8 0 1 1-2.3-5.7L20 8.6"/><path d="M20 3.5v5.1h-5.1"/>',
   edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
   trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>',
   more: '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',
   note: '<path d="M5 4h14v12l-4 4H5z"/><path d="M15 20v-4h4M8.5 9h7M8.5 12.5h5"/>',
   receipt: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
-  notes: '<path d="M5 3h10l4 4v14H5z"/><path d="M15 3v4h4M8 11h8M8 15h8M8 19h5"/>'
+  notes: '<path d="M5 3h10l4 4v14H5z"/><path d="M15 3v4h4M8 11h8M8 15h8M8 19h5"/>',
+  // D-20 (uiux-specs.md §1a) and D-29's download
+  check:  '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+  error:  '<circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/>',
+  info:   '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.01"/>',
+  warn:   '<path d="M12 3.5 2.8 19.5h18.4z"/><path d="M12 10v4.5M12 17.2v.01"/>',
+  lock:   '<rect x="5" y="11" width="14" height="10" rx="1.5"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/>',
+  print:  '<path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="1.5"/><path d="M7 14h10v7H7z"/>',
+  scale:  '<path d="M12 4v16M8 20h8M5 7h14"/><path d="M5 7 2.5 13a2.5 2.5 0 0 0 5 0zM19 7l-2.5 6a2.5 2.5 0 0 0 5 0z"/>',
+  card:   '<rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 10h19M6 15h4"/>',
+  cash:   '<rect x="2.5" y="6" width="19" height="12" rx="1.5"/><circle cx="12" cy="12" r="2.5"/><path d="M6 10v4M18 10v4"/>',
+  coin:   '<ellipse cx="12" cy="7" rx="7" ry="3"/><path d="M5 7v10c0 1.7 3.1 3 7 3s7-1.3 7-3V7M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/>',
+  link:   '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+  camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+  look:   '<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>',
+  download: '<path d="M12 4v11M7 10l5 5 5-5"/><path d="M5 20h14"/>'
   };
   return paths[name] ? `<svg class="line-ico" viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${paths[name]}</svg>` : '';
 }
@@ -14949,6 +15594,8 @@ function installLineIcons() {
     if (m || btn.dataset.ico) put(btn.querySelector('.icon'), m ? m[1] : btn.dataset.ico);
   });
   document.querySelectorAll('.bnav-item[data-bview]').forEach(btn => put(btn.querySelector('.bnav-ico'), btn.dataset.bview));
+  // Icon holders in static HTML (D-20): <span data-line-ico="lock"></span>
+  document.querySelectorAll('[data-line-ico]').forEach(h => { if (!h.firstChild) h.innerHTML = lineIcon(h.dataset.lineIco, +h.dataset.size || 14); });
 }
 installLineIcons();
 // The strip: connection state, a clock, the last sync. Text nodes change in
@@ -15309,7 +15956,7 @@ function _refreshAppLockUI() {
   if (!status) return;
   // Shown as on only to the person it belongs to (B-20).
   if (appLockOn()) {
-    status.textContent = '🔒 App Lock is ON — locks on open, and after 1 minute of inactivity.';
+    status.textContent = 'App lock is on: it locks when the app opens and after 1 minute without use.';
     if (saveBtn) saveBtn.textContent = 'Update PIN';
     if (offBtn)  offBtn.style.display = 'inline-flex';
     if (nowBtn)  nowBtn.style.display = 'inline-flex';
@@ -15371,7 +16018,7 @@ async function submitPinUnlock() {
   _lastHiddenAt = null;
   resetIdleTimer();
   if (_pendingWelcome) {
-    showToast(`Welcome, ${_pendingWelcome} 👋`, 'success');
+    showToast(`Welcome, ${_pendingWelcome}`, 'success');
     _pendingWelcome = '';
   }
 }
@@ -15611,7 +16258,7 @@ function _revealAppAfterAuth(welcomeName) {
   }
   _hideSNLogin();
   resetIdleTimer();
-  if (welcomeName) showToast(`Welcome, ${welcomeName} 👋`, 'success');
+  if (welcomeName) showToast(`Welcome, ${welcomeName}`, 'success');
 }
 
 // Everything on this device that belongs to one person (B-20): their rows,
@@ -15741,8 +16388,11 @@ function _showSNLogin() {
 function _hideSNLogin() {
   const ol = document.getElementById('login-overlay');
   if (ol) ol.style.display = 'none';
-  // The app is on screen: a home-screen shortcut can open its form now.
+  // The app is on screen: a home-screen shortcut can open its form now, and
+  // an update can say what changed (D-34). Sign-in, PIN unlock and a
+  // signed-in start all come through here.
   setTimeout(handleLaunchAction, 0);
+  setTimeout(maybeShowUpdated, 0);
 }
 
 // ── Load all data from Supabase ────────────────────────────────
@@ -16052,7 +16702,7 @@ async function saveProfile() {
     }
     saveState();
     _renderProfileView();
-    showToast('Profile updated ✓', 'success');
+    showToast('Profile updated', 'success');
   } catch(e) {
     showToast('Update failed: ' + e.message, 'error');
   }
@@ -16098,7 +16748,7 @@ async function changePassword() {
     document.getElementById('prof-pw-current').value = '';
     document.getElementById('prof-pw-new').value     = '';
     document.getElementById('prof-pw-confirm').value = '';
-    showToast('Password updated ✓', 'success');
+    showToast('Password updated', 'success');
   } catch(e) {
     // Should Supabase ever want a fresh sign-in for this, nothing changes.
     showToast(e && e.code === 'reauthentication_needed' ? t('pw_reauth')
@@ -16323,6 +16973,14 @@ function isNewVersionText(text) {
   return !!doc.querySelector('script:not([src])') && pageFingerprint(doc) !== _bootPrint;
 }
 let _updateCheckedAt = 0, _updateReady = false, _updateDismissed = false;
+let _updateVersion = '';   // the new page's number, when it can be read (D-34)
+// The bar's title and Reload button, in the app's language.
+function renderUpdateTitle() {
+  const b = document.getElementById('ub-title');
+  if (b) b.textContent = _updateVersion ? tFill('ub_title_v', { v: _updateVersion }) : t('ub_title');
+  const btn = document.getElementById('update-reload');
+  if (btn) btn.textContent = t(btn.disabled ? 'ub_reloading' : 'ub_reload');
+}
 async function checkForUpdate(force) {
   if (_updateReady || !/^https?:$/.test(location.protocol) || navigator.onLine === false) return _updateReady;
   if (!force && Date.now() - _updateCheckedAt < 10 * 60 * 1000) return false;
@@ -16330,15 +16988,21 @@ async function checkForUpdate(force) {
   try {
     const res = await fetch(location.pathname + '?fresh=' + Date.now(), { cache: 'no-store' });
     if (!res.ok) return false;
-    if (!isNewVersionText(await res.text())) return false;
+    const text = await res.text();
+    // Found by its fingerprint, as before: a page whose number can't be read
+    // still shows the bar, with the plain title.
+    if (!isNewVersionText(text)) return false;
     _updateReady = true;
+    const m = text.match(/const WHATS_NEW\s*=\s*\[\s*\{\s*v:\s*'([0-9.]+)'/);
+    _updateVersion = m ? m[1] : '';
+    renderUpdateTitle();
     if (!_updateDismissed) document.getElementById('update-bar').hidden = false;
     return true;
   } catch (e) { return false; }
 }
 async function applyUpdate() {
   const btn = document.getElementById('update-reload');
-  if (btn) { btn.disabled = true; btn.textContent = 'Reloading…'; }
+  if (btn) { btn.disabled = true; btn.textContent = t('ub_reloading'); }
   // Refresh the browser's copy first, so the reload can't land on the old one.
   try { await fetch(location.pathname, { cache: 'reload' }); } catch (e) {}
   location.reload();
@@ -16369,7 +17033,7 @@ function handleLaunchAction() {
   } else if (add === 'balance') {
     state.balancesMasked = false;
     showView('accounts');
-    showToast('Tap ⚖ Update balance on the account', 'info');
+    showToast('Tap Update balance on the account', 'info');
   }
 }
 

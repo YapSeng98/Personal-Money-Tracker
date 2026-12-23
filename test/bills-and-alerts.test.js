@@ -169,6 +169,85 @@ group('A match has to be a real match');
      'a paused bill is not matched at all');
 }
 
+// v2.6: the Accountant's 19 tie-break cases (expected results hand-worked in
+// .claude/team/qa/acct-kit/acct-tiebreak.js). Before, paying "Phone plan" S$40
+// ticked a varying "Electricity" bill whenever Electricity's id sorted first.
+group('A payment ticks the bill it names, whatever the bills\' ids');
+{
+  const b = (id, name, amount, varies, extra) => Object.assign({ id, name, amount, currency: 'SGD', category: 'Bills', account: 'DBS',
+    dueDay: 3, amountVaries: !!varies, isActive: true }, extra || {});
+  const t = (id, description, amount, extra) => Object.assign({ id, description, amount, date: '2026-12-09', type: 'expense',
+    category: 'Bills', account: 'DBS', currency: 'SGD', notes: '', transferGroup: '' }, extra || {});
+  const ent = { category: 'Entertainment' };
+  // [label, bills, payments, wanted: bill id -> payment id or null, today's result where it differs]
+  const cases = [
+    ['1a Phone plan S$40 paid; Electricity (varies) has the first id', [b('a-elec', 'Electricity', 120, true), b('b-phone', 'Phone plan', 40)], [t('t1', 'Phone plan', 40)], { 'a-elec': null, 'b-phone': 't1' }],
+    ['1b the same, Phone plan has the first id', [b('b-elec', 'Electricity', 120, true), b('a-phone', 'Phone plan', 40)], [t('t1', 'Phone plan', 40)], { 'b-elec': null, 'a-phone': 't1' }],
+    ['2a Electricity really came to S$40, Electricity has the first id', [b('a-elec', 'Electricity', 120, true), b('b-phone', 'Phone plan', 40)], [t('t1', 'Electricity', 40)], { 'a-elec': 't1', 'b-phone': null }],
+    ['2b the same, Phone plan has the first id', [b('b-elec', 'Electricity', 120, true), b('a-phone', 'Phone plan', 40)], [t('t1', 'Electricity', 40)], { 'b-elec': 't1', 'a-phone': null }],
+    ['3  both S$40 and named, the Electricity row first', [b('a-elec', 'Electricity', 120, true), b('b-phone', 'Phone plan', 40)], [t('t1', 'Electricity', 40, { date: '2026-12-03' }), t('t2', 'Phone plan', 40)], { 'a-elec': 't1', 'b-phone': 't2' }],
+    ['3b the same, the Phone plan row first', [b('a-elec', 'Electricity', 120, true), b('b-phone', 'Phone plan', 40)], [t('t2', 'Phone plan', 40, { date: '2026-12-03' }), t('t1', 'Electricity', 40)], { 'a-elec': 't1', 'b-phone': 't2' }],
+    ['4  no name on the row ("bill" S$40): the fixed bill', [b('a-elec', 'Electricity', 120, true), b('b-phone', 'Phone plan', 40)], [t('t1', 'bill', 40)], { 'a-elec': null, 'b-phone': 't1' }],
+    ['5  two fixed S$40 lines, "Phone - mum" paid', [b('a-me', 'Phone - me', 40), b('b-mum', 'Phone - mum', 40)], [t('t1', 'Phone - mum', 40)], { 'a-me': null, 'b-mum': 't1' }],
+    ['6  "Phone" and "Phone mum", "Phone mum" paid', [b('a-ph', 'Phone', 40), b('b-pm', 'Phone mum', 40)], [t('t1', 'Phone mum', 40)], { 'a-ph': null, 'b-pm': 't1' }],
+    ['7  the same name twice, S$40 and S$25, S$25 paid', [b('a-40', 'Phone plan', 40), b('b-25', 'Phone plan', 25)], [t('t1', 'Phone plan', 25)], { 'a-40': null, 'b-25': 't1' }],
+    ['8  part of the name: "singtel" for "Singtel mobile"', [b('a-sp', 'SP Group', 120, true), b('b-st', 'Singtel mobile', 40)], [t('t1', 'singtel', 40)], { 'a-sp': null, 'b-st': 't1' }],
+    ['9  Chinese: 手机月费 S$40 paid, 电费 varies', [b('a-dian', '电费', 120, true), b('b-shouji', '手机月费', 40)], [t('t1', '手机月费', 40)], { 'a-dian': null, 'b-shouji': 't1' }],
+    ['9b Chinese: "12月电费" really S$40', [b('a-dian', '电费', 120, true), b('b-shouji', '手机月费', 40)], [t('t1', '12月电费', 40)], { 'a-dian': 't1', 'b-shouji': null }],
+    ['9c full-width "Ｐｈｏｎｅ ｐｌａｎ"', [b('a-elec', 'Electricity', 120, true), b('b-phone', 'Phone plan', 40)], [t('t1', 'Ｐｈｏｎｅ ｐｌａｎ', 40)], { 'a-elec': null, 'b-phone': 't1' }],
+    ['10 "Electricity" S$40 and a non-bill "Water" S$55', [b('a-elec', 'Electricity', 120, true), b('b-phone', 'Phone plan', 40)], [t('t1', 'Electricity', 40), t('t2', 'Water', 55)], { 'a-elec': 't1', 'b-phone': null }],
+    ['11 Phone plan S$40 and Electricity S$118.50, both paid', [b('a-elec', 'Electricity', 120, true), b('b-phone', 'Phone plan', 40)], [t('t1', 'Phone plan', 40), t('t2', 'Electricity', 118.5)], { 'a-elec': 't2', 'b-phone': 't1' }],
+    ['12 KNOWN GAP G-10 (today\'s behaviour, not the wanted one): Phone plan logged twice, so the second copy ticks Electricity. Wanted: Electricity unpaid, which needs a duplicate check',
+      [b('a-elec', 'Electricity', 120, true), b('b-phone', 'Phone plan', 40)], [t('t1', 'Phone plan', 40), t('t2', 'Phone plan', 40, { date: '2026-12-10' })], { 'a-elec': null, 'b-phone': 't1' }, { 'a-elec': 't2', 'b-phone': 't1' }],
+    ['13 Netflix and Spotify S$19.98, "Spotify" paid', [b('a', 'Netflix', 19.98, false, ent), b('b', 'Spotify', 19.98, false, ent)], [t('t1', 'Spotify', 19.98, ent)], { a: null, b: 't1' }],
+    ['14 a varying bill on any account, a fixed one on DBS', [b('a-elec', 'Electricity', 120, true, { account: '' }), b('b-phone', 'Phone plan', 40)], [t('t1', 'Phone plan', 40)], { 'a-elec': null, 'b-phone': 't1' }],
+  ];
+  const same = (m, want) => Object.keys(want).every((id) => (m[id] ? m[id].id : null) === want[id]);
+  const show = (bills, m) => bills.map((x) => `${x.name}: ${m[x.id] ? m[x.id].id : 'unpaid'}`).join('; ');
+  let right = 0;
+  cases.forEach(([label, bills, txns, want, today]) => {
+    const m = R.pfmtMatchBills(bills, txns, '2026-12', 'SGD');
+    if (same(m, want)) right++;
+    ok(same(m, today || want), label, show(bills, m));
+  });
+  ok(right === 18, '18 of the 19 cases come out as a person reading the book would pick them (all but G-10)', `${right} of 19`);
+}
+
+// v2.6, the Accountant's follow-up to the review: a bill that can use fewer payments of
+// any name goes first (before fixed-first), and amounts are compared in whole cents.
+group('Two bills with one name both get paid; a tie to the cent goes to the earlier payment');
+{
+  const b = (id, name, amount, varies, extra) => Object.assign({ id, name, amount, currency: 'SGD', category: 'Bills', account: 'DBS',
+    dueDay: 3, amountVaries: !!varies, isActive: true }, extra || {});
+  const t = (id, description, amount, extra) => Object.assign({ id, description, amount, date: '2026-12-09', type: 'expense',
+    category: 'Bills', account: 'DBS', currency: 'SGD', notes: '', transferGroup: '' }, extra || {});
+  const got = (m, id) => (m[id] ? m[id].id : 'unpaid');
+  const run = (bills, txns) => R.pfmtMatchBills(bills, txns, '2026-12', 'SGD');
+  for (const [any, dbs] of [['a-any', 'b-dbs'], ['b-any', 'a-dbs']]) {
+    const order = `(ids ${any < dbs ? 'any-account bill first' : 'DBS bill first'})`;
+    // A: two varying "Phone plan" bills; only the DBS one can use the DBS payment.
+    let m = run([b(any, 'Phone plan', 40, true, { account: '' }), b(dbs, 'Phone plan', 40, true)],
+      [t('p-named', 'Phone plan', 40), t('p-citi', '', 45, { account: 'Citi' })]);
+    ok(got(m, dbs) === 'p-named' && got(m, any) === 'p-citi',
+      `A ${order}: two varying "Phone plan" bills are both paid; the DBS one takes "Phone plan" S$40, the any-account one the S$45 on Citi`,
+      `DBS bill: ${got(m, dbs)}; any-account bill: ${got(m, any)}`);
+    // B: the fixed one on any account could take either payment; the varying DBS one only the named one.
+    m = run([b(any, 'Phone plan', 40, false, { account: '' }), b(dbs, 'Phone plan', 40, true)],
+      [t('p-named', 'Phone plan', 40), t('p-citi', '', 40.40, { account: 'Citi' })]);
+    ok(got(m, dbs) === 'p-named' && got(m, any) === 'p-citi',
+      `B ${order}: fixed "Phone plan" on any account and varying "Phone plan" on DBS are both paid; the DBS bill takes "Phone plan"`,
+      `DBS bill: ${got(m, dbs)}; any-account bill: ${got(m, any)}`);
+  }
+  // C: S$40.40 and S$40.20 are both 10 cents from S$40.30, so the earlier one pays,
+  // whichever payment has the lower id (float noise once made 40.20 look closer).
+  for (const [early, late] of [['t1', 't2'], ['t2', 't1']]) {
+    const m = run([b('ins', 'Insurance', 40.30)],
+      [t(early, '', 40.40, { date: '2026-12-01' }), t(late, '', 40.20, { date: '2026-12-05' })]);
+    ok(got(m, 'ins') === early, `C (the earlier payment has id ${early}): a S$40.30 bill is paid by S$40.40 on 1 Dec, not S$40.20 on 5 Dec`,
+      `paid by ${got(m, 'ins')}`);
+  }
+}
+
 // ── 3. due dates and status ────────────────────────────────────────────────
 group('Due dates survive short months');
 {

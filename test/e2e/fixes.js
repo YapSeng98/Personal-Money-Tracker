@@ -284,7 +284,7 @@
     // The app under test holds every batch up to the newest one asked for, so
     // the old-data gate expects that batch's moves and every earlier one's
     // (--fixes=2 on the Batch 2 app still expects B-36's).
-    const ORDER = ['1', '1b', '2', '3', 'm'];
+    const ORDER = ['1', '1b', '2', '3', 'm', 'w1', 'r1'];
     const holds = b => BATCH === 'all' || BATCH.split(',').some(x => ORDER.indexOf(x) >= ORDER.indexOf(b));
     const section = async (id, fn, batch = '1') => {
       if (!runs(batch)) return;
@@ -1024,10 +1024,11 @@
     await section('Nit 5', async () => {
       const row = () => $$('#view-settings .setting-row').find(r => r.querySelector('[onclick*="exportFullBackup"]'));
       showView('settings'); setSettingsGroup('data'); await wait(5);
-      ok(row() && txt(row()).includes('Accounts, transactions, budgets, bills, goals, categories, your notes and your profile, in one file'),
-         'Nit 5: Complete backup reads "Accounts, transactions, budgets, bills, goals, categories, your notes and your profile, in one file"', row() && txt(row()).slice(0, 200));
+      // Worded as wave 1 has it (D-27, wave1-specs.md §3b): still naming your notes.
+      ok(row() && txt(row()).includes('Saves everything to this device in one file: accounts, transactions, budgets, bills, goals, categories, your notes and your profile.'),
+         'Nit 5: Complete backup reads "Saves everything to this device in one file: … your notes and your profile."', row() && txt(row()).slice(0, 200));
       state.language = 'zh'; applyLanguage(); renderAll(); showView('settings'); setSettingsGroup('data'); await wait(5);
-      ok(row() && txt(row()).includes('账户、交易、预算、账单、目标、类别、你的备注和个人资料，合在一个文件里'), 'Nit 5: ...and in Chinese', row() && txt(row()).slice(0, 200));
+      ok(row() && txt(row()).includes('把所有内容保存到此设备上的一个文件里：账户、交易、预算、账单、目标、类别、你的备注和个人资料。'), 'Nit 5: ...and in Chinese', row() && txt(row()).slice(0, 200));
       state.language = 'en'; applyLanguage();
     }, '1b');
 
@@ -1941,7 +1942,7 @@
         ok(t7 === 'The new password needs at least 8 characters.' && !authLog.length, 'M-02: Change Password refuses a 7-character new password before asking the server', `"${t7}" ${JSON.stringify(authLog.map(c => c.name))}`);
         const t8 = await cp('abc12345');
         const chk = authCalls('signInWithPassword');
-        ok(t8 === 'Password updated ✓' && chk.length === 1 && chk[0].a[0].password === 'abc123' && tokenOf(chk[0]) === undefined && authCalls('updateUser').length === 1
+        ok(t8 === 'Password updated' && chk.length === 1 && chk[0].a[0].password === 'abc123' && tokenOf(chk[0]) === undefined && authCalls('updateUser').length === 1
            && window.__sb.users[EA].password === 'abc12345',
            'M-02: 8 characters are enough: the current password (6 characters) is checked with no token, and the password changes', `"${t8}" ${JSON.stringify(authLog.map(c => [c.name, tokenOf(c)]))}`);
 
@@ -2173,7 +2174,7 @@
       ok(refused.length === 2 && new Set(refused.map(o => o.payload.transfer_group)).size === 1 && !(state.outbox || []).some(o => o.payload && o.payload.description === 'QA limit transfer'),
          'M-03: ...both legs wait together in Sync problems, nothing half queued', `${refused.length} refused`);
       ok(txt($('#toast')) === LIMIT_SAID, 'M-03: the person is told at once, in words', `"${txt($('#toast'))}"`);
-      ok(/^⚠ 2\b/.test(badgeText()) && /changes not saved/.test(badgeText()), 'M-03: the sync badge shows 2 changes not saved', `"${badgeText()}"`);
+      ok(/^\s*2\b/.test(badgeText()) && $('#sync-badge svg.line-ico') && /changes not saved/.test(badgeText()), 'M-03: the sync badge shows 2 changes not saved, with its warning icon (D-20)', `"${badgeText()}"`);
       ok(onDevice('QA limit transfer').length === 2 && balanceOn(dbs, T) === r2(before[0] - 300) && balanceOn(ocbc, T) === r2(before[1] + 300),
          '(as before) this device keeps both legs: DBS −S$300 and OCBC +S$300, together', `${onDevice('QA limit transfer').length} legs; DBS ${before[0]}→${balanceOn(dbs, T)}, OCBC ${before[1]}→${balanceOn(ocbc, T)}`);
       openSyncProblems(); await wait(10);
@@ -2237,6 +2238,407 @@
          'M-03: Discard on one leg gives up both; DBS is back where it was, and this device matches the server',
          `${onDevice('QA limit purchase').length} legs left, ${rejectedWrites().length} refused, DBS ${was}→${balanceOn(dbs, T)}, ${state.transactions.length} here vs ${window.__sb.tables.transactions.length} there`);
     }, 'm');
+
+    // ══ Wave 1 · --fixes=w1 ═════════════════════════════════════════════════
+    // The page's clock at noon on `ymd` while fn runs (synchronously), then the real one again.
+    const RealDate = Date, NEXT = nextMonthKey(M0), on = d => `${M0}-${String(d).padStart(2, '0')}`;
+    const onDay = (ymd, fn) => {
+      const [y, m, d] = ymd.split('-').map(Number), at = new RealDate(y, m - 1, d, 12).getTime();
+      function FakeDate(...a) { return new.target ? (a.length ? new RealDate(...a) : new RealDate(at)) : RealDate(); }
+      Object.assign(FakeDate, { now: RealDate.now, parse: RealDate.parse, UTC: RealDate.UTC });
+      FakeDate.prototype = RealDate.prototype;
+      window.Date = FakeDate;
+      try { return fn(); } finally { window.Date = RealDate; }
+    };
+
+    // ── D-30 · Pay on Home dates the payment from its own row, never the month bar ──
+    // The Code Reviewer's must-fix and the CEO's call (until Finance's M-4): Pay
+    // only on bills due in today's month. Each case sets the page's clock to a
+    // fixed day of this month while Home is drawn and Pay is tapped, so it holds
+    // on any day; this run covers 1366, 390 and 320px.
+    await section('D-30 Pay dates', async () => {
+      fresh();
+      const home = (ymd, inView, tap, lang = 'en') => onDay(ymd, () => {
+        state.filterMonth = inView; state.language = lang; renderAll(); showView('dashboard'); renderProOverview();
+        const els = $$('#pro-overview .pro-next-list .pro-row');
+        const rows = els.map(r => { const p = $('.pr-pay', r), s = $('.pr-name', r); return { name: s ? s.firstChild.textContent.trim() : '', text: txt(r), pay: p && { el: p, text: txt(p), shown: shown(p) } }; });
+        const out = { rows, fit: document.documentElement.scrollWidth <= innerWidth + 1 && els.every(r => shown(r) && r.getBoundingClientRect().right <= innerWidth + 1) };
+        const row = tap && rows.find(r => r.name === tap);
+        if (row && row.pay) { row.pay.el.click(); out.date = $('#txn-date').value; closeTxnModal(); }
+        if (lang !== 'en') { state.language = 'en'; renderAll(); }
+        return out;
+      });
+      const payOf = (h, name) => { const r = h.rows.find(x => x.name === name); return r && r.pay; };
+      const listed = (h, name) => h.rows.some(r => r.name === name);
+      const rowsOf = h => h.rows.map(r => r.text).join(' | ');
+      // Case A, on the 9th: Phone plan due the 14th, Electricity (amount varies) late since the 3rd.
+      state.bills = [
+        { id: 'qa-w1-elec', name: 'Electricity', amount: 120, currency: 'SGD', category: 'Bills', account: 'DBS Checking', dueDay: 3, amountVaries: true, isActive: true, notes: '' },
+        { id: 'qa-w1-phone', name: 'Phone plan', amount: 40, currency: 'SGD', category: 'Bills', account: 'DBS Checking', dueDay: 14, amountVaries: false, isActive: true, notes: '' }];
+      const a = home(on(9), M1, 'Phone plan'), late = home(on(9), M1, 'Electricity'), ctl = home(on(9), M0, 'Phone plan');
+      ok(a.date === on(9), `D-30: on the 9th with last month in view, Pay on Phone plan (due the 14th) dates it ${on(9)}, in this month (it was ${M1}-14)`, a.date);
+      ok(late.date === on(3), `D-30: …and Pay on Electricity (late since the 3rd) dates it ${on(3)} (it was ${M1}-03)`, late.date);
+      ok(payOf(a, 'Phone plan') && payOf(a, 'Phone plan').shown && payOf(a, 'Electricity') && payOf(a, 'Electricity').shown && a.fit, 'D-30: both rows show Pay and fit the screen', rowsOf(a));
+      ok(ctl.date === on(9), `D-30: (control) this month in view: ${on(9)}`, ctl.date);
+      // Case B, on the 28th: Phone plan (due the 3rd) paid on the 3rd, so next month's is listed; Gym is late since the 20th.
+      state.bills = [
+        { id: 'qa-w1-phone', name: 'Phone plan', amount: 40, currency: 'SGD', category: 'Bills', account: 'DBS Checking', dueDay: 3, amountVaries: false, isActive: true, notes: '' },
+        { id: 'qa-w1-gym', name: 'Gym', amount: 30, currency: 'SGD', category: 'Sport', account: 'DBS Checking', dueDay: 20, amountVaries: false, isActive: true, notes: '' }];
+      addTxn({ date: on(3), type: 'expense', category: 'Bills', amount: 40, currency: 'SGD', account: 'DBS Checking', description: 'Phone plan' });
+      ['en', 'zh'].forEach(lang => {
+        const b = home(on(28), M0, 'Phone plan', lang), gymPay = payOf(b, 'Gym');
+        ok(listed(b, 'Phone plan') && !payOf(b, 'Phone plan') && b.date === undefined && gymPay && gymPay.shown && gymPay.text === (lang === 'zh' ? '付款' : 'Pay') && b.fit,
+           `D-30: on the 28th, in ${lang === 'zh' ? '中文' : 'English'}: next month's Phone plan (due ${NEXT}-03) is listed without Pay; this month's late Gym has it`, rowsOf(b));
+      });
+    }, 'w1');
+
+    // ── D-30 · Bills: no Mark paid on a later month's bills (until M-4) ──────
+    // The Code Reviewer's should-fix and the CEO's call, as for Pay on Home: on
+    // the 28th with next month in view, Mark paid dated Phone plan (due the 3rd)
+    // today, in this month, and next month's bill stayed unpaid.
+    await section('D-30 Mark paid later month', async () => {
+      fresh();
+      state.bills = [
+        { id: 'qa-w1-phone', name: 'Phone plan', amount: 40, currency: 'SGD', category: 'Bills', account: 'DBS Checking', dueDay: 3, amountVaries: false, isActive: true, notes: '' },
+        { id: 'qa-w1-gym', name: 'Gym', amount: 30, currency: 'SGD', category: 'Sport', account: 'DBS Checking', dueDay: 20, amountVaries: false, isActive: true, notes: '' }];
+      const bills = (inView, lang) => onDay(on(28), () => {
+        state.filterMonth = inView; state.language = lang; renderAll(); showView('bills');
+        const rows = $$('#bills-list .bill-row');
+        const out = { logs: rows.map(r => { const b = $('.bill-log', r); return b && shown(b) ? txt(b) : ''; }), unpaid: rows.filter(r => !r.matches('.is-paid, .is-paused, .is-notyet')).length,
+                      fit: document.documentElement.scrollWidth <= innerWidth + 1 && rows.every(r => shown(r) && r.getBoundingClientRect().right <= innerWidth + 1) };
+        if (lang !== 'en') { state.language = 'en'; renderAll(); }
+        return out;
+      });
+      [['en', 'Mark paid', 'English'], ['zh', '标记已付', '中文']].forEach(([lang, word, name]) => {
+        const later = bills(NEXT, lang), now = bills(M0, lang), before = bills(M1, lang);
+        ok(later.unpaid === 2 && later.logs.every(l => !l) && later.fit, `D-30: on the 28th with next month in view (${name}), Bills shows no ${word} on its 2 unpaid bills`, JSON.stringify(later));
+        ok([now, before].every(b => b.unpaid === 2 && b.logs.join() === `${word},${word}` && b.fit), `D-30: (as before) this month and last month keep ${word} on both unpaid bills (${name})`, JSON.stringify([now, before]));
+      });
+    }, 'w1');
+
+    // ══ Release 1 · --fixes=r1 ══════════════════════════════════════════════
+    // The safety fixes that ship with v2.6 (fix-list-2026-12-23.md). Each
+    // check below fails on the v2.6 build before them (ce8d085c3720).
+    // Waits here are for a state, with a deadline, never a fixed time.
+    const until = async (cond, ms = 5000) => { const end = Date.now() + ms; while (!cond() && Date.now() < end) await new Promise(r => setTimeout(r, 15)); return !!cond(); };
+    const r1Tables = () => ({ transactions: state.transactions.map(asServerTxn), accounts: state.accounts.map(asServerAcc), budgets: [], goals: [], bills: [],
+      preferences: [], backups: [], notes: [] });
+    const r1Add = async (desc, amount, date, extra) => {
+      openTxnModal(); setType('expense', $('#tab-expense'));
+      $('#txn-amount').value = String(amount); $('#txn-desc').value = desc; $('#txn-date').value = date;
+      setSelectVal('txn-account', 'DBS Checking'); $('#txn-currency').value = 'SGD'; setSelectVal('txn-cat', 'Food & Drink');
+      if (extra) extra();
+      await saveTransaction();
+      return state.transactions.find(t => t.description === desc);
+    };
+
+    // ── QA-M1 · Two tabs offline: one tab's unsent change survives the other's save ──
+    // QA's steps: tabs A and B open, offline; A adds a row; B adds a row; A is
+    // closed. B's save wrote its whole copy over A's waiting change. Here this
+    // page is one tab, and the other tab's saves are written to the device
+    // copy as that tab writes them (and announced as a 'storage' event).
+    await section('QA-M1 two tabs', async () => {
+      fresh(); serverIds();
+      Object.assign(state, { userId: UID, bookUser: UID });
+      window.__sb.apply = true; window.__sb.tables = r1Tables();
+      window.__sb.failWrites = true;                 // offline: every change waits
+      saveState();
+      // Each run's own opIds, as real ones are: the laptop and phone runs share one browser's storage.
+      const runTag = Math.random().toString(36).slice(2, 10);
+      const otherTab = (desc, amount, n) => {
+        const copy = lsBook();
+        const row = { id: uuid(n, 31), type: 'expense', amount, description: desc, category: 'Food & Drink', account: 'DBS Checking', date: T, notes: '', currency: 'SGD', created: T + ' 10:00:00' };
+        copy.transactions = [row].concat(copy.transactions || []);
+        copy.outbox = (copy.outbox || []).concat({ opId: `qa-r1-other-op-${runTag}-${n}`, table: 'transactions', kind: 'upsert', rowId: row.id, userId: UID, notBefore: 0, tries: 0,
+          payload: { id: row.id, user_id: UID, type: 'expense', amount, description: desc, category: 'Food & Drink', account: 'DBS Checking', date: T, notes: '', currency: 'SGD' } });
+        return JSON.stringify(copy);
+      };
+      // The other tab saves its row; this tab hasn't heard yet, and adds its own through the form.
+      localStorage.setItem(LS_KEY, otherTab('Tab B offline snack', 3, 1));
+      await r1Add('Tab A offline coffee', 7, T);
+      const dev = lsBook(), devRows = (dev.transactions || []).map(t => t.description), devOps = (dev.outbox || []).map(o => o.payload && o.payload.description);
+      ok(devRows.includes('Tab A offline coffee') && devRows.includes('Tab B offline snack') && devOps.includes('Tab A offline coffee') && devOps.includes('Tab B offline snack'),
+         'QA-M1: a save keeps the other tab\'s unsent row on the device: both rows and both waiting changes', JSON.stringify({ devRows: devRows.slice(0, 4), devOps }));
+      ok(state.transactions.some(t => t.description === 'Tab B offline snack'), 'QA-M1: ...and this tab shows the other tab\'s row');
+      // The other tab saves again; the page is told, as a browser tells it.
+      const third = otherTab('Tab C offline lunch', 5, 2);
+      localStorage.setItem(LS_KEY, third);
+      showView('transactions');
+      window.dispatchEvent(new StorageEvent('storage', { key: LS_KEY, newValue: third, oldValue: null, storageArea: localStorage }));
+      // Taken within ~0.1 s (R1-S1: at most one copy per 100 ms), and drawn without a save.
+      const heard = await until(() => /Tab C offline lunch/.test($$('#all-txns .txn-row').map(txt).join(' | ')), 2000);
+      const listed = $$('#all-txns .txn-row').map(txt).join(' | ');
+      ok(heard && state.transactions.some(t => t.description === 'Tab C offline lunch') && /Tab C offline lunch/.test(listed) && /3 not synced/.test(txt($('#sync-badge'))),
+         'QA-M1: another tab\'s save shows here at once: its row is listed and the badge counts 3 not synced', `badge "${txt($('#sync-badge'))}"`);
+      // This tab saves again; a tab opened now has every row; back online, each goes once.
+      saveState();
+      const kept = lsBook();
+      ok(['Tab A offline coffee', 'Tab B offline snack', 'Tab C offline lunch'].every(d => (kept.outbox || []).some(o => o.payload && o.payload.description === d)),
+         'QA-M1: after this tab saves again, the device copy a new tab would open holds all three waiting changes', JSON.stringify((kept.outbox || []).map(o => o.payload && o.payload.description)));
+      window.__sb.failWrites = false; window.__sb.calls.length = 0;
+      await flushOutbox();
+      const sent = window.__sb.calls.filter(c => c.op === 'upsert').flatMap(c => [].concat(c.row)).map(r => r.description);
+      const there = window.__sb.tables.transactions.map(r => r.description);
+      ok(['Tab A offline coffee', 'Tab B offline snack', 'Tab C offline lunch'].every(d => there.includes(d) && sent.filter(x => x === d).length === 1) && !outbox().length,
+         'QA-M1: back online, all three reach the server, once each', JSON.stringify(sent));
+    }, 'r1');
+
+    // ── QA-M2 · A stale tab or device doesn't put back an old amount ─────────
+    // Both show Lunch S$10. Another device changes it to S$12. This one (not
+    // refreshed) only renames it. The server must keep S$12.
+    await section('QA-M2 stale edit', async () => {
+      fresh();
+      addTxn({ date: T, type: 'expense', category: 'Food & Drink', amount: 10, currency: 'SGD', account: 'DBS Checking', description: 'Lunch' });
+      const tg = 'tg_qa_r1';
+      addTxn({ date: T, type: 'expense', category: 'Transfer', amount: 100, currency: 'SGD', account: 'DBS Checking', description: 'To savings', transferGroup: tg });
+      state.accounts.push({ id: uuid(2, 7), name: 'OCBC Savings', type: 'Savings', institution: 'OCBC', balance: 0, currency: 'SGD', icon: '' });
+      addTxn({ date: T, type: 'income', category: 'Transfer', amount: 100, currency: 'SGD', account: 'OCBC Savings', description: 'To savings', transferGroup: tg });
+      serverIds();
+      Object.assign(state, { userId: UID, bookUser: UID });
+      window.__sb.apply = true; window.__sb.tables = r1Tables();
+      const lunch = state.transactions.find(t => t.description === 'Lunch');
+      const srv = id => window.__sb.tables.transactions.find(r => r.id === String(id));
+      // The other device's edit reaches the server; this page still shows S$10.
+      srv(lunch.id).amount = 12;
+      openTxnModal(lunch.id);
+      ok($('#txn-amount').value.replace(/[^\d.]/g, '') === '10.00' || $('#txn-amount').value === '10', '(set-up) this page still shows S$10', $('#txn-amount').value);
+      $('#txn-desc').value = 'Lunch with team';
+      window.__sb.calls.length = 0;
+      await saveTransaction(); await flushOutbox();
+      const upd = window.__sb.calls.filter(c => c.op === 'update' && c.table === 'transactions');
+      ok(+srv(lunch.id).amount === 12 && srv(lunch.id).description === 'Lunch with team', 'QA-M2: renaming on an out-of-date page keeps the S$12 another device saved, with the new name',
+         JSON.stringify({ amount: srv(lunch.id).amount, description: srv(lunch.id).description }));
+      ok(upd.length === 1 && JSON.stringify(Object.keys(upd[0].patch)) === '["description"]', 'QA-M2: ...only the description is sent', JSON.stringify(upd.map(c => c.patch)));
+      // A transfer: the other device moved S$150; this page only renames it.
+      const legs = state.transactions.filter(t => t.transferGroup === tg);
+      legs.forEach(l => { srv(l.id).amount = 150; });
+      openTxnModal(legs[0].id);
+      $('#txn-desc').value = 'Savings for the trip';
+      window.__sb.calls.length = 0;
+      await saveTransaction(); await flushOutbox();
+      const both = legs.map(l => srv(l.id));
+      ok(both.every(r => +r.amount === 150 && r.description === 'Savings for the trip' && r.transfer_group === tg),
+         'QA-M2: a transfer renamed on an out-of-date page keeps both legs at the S$150 another device saved, both renamed, still one pair', JSON.stringify(both.map(r => [r.amount, r.description, r.transfer_group])));
+      // (as before) a real change of amount on this page still goes.
+      openTxnModal(lunch.id); $('#txn-amount').value = '13';
+      await saveTransaction(); await flushOutbox();
+      ok(+srv(lunch.id).amount === 13 && state.transactions.find(t => t.id === lunch.id).amount === 13, '(as before) changing the amount here sends it: S$13 on the server and here', srv(lunch.id).amount);
+    }, 'r1');
+
+    // ── QA-S1 · A repeat with a past start is caught up right after saving ───
+    await section('QA-S1 repeat catch-up', async () => {
+      fresh(); serverIds();
+      Object.assign(state, { userId: UID, bookUser: UID });
+      window.__sb.apply = true; window.__sb.tables = r1Tables();
+      const start = monthsBack(2) + '-01', want = [monthsBack(1) + '-01', M0 + '-01'];
+      const tpl = await r1Add('QA Netflix', 19.98, start, () => { $('#txn-repeat').value = 'monthly'; updateRepeatHint(); });
+      ok(tpl && /Added automatically from/.test($('#txn-repeat-hint').textContent), '(set-up) the row is saved, with the "Added automatically from …" hint');
+      const made = () => state.transactions.filter(t => tpl && t.recurringSource === tpl.id).map(t => t.date).sort();
+      await until(() => made().length >= want.length);
+      ok(JSON.stringify(made()) === JSON.stringify(want), `QA-S1: right after saving, the repeats due since ${start} are added (${want.join(', ')}), without a reload`, JSON.stringify(made()));
+      const onServer = (window.__sb.tables.transactions || []).filter(r => tpl && r.recurring_source === tpl.id).map(r => r.date).sort();
+      ok(JSON.stringify(onServer) === JSON.stringify(want), 'QA-S1: ...and they are on the server, so another device shows the same total', JSON.stringify(onServer));
+      await runRecurring();
+      ok(made().length === want.length, 'QA-S1: (as before) a later load adds nothing twice', JSON.stringify(made()));
+    }, 'r1');
+
+    // ── QA-S2 · Bills on a phone: the amount in full, and Mark paid in words ─
+    await section('QA-S2 bills phone', async () => {
+      fresh();
+      state.bills = [
+        { id: 'qa-r1-elec', name: 'Electricity', amount: 120, currency: 'SGD', category: 'Bills', account: 'DBS Checking', dueDay: 1, amountVaries: false, isActive: true, notes: '' },
+        { id: 'qa-r1-stream', name: 'Streaming', amount: 1234.5, currency: 'MYR', category: 'Entertainment', account: '', dueDay: 28, amountVaries: false, isActive: true, notes: '' }];
+      ['en', 'zh'].forEach(lang => {
+        state.language = lang; applyLanguage(); renderAll(); showView('bills');
+        const rows = $$('#bills-list .bill-row').map(r => {
+          const a = $('.bill-amt', r), b = $('.bill-log', r), ra = a.getBoundingClientRect(), rb = b ? b.getBoundingClientRect() : null, words = b && $('span', b);
+          return { amt: txt(a), whole: a.scrollWidth <= a.clientWidth + 1, clear: !rb || !(ra.right > rb.left + 0.5 && ra.left < rb.right && ra.top < rb.bottom && ra.bottom > rb.top),
+                   words: words && shown(words) ? txt(words) : '', inside: r.getBoundingClientRect().right <= innerWidth + 1 };
+        });
+        const word = lang === 'zh' ? '标记已付' : 'Mark paid';
+        ok(rows.length === 2 && rows.every(r => r.whole && r.clear && r.inside), `QA-S2: at ${innerWidth}px (${lang}) each bill's amount shows in full, clear of Mark paid (S$120.00, RM1,234.50)`, JSON.stringify(rows));
+        ok(rows.every(r => r.words === word), `QA-S2: ...and Mark paid shows its words ("${word}"), never a bare "+"`, JSON.stringify(rows.map(r => r.words)));
+      });
+      state.language = 'en'; applyLanguage();
+    }, 'r1');
+
+    // ── QA-S3 · First run: "Add an account first"; an empty book's words ─────
+    await section('QA-S3 first run', async () => {
+      fresh(); state.accounts = []; renderAll();
+      openTxnModal();
+      const box = $('#txn-noacct');
+      ok(box && shown(box) && /Add an account first/.test(txt(box)) && shown($('#txn-noacct-btn')) && txt($('#txn-noacct-btn')) === 'Add an account',
+         'QA-S3: + with no account says "Add an account first", with an "Add an account" button', box ? txt(box) : 'no box');
+      ok(document.activeElement === $('#txn-noacct-btn'), 'QA-S3: ...and the focus is on that button (no keyboard over it on a phone)', document.activeElement && (document.activeElement.id || document.activeElement.tagName));
+      $('#txn-amount').value = '5'; $('#txn-desc').value = 'Coffee';
+      const n = state.transactions.length;
+      await saveTransaction();
+      ok(state.transactions.length === n && txt($('#toast')).includes('Add an account first'), 'QA-S3: Save with no account adds nothing and says "Add an account first"', `${state.transactions.length - n} added; toast "${txt($('#toast'))}"`);
+      $('#txn-noacct-btn').click();
+      ok(!$('#txn-modal').classList.contains('open') && $('#view-accounts').classList.contains('active') && $('#account-modal').classList.contains('open'),
+         'QA-S3: the button goes to Accounts with Add Account open');
+      $('#account-modal').classList.remove('open');
+      state.accounts = [{ id: uuid(1, 7), name: 'DBS Checking', type: 'Savings', institution: 'DBS', balance: 5000, currency: 'SGD', icon: '' }];
+      openTxnModal();
+      ok(!shown($('#txn-noacct')), '(as before) with an account, the form has no such note'); closeTxnModal();
+    }, 'r1');
+    // The Transactions page: an empty book, an empty month, a filter.
+    await section('QA-S3 empty words', async () => {
+      fresh();
+      const words = () => { showView('transactions'); renderTransactions(); return txt($('#all-txns')); };
+      ['filter-period', 'filter-type', 'filter-cat', 'filter-cur', 'filter-acc', 'search-input', 'filter-min', 'filter-max'].forEach(id => { const el = $('#' + id); if (el) el.value = ''; });
+      state.transactions = [];
+      const empty = words();
+      ok(/No transactions yet/.test(empty) && !/match your filters/.test(empty), 'QA-S3: an empty book says "No transactions yet", not "match your filters"', empty);
+      addTxn({ date: M1 + '-05', type: 'expense', category: 'Food & Drink', amount: 4, currency: 'SGD', account: 'DBS Checking', description: 'Last month' });
+      state.filterMonth = M0;
+      const month = words();
+      ok(month.includes(`No transactions in ${getMonthLabel(M0)}.`) && !/match your filters/.test(month), 'QA-S3: a month with none says "No transactions in <month>."', month);
+      state.language = 'zh'; applyLanguage();
+      const zh = words();
+      ok(/没有交易/.test(zh) && !/没有符合筛选条件/.test(zh), 'QA-S3: ...and in Chinese', zh);
+      state.language = 'en'; applyLanguage();
+      $('#search-input').value = 'zzz';
+      ok(/No transactions match your filters/.test(words()), '(as before) with a filter set, it says "No transactions match your filters."', words());
+      $('#search-input').value = '';
+    }, 'r1');
+
+    // ── A-N3 · Confirm messages show names as typed ("A&B", not "A&amp;B") ──
+    await section('A-N3 confirm text', async () => {
+      fresh();
+      state.accounts.push({ id: uuid(3, 7), name: 'A&B Savings', type: 'Savings', institution: '', balance: 0, currency: 'SGD', icon: '' });
+      addTxn({ date: T, type: 'expense', category: 'Transfer', amount: 20, currency: 'SGD', account: 'DBS Checking', description: 'To A&B', transferGroup: 'tg_qa_amp', transferPeer: 'A&B Savings' });
+      const leg = addTxn({ date: T, type: 'income', category: 'Transfer', amount: 20, currency: 'SGD', account: 'A&B Savings', description: 'To A&B', transferGroup: 'tg_qa_amp', transferPeer: 'DBS Checking' });
+      state.bills = [{ id: 'qa-r1-amp', name: 'Water & gas', amount: 30, currency: 'SGD', category: 'Bills', account: '', dueDay: 2, amountVaries: false, isActive: true, notes: '' }];
+      state.notes = [{ id: 'qa-r1-note', text: 'Rent & food <b>', kind: '', amount: null, currency: 'SGD', dueDate: '', created: T + 'T10:00:00.000Z', doneAt: '', txnId: '', pinned: false, account: '' }];
+      renderAll();
+      const asked = async fn => { const p = fn(); await until(() => $('#confirm-modal').classList.contains('open')); const m = $('#confirm-msg').textContent; confirmResolve(false); await p; return m; };
+      const tm = await asked(() => deleteTransaction(leg.id));
+      ok(tm.includes('A&B Savings') && !/&amp;/.test(tm), 'A-N3: deleting a transfer names "A&B Savings" as typed', tm);
+      const bm = await asked(() => deleteBill('qa-r1-amp'));
+      ok(bm.includes('Water & gas') && !/&amp;/.test(bm), 'A-N3: deleting a bill names "Water & gas" as typed', bm);
+      const nm = await asked(() => deletePlanNote('qa-r1-note'));
+      ok(nm.includes('Rent & food <b>') && !/&amp;|&lt;/.test(nm) && !$('#confirm-msg b'), 'A-N3: deleting a note shows its words as typed, and as text, not markup', nm);
+      ok(state.transactions.some(t => t.id === leg.id) && state.bills.length === 1 && state.notes.length === 1, '(as before) Cancel deletes nothing');
+    }, 'r1');
+
+    // ── v2.6 date · What's new says when it shipped ──────────────────────────
+    await section('R1 date', async () => {
+      ok(WHATS_NEW[0].v === '2.6' && WHATS_NEW[0].date === '2026-12-23', 'Release 1: v2.6 is dated 23 Dec 2026, the day it ships', `${WHATS_NEW[0].v} ${WHATS_NEW[0].date}`);
+      ok(WHATS_NEW[1].en.some(l => l.includes('If Telegram is already set up, it keeps working.')), '(as before) v2.5 keeps "If Telegram is already set up, it keeps working."');
+    }, 'r1');
+
+    // ══ Release 1 · the Code Reviewer's fixes (R1-M1, S1 and nits) ═════════
+    // Another tab's save, written to the device copy and announced as a browser does.
+    const otherTabRow = (copy, desc, n, runTag) => {
+      const row = { id: uuid(n, 32), type: 'expense', amount: 1, description: desc, category: 'Shopping', account: 'DBS Checking', date: T, notes: '', currency: 'SGD', created: T + ' 10:00:00' };
+      copy.transactions = [row].concat(copy.transactions || []);
+      copy.outbox = (copy.outbox || []).concat({ opId: `qa-r1r-op-${runTag}-${n}`, table: 'transactions', kind: 'upsert', rowId: row.id, userId: UID, notBefore: 0, tries: 0,
+        payload: { id: row.id, user_id: UID, type: 'expense', amount: 1, description: desc, category: 'Shopping', account: 'DBS Checking', date: T, notes: '', currency: 'SGD' } });
+      return row;
+    };
+    const announce = (text, set) => { set(text); window.dispatchEvent(new StorageEvent('storage', { key: LS_KEY, newValue: text, oldValue: null, storageArea: localStorage })); };
+
+    // ── R1-S1 · Another tab's burst of saves (an import): taken once, drawn once, no save back ──
+    await section('R1-S1 burst', async () => {
+      fresh(); serverIds();
+      Object.assign(state, { userId: UID, bookUser: UID });
+      window.__sb.apply = true; window.__sb.tables = r1Tables();
+      window.__sb.failWrites = true;
+      saveState(); showView('transactions');
+      const runTag = Math.random().toString(36).slice(2, 10);
+      const realRender = window.renderAll, realSet = Storage.prototype.setItem;
+      const set = text => realSet.call(localStorage, LS_KEY, text);
+      let renders = 0, saves = 0;
+      window.renderAll = function () { renders++; return realRender.apply(this, arguments); };
+      // A rate fetch an earlier section started saves its rates when it ends: not this tab answering.
+      if (typeof _fxFetching !== 'undefined' && _fxFetching) await _fxFetching.catch(() => {});
+      Storage.prototype.setItem = function (k) { if (k === LS_KEY) saves++; return realSet.apply(this, arguments); };
+      try {
+        const copy = lsBook();
+        for (let n = 1; n <= 60; n++) { otherTabRow(copy, `Burst row ${n}`, n, runTag); announce(JSON.stringify(copy), set); }
+        const all = await until(() => outbox().length === 60 && /Burst row 60/.test($$('#all-txns .txn-row').map(txt).join(' | ')), 3000);
+        ok(all && state.transactions.filter(t => /^Burst row /.test(t.description)).length === 60 && /60 not synced/.test(txt($('#sync-badge'))),
+           'R1-S1: 60 saves from another tab in a burst: all 60 rows are here and listed, and the badge counts 60 not synced', `${outbox().length} waiting; badge "${txt($('#sync-badge'))}"`);
+        ok(renders === 1, 'R1-S1: ...the page is drawn once, not once per save', `${renders} draws`);
+        ok(saves === 0, 'R1-S1: ...and this tab writes nothing back to the device (no event for the other tab to answer)', `${saves} writes`);
+      } finally { window.renderAll = realRender; Storage.prototype.setItem = realSet; }
+    }, 'r1');
+
+    // ── R1 · A window open when another tab saves: drawn as it closes (Cancel) ──
+    await section('R1 redraw after Cancel', async () => {
+      fresh(); serverIds();
+      Object.assign(state, { userId: UID, bookUser: UID });
+      window.__sb.apply = true; window.__sb.tables = r1Tables();
+      window.__sb.failWrites = true;
+      saveState(); showView('transactions'); renderAll();
+      const runTag = Math.random().toString(36).slice(2, 10);
+      openTxnModal();
+      const copy = lsBook(), row = otherTabRow(copy, 'Other tab tea', 1, runTag);
+      announce(JSON.stringify(copy), text => localStorage.setItem(LS_KEY, text));
+      const listed = () => $$('#all-txns .txn-row').map(txt).join(' | ').includes('Other tab tea');
+      const taken = await until(() => outbox().some(o => o.rowId === row.id), 2000);
+      ok(taken && !listed() && $('#txn-modal').classList.contains('open'), 'R1: with the form open, another tab\'s row is taken in, and nothing is redrawn under the form');
+      closeTxnModal();                               // Cancel
+      ok(await until(listed, 2000), 'R1: Cancel: the row is listed as the form closes');
+    }, 'r1');
+
+    // ── R1-M1 · A transfer edit the server refuses on one leg keeps the pair ──
+    await section('R1-M1 pair refused', async () => {
+      fresh();
+      state.accounts.push({ id: uuid(2, 7), name: 'OCBC Savings', type: 'Savings', institution: 'OCBC', balance: 0, currency: 'SGD', icon: '' });
+      const tg = 'tg_qa_r1m1';
+      addTxn({ date: T, type: 'expense', category: 'Transfer', amount: 1000, currency: 'SGD', account: 'DBS Checking', description: 'To savings', transferGroup: tg });
+      addTxn({ date: T, type: 'income', category: 'Transfer', amount: 1000, currency: 'SGD', account: 'OCBC Savings', description: 'To savings', transferGroup: tg });
+      serverIds();
+      Object.assign(state, { userId: UID, bookUser: UID });
+      window.__sb.apply = true; window.__sb.tables = r1Tables();
+      const out = state.transactions.find(t => t.transferGroup === tg && t.type === 'expense');
+      const onServer = () => window.__sb.tables.transactions.filter(r => r.transfer_group === tg).map(r => `${r.account} ${+r.amount}`).sort().join(' / ');
+      // The leaving leg's update is refused for good (a database check), the other would pass.
+      window.__sb.failIf = q => (q.op === 'update' && JSON.stringify(q.filters || []).includes(String(out.id))) ? { code: '23514', message: 'refused (test)' } : null;
+      openTxnModal(out.id); $('#txn-amount').value = '1250';
+      await saveTransaction(); await flushOutbox();
+      ok(onServer() === 'DBS Checking 1000 / OCBC Savings 1000', 'R1-M1: S$1,000 → S$1,250 refused on one leg: the server keeps both legs at S$1,000, never one at S$1,250', onServer());
+      const rej = rejectedWrites();
+      ok(rej.length === 2 && rejectedUnit(rej[0].opId).length === 2 && !outbox().length, 'R1-M1: ...Sync problems holds both legs\' changes, and Discard or Try again acts on both', `${rej.length} refused`);
+      window.__sb.failIf = null;
+      retryRejected(rej[0].opId);
+      ok(await until(() => !rejectedWrites().length && !outbox().length && onServer() === 'DBS Checking 1250 / OCBC Savings 1250', 3000),
+         'R1-M1: Try again, now accepted: both legs land at S$1,250', onServer());
+    }, 'r1');
+
+    // ── R1 · An edit with no account left still saves ────────────────────────
+    await section('R1 edit without accounts', async () => {
+      fresh();
+      const row = addTxn({ date: T, type: 'expense', category: 'Food & Drink', amount: 8, currency: 'SGD', account: 'DBS Checking', description: 'Old lunch' });
+      state.accounts = []; renderAll();
+      openTxnModal(row.id);
+      ok(!shown($('#txn-noacct')), 'R1: editing a row when no account is left: no "Add an account first" note');
+      $('#txn-amount').value = '9'; $('#toast').textContent = '';
+      await saveTransaction();
+      const now = state.transactions.find(t => t.id === row.id);
+      ok(now && now.amount === 9 && !$('#txn-modal').classList.contains('open') && !txt($('#toast')).includes('Add an account first'),
+         'R1: ...and Save keeps the edit (S$8 → S$9), as before v2.6', `${now && now.amount}; toast "${txt($('#toast'))}"`);
+      openTxnModal();
+      ok(shown($('#txn-noacct')), '(as QA-S3) a new row still says "Add an account first"'); closeTxnModal();
+    }, 'r1');
+
+    // ── R1 · Bills: Tab goes through a bill's buttons in the order they show ──
+    await section('R1 bills tab order', async () => {
+      fresh();
+      state.bills = [{ id: 'qa-r1-tab', name: 'Electricity', amount: 120, currency: 'SGD', category: 'Bills', account: 'DBS Checking', dueDay: 1, amountVaries: false, isActive: true, notes: '' }];
+      renderAll(); showView('bills');
+      const r = $('#bills-list .bill-row');
+      const name = b => (b.classList.contains('bill-log') ? 'Mark paid' : b.classList.contains('edit') ? 'Edit' : b.classList.contains('del') ? 'Delete' : '?');
+      const btns = r ? $$('button', r).filter(shown) : [];
+      const box = b => b.getBoundingClientRect(), mid = b => (box(b).top + box(b).bottom) / 2;
+      const sameLine = (a, b) => Math.abs(mid(a) - mid(b)) < Math.min(box(a).height, box(b).height) / 2;
+      const seen = btns.slice().sort((a, b) => (sameLine(a, b) ? box(a).left - box(b).left : mid(a) - mid(b))).map(name);
+      const tab = btns.map(name);
+      ok(tab.length === 3 && tab.join() === seen.join(), `R1: at ${innerWidth}px Tab goes through a bill's buttons in the order they show (${seen.join(', ')})`, `Tab: ${tab.join(', ')} · screen: ${seen.join(', ')}`);
+      ok(innerWidth > 600 ? seen[0] === 'Mark paid' : seen[2] === 'Mark paid', `(as QA-S2) Mark paid shows ${innerWidth > 600 ? 'first on a laptop' : 'under Edit and Delete on a phone'}`, seen.join(', '));
+    }, 'r1');
 
     // ── OLD-1 · A book saved by the old app opens unchanged ──────────────────
     const FX = window.__FIXTURE;

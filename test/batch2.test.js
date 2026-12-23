@@ -49,7 +49,7 @@ const NAMES = [
   'goalNegativeBox', 'refreshRollHint',
   'nextMonthKey', 'addDaysStr', 'recurDate', 'recurNextAfter', 'upcomingItems', 'upcomingDue',
   'FX_KNOWN', 'fxCode', 'fxManualSets', 'fxManual', 'fxStoreManual', 'setHomeCurrency', 'fxRate',
-  'balanceToday', 'scheduledOf', 'scheduledLine', 'fxCurrencies', 'netWorthInHome', '_snId', 'syncLinkedGoals'];
+  'balanceToday', 'scheduledOf', 'scheduledLine', 'fxCurrencies', 'netWorthInHome', '_snId', '_goalsOnToday', 'syncLinkedGoals'];
 
 // An input box: like the browser's, its value is always a string.
 const box = () => { let v = ''; return { dataset: {}, get value() { return v; }, set value(x) { v = String(x); } }; };
@@ -300,7 +300,7 @@ group('B-11 — bills aren\'t MISSED for months before they existed');
   const old = { ...phone }; delete old.createdAt;
   ok(API.pfmtBillStatus(old, null, '2026-06', today) === 'missed', 'a bill with no created_at behaves exactly as today (MISSED)');
   ok(/if \(r\.bill\.isActive === false \|\| r\.status === 'notyet'\) return;/.test(HTML), '"Not set up yet" months are left out of Paid and Still to pay, so S$45 is not in June\'s Outstanding');
-  ok(/!paid && !paused && !notyet \?/.test(HTML), 'and offer no "Log payment"');
+  ok(/!paid && !paused && !notyet(?: && !later)? \?/.test(HTML), 'and offer no "Log payment"');
   ok(/bills_status_notyet:'Not set up yet'/.test(HTML) && /bills_status_notyet:'尚未设立'/.test(HTML), 'the label is in English and Chinese');
   ok(/createdAt: new Date\(\)\.toISOString\(\) \};\s*state\.bills\.push\(bill\)/.test(HTML), 'a bill made in the app has its createdAt at once');
 }
@@ -417,6 +417,28 @@ group('B-40 — Accounts show the balance today; later rows are scheduled');
   state.transactions = [txn({ amount: 50, date: '2027-01-01', account: 'OCBC' }), txn({ amount: 50, date: '2027-01-01', currency: 'MYR' })];
   ok(API.scheduledOf(dbs, TODAY).n === 0, 'only this account\'s rows in its own currency are scheduled');
   ok(/\$\{later \? `<span class="account-sched">\$\{state\.balancesMasked \? esc\(t\('acc_scheduled_masked'\)\) : esc\(later\)\}/.test(HTML), 'the line sits under the balance, and hidden balances hide its amount');
+  state.accounts = []; state.transactions = []; state.goals = []; state.userId = null; TODAY = '2026-12-08';
+}
+
+// ── B-40 and Release 1: a goal at today's figure saves a row moved past today ──
+// Found by fuzz.js (seed 5) on the Release 1 build: with no later rows the
+// old and new rules agree, so "the old rule" was read into a goal that was
+// already at today's figure, and moving a row past today never reached the
+// server (the screen showed one figure, the server kept the other).
+group('B-40: a goal already at today\'s figure saves a row moved past today');
+{
+  TODAY = '2026-12-07';
+  const dbs = { id: 'a1', name: 'DBS', balance: 5000, currency: 'SGD' };
+  state.accounts = [dbs]; state.userId = 'u1';
+  const rent = txn({ description: 'Rent', category: 'Housing', amount: 1800, date: '2026-12-01' });
+  state.transactions = [rent];
+  state.goals = [{ id: '11111111-2222-3333-4444-666666666666', name: 'Flat', target: 10000, current: 3200, currency: 'SGD', linkedAccount: 'DBS' }];
+  writes.length = 0;
+  API.syncLinkedGoals();
+  ok(writes.length === 0 && state.goals[0].current === 3200, '(set-up) the goal is at today\'s S$3,200: nothing to write', JSON.stringify(writes));
+  rent.date = '2027-01-01';   // the rent's date moved past today
+  API.syncLinkedGoals();
+  ok(state.goals[0].current === 5000 && writes.length === 1 && writes[0].body.current === 5000, 'moving the rent past today shows S$5,000 and saves S$5,000', JSON.stringify(writes));
   state.accounts = []; state.transactions = []; state.goals = []; state.userId = null; TODAY = '2026-12-08';
 }
 

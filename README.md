@@ -429,7 +429,8 @@ eight theme settings).
   against the usual (the running-high rule both ways — `proMovers()`); and the
   next 14 days (unpaid bills including late ones, dated notes, the next run of
   each repeating transaction — `upcomingItems()`, with what they take out per
-  currency). Charts are drawn at the size they show, so their text stays
+  currency; a bill due this month has **Pay**, the same as Mark paid on Bills).
+  Charts are drawn at the size they show, so their text stays
   11px. A status bar along the foot shows saving, the last backup and the
   month's count.
 - **Command Center** is the dark theme with its own skin
@@ -493,9 +494,36 @@ A transaction satisfies a bill when **all** of these hold:
 6. the amount is within `max(1.00, 2% of the bill)` — *unless* the bill is marked
    as varying, in which case the amount is ignored entirely.
 
-**One transaction can only ever satisfy one bill.** Bills are matched
-fewest-candidates-first, so a bill whose only possible payment is a single row is
-never robbed of it by a looser bill that had other options.
+**One transaction can only ever satisfy one bill, and it goes to the bill it
+names first.** Pairing runs in three rounds, over the bills still unpaid and the
+transactions still unclaimed:
+
+1. the description equals the bill's name;
+2. one contains the other;
+3. any transaction that satisfies the bill.
+
+Names compare after NFKC, in lower case, trimmed, with runs of spaces as one. In
+each round the bill with the fewest candidates goes first, so a bill whose only
+possible payment is a single row is never robbed of it by a looser bill that had
+other options; then the bill with the fewest payments of any name; then a fixed
+bill before a varying one; then by id. Each bill
+takes the candidate closest to its own amount, then the earliest, then the
+lowest id.
+
+Example: Phone plan (S$40) and Electricity (varies) are both `Bills` on DBS. A
+S$40 "Phone plan" ticks Phone plan in round 1, and Electricity stays unpaid.
+Before v2.6 it could tick Electricity instead, depending only on which bill's
+random id sorted first.
+
+**Known gap:** a payment logged twice can still tick the wrong bill. The second
+S$40 "Phone plan" has no unpaid bill of its name left, so round 3 gives it to
+Electricity, which varies. The wanted result (Electricity unpaid) needs a
+duplicate check; `test/bills-and-alerts.test.js` pins today's behaviour and
+labels it as the gap.
+
+**Telegram:** `pfmt-notify` runs the generated copy of this rule, so its bill
+reminders follow this order only once the function is redeployed from a commit
+that has it. Until then they use the old fewest-candidates-first order.
 
 ### Status
 
@@ -510,10 +538,14 @@ never robbed of it by a looser bill that had other options.
 The sidebar badge counts what is still unpaid **this** month regardless of which
 month you are browsing, and turns red once any of them is late.
 
-**Log payment** does not invent a transaction — it opens the normal transaction
-form with the bill's details filled in, dated to the due day if that day has
-passed. The payment lands in the ledger like any other expense, and the tick then
-follows from the ledger.
+**Mark paid** (and **Pay** on Home's next 14 days) does not invent a transaction
+— `logBillPayment()` opens the normal transaction form with the bill's details
+filled in (Amount left empty for a varying bill), dated to the due day if that day
+has come, otherwise today, always in the tapped row's own month. The payment
+lands in the ledger like any other expense, and the tick then follows from the
+ledger. Until Finance rules on paying early, Mark paid shows only on rows for this
+month or earlier, and Pay only on bills due this month: today's date would put a
+later month's payment in this month.
 
 ---
 
@@ -787,14 +819,16 @@ until a sync succeeds.
 
 **Recurring transactions add themselves.** Set **Repeat** (weekly, monthly,
 yearly) on an expense, income or payback and each occurrence is added when the
-app loads on or after its date, tagged `recurring_source`. If you entered it
+app loads on or after its date, tagged `recurring_source`. Saving a repeat that
+starts in the past adds the occurrences already due straight away. If you entered it
 yourself around the due date — a salary paid early — that occurrence is skipped.
 An auto-added row never marks a bill as paid. Needs migration 005.
 
-**Bill matching can mis-attribute.** A bill marked "amount varies" matches on
-category and account alone, so with two such bills in one category the first can
-absorb the other's payment. The row always names the transaction it matched, so a
-wrong match is visible; tying the bill to a specific account fixes it.
+**Bill matching can mis-attribute.** A payment goes first to the bill it names,
+but a bill marked "amount varies" matches on category and account alone, so it
+can still take a payment that names no bill, or the second copy of a payment
+logged twice. The row always names the transaction it matched, so a wrong match is
+visible; deleting the copy, or tying the bill to a specific account, fixes it.
 
 ---
 

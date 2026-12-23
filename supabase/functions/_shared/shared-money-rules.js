@@ -231,9 +231,20 @@ function pfmtBillDueDate(bill, month) {
 // every render, the same way budgets and savings rate are — so there is no
 // "paid" flag that can fall out of step with the ledger.
 //
-// One transaction can only settle one bill: bills with the fewest candidates
-// are matched first, so a bill whose only possible payment is a single row is
-// never robbed of it by a looser bill that had other options.
+// One transaction can only settle one bill, and it goes to the bill it names.
+// Pairing runs in three rounds: (1) the description is the bill's name,
+// (2) one contains the other, (3) any payment that qualifies. Names compare
+// trimmed, in any case, after NFKC (full-width letters and spaces) and with
+// runs of spaces as one. In each round the bills with the fewest unclaimed
+// candidates in that round go first, so a bill whose only possible payment is
+// a single row is never robbed of it by a looser bill that had other options;
+// then the fewest unclaimed candidates of any name (two "Phone plan" bills:
+// the one that can use only the named payment takes it, the other can still
+// take an unnamed one); then a fixed bill before one that varies; then by id.
+// Each bill takes the unclaimed candidate closest to its amount, to the cent,
+// then the earliest, then the lowest id.
+// Without the rounds, paying "Phone plan" S$40 could tick a varying
+// "Electricity" bill instead, depending only on which bill's id sorted first.
 function pfmtMatchBills(bills, txns, month, fallbackCur) {
   const pool = txns.filter(function (t) {
     // A row the app added on a schedule can't prove you paid anything, and
@@ -252,18 +263,36 @@ function pfmtMatchBills(bills, txns, month, fallbackCur) {
              Math.abs(t.amount - b.amount) <= tol;
     }) };
   });
-  ranked.sort(function (a, b) {
-    return a.cands.length - b.cands.length || String(a.bill.id).localeCompare(String(b.bill.id));
-  });
+  // 2: the description is the bill's name; 1: one contains the other; 0: neither.
+  const norm = function (s) { return String(s || '').normalize('NFKC').toLowerCase().replace(/\s+/g, ' ').trim(); };
+  const named = function (b, t) {
+    const n = norm(b.name), d = norm(t.description);
+    if (!n || !d) return 0;
+    return n === d ? 2 : (n.indexOf(d) >= 0 || d.indexOf(n) >= 0) ? 1 : 0;
+  };
+  // Distance in whole cents, so float noise can't decide a tie (S$40.30 is as far from 40.40 as from 40.20).
+  const cents = function (t, b) { return Math.round(Math.abs(t.amount - b.amount) * 100); };
   const claimed = {}, out = {};
-  ranked.forEach(function (r) {
-    let best = null;
-    r.cands.forEach(function (t) {
-      if (claimed[t.id]) return;
-      if (!best || Math.abs(t.amount - r.bill.amount) < Math.abs(best.amount - r.bill.amount)) best = t;
+  ranked.forEach(function (r) { out[r.bill.id] = null; });
+  [2, 1, 0].forEach(function (min) {
+    const open = ranked.filter(function (r) { return !out[r.bill.id]; }).map(function (r) {
+      const free = r.cands.filter(function (t) { return !claimed[t.id]; });
+      return { r: r, all: free.length, cands: free.filter(function (t) { return named(r.bill, t) >= min; }) };
     });
-    if (best) claimed[best.id] = true;
-    out[r.bill.id] = best;
+    open.sort(function (a, b) {
+      const x = String(a.r.bill.id), y = String(b.r.bill.id);
+      return a.cands.length - b.cands.length || a.all - b.all ||
+             (!!a.r.bill.amountVaries - !!b.r.bill.amountVaries) || (x < y ? -1 : x > y ? 1 : 0);
+    });
+    open.forEach(function (o) {
+      let best = null;
+      o.cands.forEach(function (t) {
+        if (claimed[t.id]) return;
+        const d = cents(t, o.r.bill), bd = best ? cents(best, o.r.bill) : Infinity;
+        if (!best || d < bd || (d === bd && (t.date < best.date || (t.date === best.date && String(t.id) < String(best.id))))) best = t;
+      });
+      if (best) { claimed[best.id] = true; out[o.r.bill.id] = best; }
+    });
   });
   return out;
 }

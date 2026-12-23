@@ -294,10 +294,11 @@ The things you pay every month — rent, phone, insurance, subscriptions — kep
 a checklist that **ticks itself off from your transactions**.
 
 You add each bill once. From then on the app looks through your real spending for
-a payment that matches, and marks the bill paid when it finds one. There is no
-"mark as paid" button and nothing is stored as paid: the tick is worked out again
-every time the page opens, so it can never disagree with your ledger. Page back
-to an earlier month and you see what that month really did.
+a payment that matches, and marks the bill paid when it finds one. Nothing is
+stored as paid, not even by **Mark paid**, which only fills in a real payment for
+you: the tick is worked out again every time the page opens, so it can never
+disagree with your ledger. Page back to an earlier month and you see what that
+month really did.
 
 ### Adding a bill
 
@@ -324,8 +325,24 @@ Tick **amount changes each month** and the amount stops mattering — the bill t
 matches on category and account alone, and shows you the real figure that was
 paid rather than your estimate.
 
-**One payment can only ever tick off one bill.** If two bills could both claim
-the same transaction, the one with fewer options gets it.
+**One payment can only ever tick off one bill, and it goes to the bill it names
+first.** When more than one bill could take the same payment, the app pairs them
+in three steps:
+
+1. a bill whose name is exactly the payment's description;
+2. a bill whose name contains the description, or the other way round
+   ("Dec electricity" for Electricity);
+3. any bill the payment fits.
+
+Capitals and extra spaces don't count. Within each step, a bill with fewer
+possible payments picks first, and a fixed bill before one whose amount changes.
+Each bill takes the payment closest to its own amount.
+
+*Example:* Phone plan (S$40) and Electricity (amount changes each month) are both
+in the Bills category, paid from DBS. A S$40 payment called "Phone plan" ticks
+Phone plan, and Electricity stays unpaid until its own payment comes in.
+
+Telegram bill reminders use this order only after the next Telegram update.
 
 ### Reading the page
 
@@ -342,18 +359,30 @@ The right-hand panel totals what you've paid and what's still outstanding, per
 currency. The **Bills** badge in the sidebar counts what's still unpaid *this*
 month, whichever month you're looking at, and turns red once anything is late.
 
-### Log payment
+### Mark paid
 
-The **+** button on an unpaid bill opens the normal Add Transaction form with the
-name, amount, category and account already filled in, dated to the due day if
-that day has passed. Save it and the bill ticks itself off — because the payment
-is now a real transaction like any other, counting towards your budgets and your
-month's spending exactly as it should.
+**Mark paid** on an unpaid bill opens the normal Add Transaction form with the
+name, amount, category and account already filled in (for a bill whose amount
+changes, Amount is left for you to type). It is dated to the due day if that day
+has come, so a late payment still counts in the bill's own month, and otherwise
+today. Save it and the bill ticks itself off — because the payment is now a real
+transaction like any other, counting towards your budgets and your month's
+spending exactly as it should. Nothing is added until you press Save.
 
-> **If the wrong transaction ticks a bill:** it will be one marked "amount changes
-> each month", which matches on category alone and can absorb another bill's
-> payment. The row always names what it matched, so you can see it. Tying one of
-> the two bills to a specific account separates them.
+On Home, **Pay** beside a bill in **Next 14 days** does the same.
+
+For now, Mark paid shows only on bills for this month or an earlier month, and
+Pay only on bills due this month (late ones included). A bill due next month has
+neither yet, because today's date would put its payment in this month. Pay it
+when its month comes, or add the transaction yourself.
+
+> **If the wrong transaction ticks a bill:** it is usually one marked "amount
+> changes each month". That bill matches on category and account alone, so it
+> can take a payment that names no bill, or a second copy of one. For example,
+> log the S$40 "Phone plan" payment twice and the second copy ticks Electricity:
+> delete the extra copy. The row always names what it matched, so you can see
+> it. Giving the payment the bill's name, or tying one of the two bills to a
+> specific account, keeps them apart.
 
 ---
 
@@ -646,7 +675,7 @@ Setup is a one-time job, documented in `backup/README.md`.
 | **"Your API key was rejected" on one device** | That device holds an older key. Use an AI button once and it switches to your account's key automatically, or tap **use the key from my account ↻** in Settings to force it. |
 | **Sample data showing** | Sample data is offered only before you sign in, on an empty book, and only after you say yes. Use **Clear All Data**, then sign in: your real data comes back from the server. |
 | **A bill won't tick off** | The payment has to match on category, account and amount. Open the transaction and check its category matches the bill's; or set the bill to "amount changes each month" if it's a utility. |
-| **The wrong transaction ticked a bill** | A bill marked "amount varies" matches on category alone, so it can absorb another bill's payment. Tie one of them to a specific account. |
+| **The wrong transaction ticked a bill** | A payment goes first to the bill it names, so check its description. A bill marked "amount varies" matches on category and account alone, so it can still take a payment that names no bill, or a payment you logged twice (delete the copy). Tie one of them to a specific account. |
 | **No Telegram messages** | Check Settings → Alerts shows **Linked**; if not, tap **Link Telegram**. "Link Telegram first" means this account has no linked chat. More in [TELEGRAM_SETUP.md](TELEGRAM_SETUP.md) § Troubleshooting. |
 
 ---

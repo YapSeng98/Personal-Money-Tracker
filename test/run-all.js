@@ -29,6 +29,8 @@ const SUITES = [
   'batch2.test.js',              // Batch 2: next 14 days, all-time totals, roll over, bills, cents, rates, goals, paybacks, balances today
   'batch3.test.js',              // Batch 3: AI switch, samples, sign out with several people, storage failure, notes sync, repeats, receipts
   'batchm.test.js',              // Batch M: limits in words, robot check, 8 characters, confirm email, Forgot password, Link Telegram
+  'wave1.test.js',               // Easy to use wave 1 and D-34: the version, What's new, the Updated card, and the bump check
+  'release1.test.js',            // Release 1: two tabs share one device copy, edits send only what changed, own caches only, plain-text confirms
   'pfmt-notify.test.mjs',        // the alerts Edge Function, under a stubbed Deno
   'pfmt-telegram.test.mjs'       // quick add from Telegram: reading a message, the webhook, undo, setup
 ];

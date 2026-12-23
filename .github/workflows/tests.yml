@@ -19,7 +19,11 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
+      # Two commits deep: test/wave1.test.js checks that a push which changes
+      # index.html also moves the version (D-34), against the commit before.
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
       - uses: actions/setup-node@v4
         with:
           node-version: 22

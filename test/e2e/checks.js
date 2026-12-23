@@ -531,7 +531,7 @@
         type('gr');
         ok(names().join() === 'Groceries and meals,MRT and Grab', 'suggest: "gr" offers what starts with it, then what has a word starting with it', names().join(' | '));
         ok(rows()[0].querySelector('.desc-t').innerHTML === '<b>Gr</b>oceries and meals' && rows()[1].querySelector('.desc-t').innerHTML === 'MRT and <b>Gr</b>ab', 'suggest: what was typed is in bold', rows().map(r => r.querySelector('.desc-t').innerHTML).join(' | '));
-        ok($('.desc-m', rows()[1]).textContent === '🚇 Transport · S$168.53', 'suggest: each shows its category and the last amount', $('.desc-m', rows()[1]).textContent);
+        ok($('.desc-m', rows()[1]).textContent === 'Transport · S$168.53', 'suggest: each shows its category and the last amount (plain text, D-20)', $('.desc-m', rows()[1]).textContent);
         ok(tap('MRT and Grab'), 'suggest: pressing on one keeps the focus in the box, so the list stays until the tap lands');
         ok(d.value === 'MRT and Grab' && $('#txn-cat').value === 'Transport', 'suggest: tapping one fills the description and its category', `${d.value} / ${$('#txn-cat').value}`);
         ok($('#txn-account').value === 'OCBC Savings' && $('#txn-currency').value === 'SGD', 'suggest: ...and leaves the account you chose alone', $('#txn-account').value);
@@ -713,7 +713,7 @@
       const bnb = state.accounts.find(a => a.name === 'Binance Spot');
       ok(bnb && bnb.type === 'Crypto' && bnb.currency === 'USDT' && bnb.icon === '🪙', 'crypto: saved as a USDT Crypto account with a coin icon', bnb && [bnb.type, bnb.currency, bnb.icon].join());
       openTxnModal();
-      ok([...$('#txn-account').options].some(o => o.textContent.trim() === '🪙 Binance Spot'), 'crypto: it shows with its coin in the account picker');
+      ok([...$('#txn-account').options].some(o => o.textContent.trim() === 'Binance Spot'), 'crypto: it shows in the account picker, by name (an option can\'t hold an icon, D-20)');
       closeTxnModal();
       openAccountModal(state.accounts.find(a => a.name === 'DBS Checking').id);
       $('#acc-type').value = 'Crypto'; $('#acc-type').dispatchEvent(new Event('change'));
@@ -1166,8 +1166,17 @@
         nav('accounts'); state.balancesMasked = false; renderAccounts();
         const rowOf = name => $$('#accounts-list .account-row').find(r => $('.account-name', r).textContent === name);
         const dbs = state.accounts.find(a => a.name === 'DBS Checking'), bx = state.accounts.find(a => a.name === 'Binance Test');
-        const btn = rowOf('DBS Checking') && $$('button', rowOf('DBS Checking')).find(b => b.getAttribute('aria-label') === 'Update balance');
-        ok(!!btn, 'update balance: every account row has the button');
+        const btn = rowOf('DBS Checking') && $$('button', rowOf('DBS Checking')).find(b => b.getAttribute('aria-label') === 'Update balance: DBS Checking');
+        ok(!!btn, 'update balance: every account row has the button, named for its account');
+        // D-27: Investment and Crypto rows say it in words, with the icon.
+        const bxBtn = rowOf('Binance Test') && $('.acc-bal-btn', rowOf('Binance Test'));
+        ok(bxBtn && bxBtn.textContent.trim() === 'Update balance' && $('svg.line-ico', bxBtn) && bxBtn.getAttribute('aria-label') === 'Update balance: Binance Test',
+           'D-27: a Crypto row says "Update balance", with its icon', bxBtn && bxBtn.outerHTML.slice(0, 160));
+        ok(!$('.acc-bal-btn', rowOf('DBS Checking')), 'D-27: other rows keep the icon button');
+        if (innerWidth <= 600) ok(bxBtn && bxBtn.getBoundingClientRect().height >= 39.5 && $$('.icon-btn', rowOf('Binance Test')).every(b => b.getBoundingClientRect().height >= 39.5),
+           'D-27, D-16: on the phone, Update balance, Edit and Delete are at least 40px tall', bxBtn && bxBtn.getBoundingClientRect().height);
+        ok(document.documentElement.scrollWidth <= innerWidth + 1 && rowOf('Binance Test').getBoundingClientRect().right <= innerWidth + 1, 'D-27: the labelled button doesn\'t push the row off the screen',
+           `${document.documentElement.scrollWidth} / ${Math.round(rowOf('Binance Test').getBoundingClientRect().right)} at ${innerWidth}`);
         btn.click();
         ok($('#balance-modal').classList.contains('open') && /DBS Checking/.test($('#bal-title').textContent) && $('#bal-date').value === localDateStr(), 'update balance: it opens on today for that account');
         const had = balanceOn(dbs, localDateStr());
@@ -1871,9 +1880,12 @@
            'my notes: the dashboard lists notes due within three days, and overdue ones');
         // Record it: the add form filled in; saving marks the note done.
         nav('notes'); await wait(10);
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
         recordPlanNote(rent.id);
         ok($('#txn-modal').classList.contains('open') && $('#tab-expense').classList.contains('active') && Number($('#txn-amount').value) === 1100 && $('#txn-desc').value === 'Pay rental 500 and 600 for Oct',
            'my notes: Record it opens the add form filled in from the note');
+        await wait(200);                       // after the dialogs' focus fallback (150 ms), as a real tap would see it
+        ok(document.activeElement !== $('#txn-amount'), 'D-26: with the note\'s amount filled in, Record it keeps the keyboard down (still, 200 ms later)', document.activeElement && document.activeElement.id);
         await saveTransaction(); await wait(30);
         const made = state.transactions.find(t => t.description === 'Pay rental 500 and 600 for Oct');
         ok(made && rent.doneAt && rent.txnId === made.id, 'my notes: saving it records the transaction and marks the note done', JSON.stringify({ done: rent.doneAt, txn: rent.txnId }));
@@ -1945,9 +1957,12 @@
         ok(/Owed to you/.test(panel.textContent) && /Alex/.test(panel.textContent) && panel.textContent.includes('S$46.00'), 'owed: the dashboard lists it under Owed to you', panel.textContent.slice(0, 160));
         ok(/Owed by Alex/.test($('#recent-txns').textContent), 'owed: its row says who owes it');
         // Mark paid, partly, then the rest
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
         markOwedPaid(dinner.id);
         ok($('#txn-modal').classList.contains('open') && $('#tab-payback').classList.contains('active') && Number($('#txn-amount').value) === 46 && $('#txn-settles').value === String(dinner.id) && !$('#txn-settle-note').hidden,
            'owed: Mark paid opens a payback for what is left, linked to the expense');
+        await wait(200);                       // after the dialogs' focus fallback (150 ms)
+        ok(document.activeElement !== $('#txn-amount'), 'D-26: what is left is filled in, so Mark paid keeps the keyboard down (still, 200 ms later)', document.activeElement && document.activeElement.id);
         $('#txn-amount').value = '20'; await saveTransaction(); await wait(30);
         const pb = state.transactions.find(t => t.type === 'payback' && t.settles === dinner.id);
         ok(pb && pb.amount === 20 && !!sentRow(r => r.settles === dinner.id), 'owed: the payback is saved and sent with what it settles');
@@ -2105,12 +2120,12 @@
         ok(!cardOf('Laptop').querySelector('.goal-pace'), 'goals: a reached goal has no pace line');
         ok(/At S\$250\.00\/mo, reached by/.test(cardOf('Bike').querySelector('.goal-pace').textContent), 'goals: without a date, the plan says when it is reached', cardOf('Bike').querySelector('.goal-pace').textContent);
         state.goals = keepG; renderAll();
-        // Bills: one labelled Log payment button, and "bill" for one.
+        // Bills: one labelled Mark paid button (D-27), and "bill" for one.
         const keepB = state.bills, keepMonth = state.filterMonth;
         state.bills = [{ id: 'bp1', name: 'Streaming', amount: 55, currency: 'MYR', category: 'Entertainment', account: 'Maybank', dueDay: 20, amountVaries: false, isActive: true, notes: '' }];
         renderAll(); nav('bills'); await wait(10);
         const log = $('#view-bills .bill-log');
-        ok(log && /Log payment/.test(log.textContent) && /Streaming/.test(log.getAttribute('aria-label')), 'bills: Log payment is a labelled button that names the bill');
+        ok(log && /Mark paid/.test(log.textContent) && /Streaming/.test(log.getAttribute('aria-label')), 'bills: Mark paid is a labelled button that names the bill');
         ok(/0 of 1 bill paid/.test($('#view-bills').textContent), 'bills: one bill is "bill", not "bills"', String($('#view-bills').textContent.match(/\d+ of \d+ bills? paid/)));
         state.bills = keepB; state.filterMonth = keepMonth; renderAll();
       }
@@ -2185,6 +2200,314 @@
         ok(/You got 1 SGD = 3\.1827 MYR\./.test($('#txn-xr').textContent), 'rate: ...and still says the rate you got, the usual way round', $('#txn-xr').textContent);
         closeTxnModal();
         window.__fxFail = false; state.fx = keepFx; state.transactions = keepT; state.balancesMasked = keepMask; state.userId = keepUser; state.budgets = keepB; saveState(); renderAll();
+      }
+
+      // ── Easy to use, wave 1 (wave1-specs.md §8) and D-34 (§9i) ──────────
+      {
+        const keepT = state.transactions.slice(), keepA = state.accounts.slice(), keepBills = state.bills, keepNotes = state.notes;
+        const keepMask = state.balancesMasked, keepUser = state.userId, keepMonth = state.filterMonth;
+        const put = (id, v) => { const el = $('#' + id); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); };
+        const phone = innerWidth <= 600;
+        state.userId = null; state.balancesMasked = false; window.__fxFail = false;
+        const blur = () => { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); };
+
+        // D-26: + puts the cursor in Amount in the same tap; an edit waits 100ms.
+        blur(); openTxnModal();
+        ok(document.activeElement === $('#txn-amount'), 'D-26: + puts the cursor in Amount straight away, so iPhone opens the number pad', document.activeElement && document.activeElement.id);
+        closeTxnModal(); blur();
+        const anyRow = state.transactions.find(t => !t.transferGroup);
+        openTxnModal(anyRow.id);
+        ok(document.activeElement !== $('#txn-amount'), 'D-26: editing a row doesn\'t move the cursor at once…');
+        await wait(140);
+        ok(document.activeElement === $('#txn-amount'), 'D-26: …but to Amount after 100ms, as before');
+        closeTxnModal(); blur();
+        // The reviewer's should-fix to QA finding 1: + by keyboard. Focus it, Enter (on a focused
+        // button that is its click), Escape: the focus must come back to +, not be lost on the page.
+        {
+          const plus = $$('button[onclick="openTxnModal()"], .bnav-fab').find(b => b.getClientRects().length && getComputedStyle(b).visibility !== 'hidden');
+          plus.focus();
+          const onPlus = document.activeElement === plus;
+          plus.click();
+          await wait(0);
+          const inAmount = $('#txn-modal').classList.contains('open') && document.activeElement === $('#txn-amount');
+          document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+          await wait(0);
+          const back = document.activeElement;
+          ok(onPlus && inAmount && !$('#txn-modal').classList.contains('open') && back === plus,
+             'D-26: + by keyboard (focus, Enter, Escape): the form opens in Amount, and on close the focus is back on +',
+             `on + first: ${onPlus}, in Amount: ${inAmount}, focus after: ${back === document.body ? 'the page' : back && (back.id || back.className)}`);
+          blur();
+        }
+
+        // D-25: Save is on screen in every form window, the bar flush with the window's bottom.
+        const bar = name => {
+          const m = $('.modal-backdrop.open .modal'), b = m && m.querySelector(':scope > .form-actions');
+          if (!b) { ok(false, `D-25: ${name} has its Save bar`); return; }
+          const mb = m.getBoundingClientRect(), bb = b.getBoundingClientRect(), save = b.lastElementChild.getBoundingClientRect();
+          ok(save.top >= 0 && save.bottom <= innerHeight + 1 && Math.abs(bb.bottom - mb.bottom) <= 2, `D-25: ${name}: Save shows without scrolling, on a bar at the window's bottom`,
+             `Save ${Math.round(save.top)}–${Math.round(save.bottom)} of ${innerHeight}; bar bottom ${Math.round(bb.bottom)}, window ${Math.round(mb.bottom)}`);
+          return { m, b };
+        };
+        openTxnModal(); bar('Add Transaction (Expense)');
+        setType('transfer', $('#tab-transfer')); put('txn-account', 'DBS Checking'); put('txn-to-account', 'OCBC Savings'); await wait(20); bar('Add Transaction (Transfer)');
+        put('txn-to-account', 'Maybank'); await wait(40);
+        const xfer = bar('Add Transaction (two-currency Transfer)');
+        if (xfer) {
+          // A field reached with Tab scrolls clear of the bar.
+          const fields = $$('input:not([type="hidden"]):not([type="file"]),select,textarea', xfer.m).filter(f => f.getClientRects().length && !f.closest('details:not([open])') && !xfer.b.contains(f));
+          const last = fields[fields.length - 1];
+          last.focus(); await wait(60);
+          ok(document.activeElement === last && last.getBoundingClientRect().bottom <= xfer.b.getBoundingClientRect().top + 1, 'D-25: the last field, focused, isn\'t hidden behind the bar',
+             `${last.id}: ${Math.round(last.getBoundingClientRect().bottom)} vs bar top ${Math.round(xfer.b.getBoundingClientRect().top)} (scrolled ${xfer.m.scrollTop} of ${xfer.m.scrollHeight - xfer.m.clientHeight})`);
+        }
+        closeTxnModal(); blur();
+        openBudgetModal(); bar('Budget'); closeBudgetModal();
+        openBillModal(); bar('Bill'); closeBillModal();
+        openGoalModal(); bar('Goal'); closeGoalModal();
+        openAccountModal(); bar('Account'); $('#account-modal').classList.remove('open');
+        openNoteModal(anyRow.id); bar('Note'); closeNoteModal();
+        openBalanceModal(state.accounts[0].id); bar('Update balance'); closeBalanceModal();
+        openFxModal(); bar('Exchange rates'); closeFxModal();
+        blur();
+
+        // D-27: the type tabs are 40px tall on the phone.
+        if (phone) {
+          openTxnModal();
+          const tabs = $$('#txn-modal .type-tab');
+          ok(tabs.length === 5 && tabs.every(b => b.getBoundingClientRect().height >= 39.5), 'D-27: the five type tabs are 40px tall on the phone', tabs.map(b => Math.round(b.getBoundingClientRect().height)).join());
+          closeTxnModal(); blur();
+        }
+
+        // D-28: a blank transfer description fills itself.
+        const before = new Set(state.transactions.map(t => t.id));
+        const added = () => state.transactions.filter(t => !before.has(t.id));
+        const xferSave = async (from, to, amt, desc, recv) => {
+          openTxnModal(); setType('transfer', $('#tab-transfer')); put('txn-account', from); put('txn-to-account', to); put('txn-date', localDateStr());
+          put('txn-amount', amt); if (recv) put('txn-amount-recv', recv); put('txn-desc', desc); await wait(20);
+          await saveTransaction(); await wait(20);
+        };
+        await xferSave('DBS Checking', 'OCBC Savings', '25', '');
+        let got = added();
+        ok(got.length === 2 && got.find(t => t.account === 'DBS Checking' && t.type === 'expense')?.description === 'To OCBC Savings', 'D-28: DBS → OCBC with no description saves as "To OCBC Savings"', got.map(t => t.description).join(' | '));
+        got.forEach(t => before.add(t.id));
+        await xferSave('DBS Checking', 'Maybank', '100', '', '317.33');
+        got = added();
+        ok(got.length === 2 && got.every(t => t.description === 'SGD to MYR'), 'D-28: SGD → MYR saves as "SGD to MYR"', got.map(t => t.description).join(' | '));
+        got.forEach(t => before.add(t.id));
+        await xferSave('DBS Checking', 'OCBC Savings', '30', 'Rainy day pot');
+        got = added();
+        ok(got.length === 2 && got.every(t => t.description === 'Rainy day pot'), 'D-28: typed text is kept', got.map(t => t.description).join(' | '));
+        got.forEach(t => before.add(t.id));
+        openTxnModal(); put('txn-amount', '7'); put('txn-desc', ''); await saveTransaction(); await wait(20);
+        ok(!added().length && /Enter a description/.test($('#toast').textContent) && $('#txn-modal').classList.contains('open'), 'D-28: an expense with no description still says "Enter a description"', $('#toast').textContent);
+        closeTxnModal(); blur();
+        state.transactions = keepT.slice(); saveState(); renderAll();
+
+        // D-29: Back up now in the menu: the same file as Settings, and the phone menu closes.
+        const realBackup = window.exportFullBackup;
+        let backups = 0;
+        window.exportFullBackup = () => { backups++; };
+        const nb = $('#nav-backup');
+        if (phone) toggleSidebar();
+        nb.click();
+        ok(backups === 1 && !$('.sidebar').classList.contains('open'), 'D-29: Menu › Back up now makes the backup, with the menu closed', `${backups} backup(s), menu ${$('.sidebar').className}`);
+        $('[data-lkey="set_backup_btn"]').click();
+        ok(backups === 2, 'D-27: Settings › Back up now makes the same backup');
+        window.exportFullBackup = realBackup;
+        ok(/Back up now/.test(nb.textContent) && $('svg.line-ico', nb) && !$('.nav-item.active#nav-backup'), 'D-29: it reads "Back up now", with its line icon, and never turns active');
+        ok($('[data-lkey="set_backup_btn"]').textContent === 'Back up now' && !/⬇/.test($('[data-lkey="set_backup_btn"]').textContent), 'D-27: Settings says "Back up now", with no ⬇');
+
+        // D-30 and D-27: Pay from Home, Mark paid on Bills. Pay dates the payment
+        // from its row's own due date, never the month bar, and shows only on
+        // bills due in today's month (the CEO's call until Finance's M-4). Each
+        // case sets the page's clock to a fixed day of this month while Home is
+        // drawn and Pay is tapped, so the checks hold on any day they run.
+        const RealDate = Date;
+        const onDay = (ymd, fn) => {
+          const [y, m, d] = ymd.split('-').map(Number), at = new RealDate(y, m - 1, d, 12).getTime();
+          function FakeDate(...a) { return new.target ? (a.length ? new RealDate(...a) : new RealDate(at)) : RealDate(); }
+          Object.assign(FakeDate, { now: RealDate.now, parse: RealDate.parse, UTC: RealDate.UTC });
+          FakeDate.prototype = RealDate.prototype;
+          window.Date = FakeDate;
+          try { return fn(); } finally { window.Date = RealDate; }
+        };
+        const NEXT = nextMonthKey(M0), on = d => `${M0}-${String(d).padStart(2, '0')}`;
+        // Home on day `ymd` with `inView` on the month bar: the Next 14 days rows,
+        // and with `tap`, Pay tapped on that bill and what the form then holds.
+        const home = (ymd, inView, tap, { lang = 'en', keep = false } = {}) => onDay(ymd, () => {
+          blur(); state.filterMonth = inView; state.language = lang; renderAll(); nav('dashboard'); renderProOverview();
+          const els = $$('#pro-overview .pro-next-list .pro-row');
+          const rows = els.map(r => {
+            const p = $('.pr-pay', r), s = $('.pr-name', r);
+            return { name: s ? s.firstChild.textContent.trim() : '', text: r.textContent.replace(/\s+/g, ' ').trim(),
+                     pay: p && { el: p, text: p.textContent.trim(), aria: p.getAttribute('aria-label') } };
+          });
+          const out = { today: localDateStr(), inView: state.filterMonth, rows,
+                        fit: document.documentElement.scrollWidth <= innerWidth + 1 && els.every(r => r.getBoundingClientRect().right <= innerWidth + 1) };
+          const row = tap && rows.find(r => r.name === tap);
+          if (row && row.pay) {
+            const n0 = state.transactions.length;
+            row.pay.el.click();
+            out.form = { open: $('#txn-modal').classList.contains('open'), date: $('#txn-date').value, desc: $('#txn-desc').value, amount: $('#txn-amount').value,
+                         cursor: document.activeElement === $('#txn-amount'), added: state.transactions.length - n0 };
+            if (!keep) { closeTxnModal(); blur(); }
+          }
+          if (lang !== 'en') { state.language = 'en'; renderAll(); }
+          return out;
+        });
+        const payOf = (h, name) => { const r = h.rows.find(x => x.name === name); return r && r.pay; };
+        const listed = (h, name) => h.rows.some(r => r.name === name);
+        const rowsOf = h => h.rows.map(r => r.text).join(' | ');
+
+        // On the 9th: Electricity (amount varies) late since the 3rd, Phone plan due the 14th, a note due the 11th.
+        state.transactions = keepT.slice();
+        state.bills = [
+          { id: 'w1-elec', name: 'Electricity', amount: 120, currency: 'SGD', category: 'Bills', account: 'DBS Checking', dueDay: 3, amountVaries: true, isActive: true, notes: '' },
+          { id: 'w1-phone', name: 'Phone plan', amount: 40, currency: 'SGD', category: 'Bills', account: 'DBS Checking', dueDay: 14, amountVaries: false, isActive: true, notes: '' }];
+        state.notes = [{ id: 'w1-note', created: new Date().toISOString(), doneAt: '', txnId: '', pinned: false, account: '', text: 'Pay road tax', kind: 'expense', amount: 450, currency: 'SGD', dueDate: on(11) }];
+        const ctl = home(on(9), M0, 'Phone plan');
+        ok(ctl.today === on(9) && payOf(ctl, 'Electricity') && payOf(ctl, 'Phone plan') && payOf(ctl, 'Electricity').text === 'Pay' && payOf(ctl, 'Phone plan').aria === 'Pay Phone plan',
+           'D-30: each bill due this month in Next 14 days has Pay, late or not', `${ctl.today}: ${rowsOf(ctl)}`);
+        ok(listed(ctl, 'Pay road tax') && !payOf(ctl, 'Pay road tax'), 'D-30: a note in Next 14 days has no Pay', rowsOf(ctl));
+        ok(ctl.fit, 'D-30: the rows with Pay fit the screen');
+        ok(ctl.form && ctl.form.open && ctl.form.desc === 'Phone plan' && +ctl.form.amount === 40 && !ctl.form.cursor && ctl.form.added === 0,
+           'D-30, D-26: Pay on a fixed bill opens the filled-in form, keeps the keyboard down, and adds nothing until Save', JSON.stringify(ctl.form));
+        ok(ctl.form && ctl.form.date === on(9), `D-30: (control) this month in view, Phone plan due the 14th: Pay dates it today, ${on(9)}`, ctl.form && ctl.form.date);
+        // ...and 200 ms later, after the dialogs' focus fallback (150 ms), as a real tap would see it.
+        home(on(9), M0, 'Phone plan', { keep: true });
+        await wait(200);
+        ok($('#txn-modal').classList.contains('open') && document.activeElement !== $('#txn-amount') && $('#txn-modal').contains(document.activeElement),
+           'D-26: 200 ms after Pay on a fixed bill, the keyboard is still down and the focus is in the dialog', document.activeElement && (document.activeElement.id || document.activeElement.className));
+        closeTxnModal(); blur();
+        const vary = home(on(9), M0, 'Electricity');
+        ok(vary.form && vary.form.cursor && vary.form.amount === '' && vary.form.added === 0, 'D-26: Pay on a bill whose amount varies puts the cursor in Amount', JSON.stringify(vary.form));
+        ok(vary.form && vary.form.date === on(3), `D-30: Pay on a bill late since the 3rd dates it the 3rd, ${on(3)}`, vary.form && vary.form.date);
+        // The reviewer's case A: another month on the month bar changes nothing.
+        [[M1, 'last month'], [prevMonthKey(M1), 'two months back'], [NEXT, 'next month']].forEach(([inView, word]) => {
+          const a = home(on(9), inView, 'Phone plan'), late = home(on(9), inView, 'Electricity');
+          ok(a.inView === inView && a.form && a.form.date === on(9) && late.form && late.form.date === on(3),
+             `D-30: ${word} in view (${inView}): Pay still dates Phone plan ${on(9)} and the late Electricity ${on(3)}, both in this month`,
+             `${a.inView}: ${a.form && a.form.date}, ${late.form && late.form.date}`);
+        });
+        // …and Save books it in this month: this month's Phone plan is paid, last month's is as it was.
+        // (Phone plan alone: Electricity, varying, same category and account, would claim this payment too.)
+        state.bills = state.bills.filter(b => b.id === 'w1-phone');
+        const paidIn = mk => (pfmtMatchBills(state.bills, state.transactions, mk, 'SGD')['w1-phone'] || {}).date;
+        const lastBefore = paidIn(M1);
+        home(on(9), M1, 'Phone plan', { keep: true });
+        await saveTransaction(); await wait(20);
+        const saved = state.transactions.filter(t => t.description === 'Phone plan' && +t.amount === 40).map(t => t.date);
+        ok(saved.join() === on(9) && paidIn(M0) === on(9) && paidIn(M1) === lastBefore, `D-30: with last month in view, Pay then Save pays this month's Phone plan (${on(9)}), not last month's`,
+           `saved ${saved.join() || 'nothing'}; this month ${paidIn(M0)}, last month ${paidIn(M1)} (was ${lastBefore})`);
+
+        // The reviewer's case B: on the 28th, Phone plan (due the 3rd) was paid on
+        // the 3rd, so next month's, due the 3rd, is listed. It has no Pay, so a
+        // second payment can't land in this month; this month's late Gym keeps Pay.
+        state.bills = [
+          { id: 'w1-phone', name: 'Phone plan', amount: 40, currency: 'SGD', category: 'Bills', account: 'DBS Checking', dueDay: 3, amountVaries: false, isActive: true, notes: '' },
+          { id: 'w1-gym', name: 'Gym', amount: 30, currency: 'SGD', category: 'Sport', account: 'DBS Checking', dueDay: 20, amountVaries: false, isActive: true, notes: '' }];
+        state.notes = [];
+        state.transactions = keepT.concat([{ id: 'w1-paid', date: on(3), type: 'expense', category: 'Bills', amount: 40, currency: 'SGD', account: 'DBS Checking',
+                                             description: 'Phone plan', notes: '', created: on(3) + ' 09:00:00' }]);
+        const soon = upcomingItems(state.bills, state.transactions, [], on(28), 'SGD', 14).filter(i => i.kind === 'bill').map(i => `${i.name} ${i.date}`).join(', ');
+        ok(soon === `Gym ${on(20)}, Phone plan ${NEXT}-03`, `(set-up) on the 28th, Next 14 days lists Gym (late since the 20th) and next month's Phone plan (${NEXT}-03)`, soon);
+        [[M0, 'this month'], [M1, 'last month']].forEach(([inView, word]) => {
+          const b = home(on(28), inView, 'Phone plan');
+          ok(listed(b, 'Phone plan') && !payOf(b, 'Phone plan') && !b.form && payOf(b, 'Gym') && b.fit,
+             `D-30: on the 28th, ${word} in view: next month's Phone plan is listed without Pay; this month's late Gym has it`, rowsOf(b));
+        });
+        const gym = home(on(28), M0, 'Gym');
+        ok(gym.form && gym.form.date === on(20), `D-30: Pay on Gym, late since the 20th, dates it ${on(20)}`, gym.form && gym.form.date);
+        const zhB = home(on(28), M0, null, { lang: 'zh' });
+        ok(listed(zhB, 'Phone plan') && !payOf(zhB, 'Phone plan') && payOf(zhB, 'Gym') && payOf(zhB, 'Gym').text === '付款' && payOf(zhB, 'Gym').aria === '支付Gym' && zhB.fit,
+           'D-30: in 中文 too, next month\'s Phone plan has no 付款, and this month\'s Gym has it', rowsOf(zhB));
+
+        // Bills: Mark paid (D-27), dated from its own row's month, as before.
+        state.transactions = keepT.slice();
+        state.bills = [
+          { id: 'w1-elec', name: 'Electricity', amount: 120, currency: 'SGD', category: 'Bills', account: 'DBS Checking', dueDay: 3, amountVaries: true, isActive: true, notes: '' },
+          { id: 'w1-phone', name: 'Phone plan', amount: 40, currency: 'SGD', category: 'Bills', account: 'DBS Checking', dueDay: 14, amountVaries: false, isActive: true, notes: '' }];
+        state.filterMonth = M0; renderAll(); nav('bills'); await wait(10);
+        const logs = $$('#view-bills .bill-log');
+        ok(logs.length === 2 && logs.every(b => b.textContent.trim() === 'Mark paid' && b.title === t('bills_log_hint') && /^Mark paid: /.test(b.getAttribute('aria-label'))), 'D-27: Bills says "Mark paid", with its hint', logs.map(b => b.textContent.trim() + ' / ' + b.title).join(' | '));
+        state.filterMonth = M1; renderAll(); nav('bills'); await wait(10);
+        const lastLog = $$('#view-bills .bill-log').find(b => /Phone plan/.test(b.getAttribute('aria-label')));
+        blur(); if (lastLog) lastLog.click();
+        ok(lastLog && $('#txn-date').value === `${M1}-14`, `D-30: (as before) Mark paid on Bills with last month in view dates its Phone plan the due day, ${M1}-14`, $('#txn-date').value);
+        closeTxnModal(); blur();
+        // …but no Mark paid on a later month's rows, as for Pay on Home (the CEO's call
+        // until M-4): on the 28th it would date next month's bill today, in this month.
+        const billsOn = (ymd, inView, lang = 'en') => onDay(ymd, () => {
+          state.filterMonth = inView; state.language = lang; renderAll(); nav('bills');
+          const rows = $$('#bills-list .bill-row');
+          const out = { logs: rows.map(r => { const b = $('.bill-log', r); return b ? b.textContent.trim() : ''; }),
+                        unpaid: rows.filter(r => !r.matches('.is-paid, .is-paused, .is-notyet')).length,
+                        fit: document.documentElement.scrollWidth <= innerWidth + 1 && rows.every(r => r.getBoundingClientRect().right <= innerWidth + 1) };
+          if (lang !== 'en') { state.language = 'en'; renderAll(); }
+          return out;
+        });
+        const marks = (b, word) => b.logs.filter(l => l === word).length;
+        [['en', 'Mark paid', 'English'], ['zh', '标记已付', '中文']].forEach(([lang, word, name]) => {
+          const later = billsOn(on(28), NEXT, lang), now = billsOn(on(28), M0, lang), before = billsOn(on(28), M1, lang);
+          ok(later.unpaid === 2 && later.logs.every(l => !l) && later.fit, `D-30: on the 28th with next month in view (${name}), its 2 unpaid bills show no ${word}`, JSON.stringify(later));
+          ok(now.unpaid === 2 && marks(now, word) === 2 && before.unpaid >= 1 && marks(before, word) === before.unpaid,
+             `D-30: (as before) this month and last month keep ${word} on every unpaid bill (${name})`, JSON.stringify([now, before]));
+        });
+
+        // D-34: the version, the About line and What's new.
+        const label = versionLabel();
+        ok(label === `PFMT v${APP_VERSION.v} · ${fmtVersionDate(APP_VERSION.date)}` && $('#l-version').textContent === label, 'D-34: the sign-in screen shows the newest version and its date', $('#l-version').textContent);
+        nav('settings');
+        const aboutShown = ['account', 'prefs', 'alerts', 'data', 'security'].map(g => { setSettingsGroup(g); const r = $('#set-about').getBoundingClientRect(); return r.height >= 43.5 && $('#set-about-ver').textContent === label; });
+        ok(aboutShown.every(Boolean), 'D-34: the About line shows the version under every Settings tab, 44px tall', aboutShown.join());
+        ok($('#set-about').getAttribute('aria-label') === `What's new in PFMT v${APP_VERSION.v}`, 'D-34: the About line says what it opens', $('#set-about').getAttribute('aria-label'));
+        $('#set-about').click();
+        const wnm = $('#whatsnew-modal');
+        ok(wnm.classList.contains('open') && $$('#wn-body .wn-ver').length === WHATS_NEW.length && $('#wn-body .wn-ver-h').textContent.startsWith(`v${APP_VERSION.v} `), 'D-34: What\'s new lists every version, newest first', $('#wn-body').textContent.slice(0, 80));
+        ok($('.modal', wnm).getBoundingClientRect().right <= innerWidth + 1 && !$('.form-actions', wnm), 'D-34: the window fits the screen, with no Save bar');
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        ok(!wnm.classList.contains('open'), 'D-34: Escape closes What\'s new');
+        openWhatsNew(); wnm.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        ok(!wnm.classList.contains('open'), 'D-34: a click on the backdrop closes it');
+        openWhatsNew(); $('.modal-close', wnm).click();
+        ok(!wnm.classList.contains('open'), 'D-34: ✕ closes it');
+
+        // D-34: "Updated to v…", once.
+        const card = $('#wn-card'), seenKey = 'pfmt_seen_version';
+        ok(card.parentElement === $('.content') && card === $('.content').firstElementChild && card.hidden, 'D-34: the Updated card sits first in the page, hidden until an update');
+        nav('dashboard');
+        localStorage.setItem(seenKey, WHATS_NEW[2].v); maybeShowUpdated();
+        const cr = card.getBoundingClientRect();
+        ok(!card.hidden && cr.height > 0 && $('#wn-card-title').textContent === `Updated to v${APP_VERSION.v}` && !$('#wn-card-more').hidden
+           && $('#wn-card-more').textContent === "Plus 1 earlier update you haven't seen." && $$('#wn-card-list li').length === APP_VERSION.en.length,
+           'D-34: after skipping one version, the card shows the newest lines and "Plus 1 earlier update"', card.textContent.replace(/\s+/g, ' ').slice(0, 160));
+        ok(localStorage.getItem(seenKey) === APP_VERSION.v, 'D-34: it is marked seen as it shows');
+        ok(cr.right <= innerWidth + 1 && document.documentElement.scrollWidth <= innerWidth + 1, 'D-34: the card fits the screen');
+        if (phone) ok($$('.wn-card-acts .btn', card).every(b => b.getBoundingClientRect().height >= 39.5), 'D-34: Got it and See all changes are 40px tall on the phone');
+        state.language = 'zh'; applyLanguage();
+        ok($('#wn-card-title').textContent === `已更新到 v${APP_VERSION.v}` && $('#l-version').textContent === `PFMT v${APP_VERSION.v} · ${APP_VERSION.date.slice(0, 4)}年${+APP_VERSION.date.slice(5, 7)}月${+APP_VERSION.date.slice(8)}日`
+           && $('#nav-backup').textContent.includes('立即备份') && $('[data-lkey="set_backup_btn"]').textContent === '立即备份' && $('[data-lkey="wn_got_it"]').textContent === '知道了',
+           'D-34, D-29: in 中文 the card, the version, Back up now and Got it change language', `${$('#wn-card-title').textContent} · ${$('#l-version').textContent}`);
+        state.language = 'en'; applyLanguage();
+        $('[data-lkey="wn_got_it"]').click();
+        ok(card.hidden, 'D-34: Got it closes the card');
+        maybeShowUpdated();
+        ok(card.hidden, 'D-34: and it doesn\'t come back');
+        localStorage.setItem(seenKey, WHATS_NEW[1].v); maybeShowUpdated();
+        ok(!card.hidden && $('#wn-card-more').hidden, 'D-34: one version behind: no "Plus" line');
+        $('[data-lkey="wn_see_all"]').click();
+        ok(card.hidden && wnm.classList.contains('open'), 'D-34: See all changes closes the card and opens What\'s new');
+        closeWhatsNew();
+        // Never over the sign-in screen or the PIN lock.
+        localStorage.setItem(seenKey, WHATS_NEW[1].v);
+        const ol = $('#login-overlay'); ol.style.display = 'flex'; showAuthPanel('pinlock');
+        maybeShowUpdated();
+        ok(card.hidden && localStorage.getItem(seenKey) === WHATS_NEW[1].v, 'D-34: with the PIN lock on screen, nothing shows and nothing is marked seen');
+        ol.style.display = 'none'; showAuthPanel('login');
+        localStorage.setItem(seenKey, APP_VERSION.v);
+
+        state.transactions = keepT; state.accounts = keepA; state.bills = keepBills; state.notes = keepNotes;
+        state.balancesMasked = keepMask; state.userId = keepUser; state.filterMonth = keepMonth; saveState(); renderAll();
       }
 
       // ── Empty states ────────────────────────────────────────────────────

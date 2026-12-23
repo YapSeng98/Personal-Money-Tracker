@@ -67,6 +67,7 @@ const API = new Function('state', 'sb', `
   let _flushing = null, _flushAgain = false;
   const _loadSinks = new Set();
   const saveState = () => {};
+  const takeNewDeviceCopy = () => false;   // one tab here: no other tab's copy to read first (release1.test.js has those)
   const renderSyncBadge = () => {};
   const noteRefusal = () => {};
   let __n = 0;
