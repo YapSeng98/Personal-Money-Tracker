@@ -5,8 +5,14 @@
 //   • With a signed-in user's JWT — the app calls this right after an expense is
 //     recorded, and from the "Send test message" / "Check my alerts now" buttons
 //     in Settings. Scope is that one user.
-//   • With the x-pfmt-cron-secret header — the nightly pg_cron job calls it with
-//     no user present. Scope is every user who has alerts switched on.
+//   • With the x-pfmt-cron-secret header — the daily pg_cron job (migration
+//     010, 09:00 Singapore) calls it with no user present. Scope is every user
+//     whose chat is linked and who has alerts switched on, split into shards
+//     ({shard, shards} in the body) so each call stays well inside the
+//     function's time limits however many people use PFMT.
+//
+// Alerts go only to the chat linked to the account in telegram_links (M-05):
+// a chat id typed into preferences before M-05 is no longer read.
 //
 // The bot token lives only here, as an Edge Function secret. The app never holds
 // it: a page served from GitHub Pages cannot keep a secret, and the token is
@@ -22,7 +28,11 @@
 //   bundles; pfmt-telegram imports it too, so after any change to the shared
 //   rules redeploy BOTH functions.
 //
-// Secrets it needs:  TELEGRAM_BOT_TOKEN, PFMT_CRON_SECRET
+// Secrets it needs:  TELEGRAM_BOT_TOKEN. The daily run's secret lives only in
+//   Vault (migration 010 makes it there, and nobody ever sees it); the header
+//   is checked against it by public.pfmt_cron_secret_ok, which only the
+//   service role may call. PFMT_CRON_SECRET is no longer read.
+// Needs migration 012 (telegram_links, pfmt_usage); the daily run needs 010.
 // See TELEGRAM_SETUP.md for the one-time setup.
 
 // The money maths, copied verbatim from index.html — see that file's
@@ -38,7 +48,11 @@ const SUPABASE_URL  = Deno.env.get('SUPABASE_URL') ?? '';
 const SERVICE_KEY   = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ??
                       Deno.env.get('SUPABASE_SECRET_KEY') ?? '';
 const BOT_TOKEN     = Deno.env.get('TELEGRAM_BOT_TOKEN') ?? '';
-const CRON_SECRET   = Deno.env.get('PFMT_CRON_SECRET') ?? '';
+// Per-person limit (M-03): calls from the app a day (one after each expense,
+// plus Check my alerts now and Send test message). A heavy day is a few dozen.
+const CHECKS_PER_DAY = 300;
+// The daily run: users handled at once within one call, and the most shards.
+const AT_ONCE = 4, MAX_SHARDS = 16;
 
 // The book is kept in Singapore time. The cron job fires on a UTC clock, and
 // "today" there is still yesterday here for the first eight hours of it — which
@@ -112,20 +126,39 @@ function todayInTz() {
   return new Date(Date.now() + TZ_OFFSET_MIN * 60000).toISOString().slice(0, 10);
 }
 
-// Compares the cron secret without leaking its length or contents through how
-// long the comparison takes.
-function constantTimeEqual(a: string, b: string) {
-  if (a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return diff === 0;
+// The daily run's header, checked against the secret in Vault (migration
+// 010). Only a 64-hex header is even asked about. The comparison is done in
+// the database on SHA-256 digests, so its time says nothing about the secret.
+async function isCronCall(header: string) {
+  if (!/^[0-9a-f]{64}$/.test(header)) return false;
+  const res = await db('rpc/pfmt_cron_secret_ok', { method: 'POST', body: JSON.stringify({ candidate: header }) });
+  if (!res.ok) { console.error('pfmt-notify cron check:', res.status); return false; }
+  return (await res.json()) === true;
+}
+
+// One more use of a limited thing; returns the count so far (migration 012).
+// A counter that can't be reached (logged) never stops anyone.
+async function countUse(subject: string, kind: string, bucket: string): Promise<number> {
+  try {
+    const res = await db('rpc/pfmt_count_use', { method: 'POST', body: JSON.stringify({ p_subject: subject, p_kind: kind, p_bucket: bucket }) });
+    if (!res.ok) throw new Error(`pfmt_count_use → ${res.status}`);
+    return Number(await res.json()) || 0;
+  } catch (e) { console.error('pfmt-notify usage:', e); return 0; }
+}
+
+// Runs `work` over `items`, at most `n` at a time.
+async function pool<T>(items: T[], n: number, work: (x: T) => Promise<void>) {
+  let next = 0;
+  await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => {
+    while (next < items.length) await work(items[next++]);
+  }));
 }
 
 // Telegram's own refusal ("chat not found") is the one error worth showing
 // the person as it is; anything else is logged and answered in plain words.
 class TelegramError extends Error {}
 
-async function sendTelegram(chatId: string, text: string) {
+async function sendTelegram(chatId: string, text: string, retried = false): Promise<unknown> {
   const res = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
     method : 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -133,6 +166,13 @@ async function sendTelegram(chatId: string, text: string) {
                               disable_web_page_preview: true })
   });
   const body = await res.json().catch(() => ({}));
+  // Too many messages at once (the daily run, many users): Telegram says how
+  // long to wait. Wait once, up to 5 seconds, then try again.
+  const wait = Number(body?.parameters?.retry_after);
+  if (res.status === 429 && !retried && wait > 0 && wait <= 5) {
+    await new Promise(r => setTimeout(r, wait * 1000));
+    return await sendTelegram(chatId, text, true);
+  }
   if (!res.ok || body.ok === false) {
     // Telegram's own description is far more useful than the status code —
     // "chat not found" means the user never messaged the bot, which is the
@@ -164,10 +204,11 @@ async function unclaim(userId: string, kind: string, key: string) {
 // ── the work, for one user ─────────────────────────────────────────────────
 
 type Pref = {
-  user_id: string; currency: string; telegram_chat_id: string;
+  user_id: string; currency: string;
   notify_budget: boolean; notify_bills: boolean; bill_lead_days: number;
   display_name: string | null;
 };
+const PREF_COLS = 'user_id,currency,notify_budget,notify_bills,bill_lead_days,display_name';
 
 // Opens every message. Skipped entirely when no display name is set — "Dear ,"
 // reads worse than no greeting at all.
@@ -193,10 +234,10 @@ function dateLabel(iso: string) {
 //               noise with no new expense behind it.
 type Scope = { kind: 'expense' | 'manual' | 'cron'; category?: string; currency?: string };
 
-async function runForUser(pref: Pref, mode: string, today: string, month: string,
+// `chat` is the chat linked to this user (telegram_links), never one typed.
+async function runForUser(pref: Pref, chat: string, mode: string, today: string, month: string,
                           scope: Scope = { kind: 'manual' }) {
-  const chat = (pref.telegram_chat_id ?? '').trim();
-  if (!chat) return { sent: 0, skipped: 'no chat id' };
+  if (!chat) return { sent: 0, skipped: 'not linked' };
   const fallbackCur = pref.currency || 'SGD';
 
   if (mode === 'test') {
@@ -399,24 +440,42 @@ Deno.serve(async (req) => {
   const mode = body.mode === 'test' ? 'test' : 'check';
 
   const cronHeader = req.headers.get('x-pfmt-cron-secret') ?? '';
-  const isCron = CRON_SECRET.length > 0 && constantTimeEqual(cronHeader, CRON_SECRET);
 
   try {
-    // ── cron: every user who asked for alerts ──
-    if (isCron) {
+    // ── cron: every linked user who asked for alerts, in this shard ──
+    if (cronHeader && await isCronCall(cronHeader)) {
       const today = todayInTz();
       const month = today.slice(0, 7);
-      const prefs = await dbGet(
-        'preferences?select=user_id,currency,telegram_chat_id,notify_budget,notify_bills,bill_lead_days,display_name' +
-        '&telegram_chat_id=neq.&or=(notify_budget.eq.true,notify_bills.eq.true)') as Pref[];
+      const shards = Math.min(MAX_SHARDS, Math.max(1, Math.floor(Number(body.shards)) || 1));
+      const shard = Math.floor(Number(body.shard)) || 0;
+      if (shard < 0 || shard >= shards) return json({ error: 'shard out of range' }, 400);
+      // A user's shard is the first hex digit of their id: fixed, so a user
+      // is in exactly one shard of every run.
+      const shardOf = (id: string) => (parseInt(id[0], 16) || 0) % shards;
+      const links = (await dbGetAll('telegram_links?chat_id=not.is.null&select=user_id,chat_id&order=user_id.asc') as { user_id: string; chat_id: string }[])
+        .filter(l => shardOf(l.user_id) === shard);
+      const chatOf = new Map(links.map(l => [l.user_id, l.chat_id]));
+      const prefs: Pref[] = [];
+      for (let i = 0; i < links.length; i += 100) {
+        prefs.push(...await dbGet(`preferences?user_id=in.(${links.slice(i, i + 100).map(l => l.user_id).join(',')})` +
+                                  `&or=(notify_budget.eq.true,notify_bills.eq.true)&select=${PREF_COLS}`) as Pref[]);
+      }
       let sent = 0;
       const failures: string[] = [];
-      for (const p of prefs) {
-        // One user's bad chat id must not stop everybody else's alerts.
-        try { sent += (await runForUser(p, 'check', today, month, { kind: 'cron' })).sent; }
+      await pool(prefs, AT_ONCE, async p => {
+        // One user's bad chat must not stop everybody else's alerts. (The
+        // count is added after the await: `sent += await …` would read `sent`
+        // first and lose what other users added meanwhile.)
+        try { const r = await runForUser(p, chatOf.get(p.user_id) ?? '', 'check', today, month, { kind: 'cron' }); sent += r.sent; }
         catch (e) { console.error('pfmt-notify cron:', p.user_id, e); failures.push(`${p.user_id}: ${(e as Error).message}`); }
+      });
+      // Usage counts older than a week are of no more use (shard 0 clears them).
+      if (shard === 0) {
+        const week = new Date(Date.now() + TZ_OFFSET_MIN * 60000 - 7 * 86400000).toISOString().slice(0, 10);
+        const res = await db(`pfmt_usage?bucket=lt.${week}`, { method: 'DELETE' });
+        if (!res.ok) console.error('pfmt-notify usage clean-up:', res.status);
       }
-      return json({ ok: true, users: prefs.length, sent, failures });
+      return json({ ok: true, shard, shards, users: prefs.length, sent, failures });
     }
 
     // ── user: verify the JWT, then act only for that user ──
@@ -429,10 +488,16 @@ Deno.serve(async (req) => {
     const user = await who.json();
     if (!user?.id) return json({ error: 'Session is not valid' }, 401);
 
-    const prefs = await dbGet(
-      `preferences?user_id=eq.${user.id}` +
-      '&select=user_id,currency,telegram_chat_id,notify_budget,notify_bills,bill_lead_days,display_name') as Pref[];
+    if (await countUse(user.id, 'notify', todayInTz()) > CHECKS_PER_DAY) {
+      // `limit` is the number the app's message shows (batch3-m-wording.md §7).
+      return json({ error: `That's ${CHECKS_PER_DAY} alert checks today, the most for one day. Alerts work again tomorrow.`, limit: CHECKS_PER_DAY }, 429);
+    }
+    const [prefs, links] = await Promise.all([
+      dbGet(`preferences?user_id=eq.${user.id}&select=${PREF_COLS}`) as Promise<Pref[]>,
+      dbGet(`telegram_links?user_id=eq.${user.id}&chat_id=not.is.null&select=chat_id`) as Promise<{ chat_id: string }[]>
+    ]);
     if (!prefs.length) return json({ error: 'No preferences row for this account' }, 400);
+    if (!links.length) return json({ error: "Telegram isn't linked. In Settings → Alerts, tap Link Telegram." }, 409);
 
     // The browser knows the user's real local date; trust it when it looks like
     // one, and fall back to the book's timezone when it does not.
@@ -446,7 +511,7 @@ Deno.serve(async (req) => {
     const scope: Scope = category
       ? { kind: 'expense', category, currency }
       : { kind: 'manual' };
-    const r = await runForUser(prefs[0], mode, today, month, scope);
+    const r = await runForUser(prefs[0], links[0].chat_id, mode, today, month, scope);
     return json({ ok: true, ...r });
   } catch (e) {
     // The detail (a query path, a database message) goes to the log, not to

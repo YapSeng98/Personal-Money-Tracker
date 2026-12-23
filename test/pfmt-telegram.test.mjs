@@ -8,14 +8,18 @@
  *   • choosing the account (the hint, else what was used before, else the
  *     usual one) and the category (what was used before for the same thing);
  *   • the webhook: refused without Telegram's secret; a chat linked to no
- *     account, or to two, adds nothing; a message is logged in the right
- *     account and currency with today's date and is replied to; undo takes
- *     the last one back; setup registers the webhook only for a signed-in user.
+ *     account adds nothing; a message is logged in the right account and
+ *     currency with today's date and is replied to; undo takes the last one
+ *     back.
+ *   • Link Telegram (M-05): a one-time code, 10 minutes, private chats only,
+ *     a chat belongs to one account and a code moves it; tries and daily
+ *     limits (M-03); the webhook is registered with the service key only.
  *   • money in (S-02, Finance's rule): a payback only when the book shows the
  *     person owes about that much (≤ 1.25×); a claim paid back always goes in
  *     Claims; anything else is income; no existing row is ever changed.
  */
-import { parseQuickAdd, chooseAccount, pickAccount, chooseCategory, topUpInto, withdrawalFrom, owedItems, findOwed, sameSecret, webhookSecret } from '../supabase/functions/pfmt-telegram/parse.js';
+import { parseQuickAdd, chooseAccount, pickAccount, chooseCategory, topUpInto, withdrawalFrom, owedItems, findOwed, sameSecret, webhookSecret,
+         newLinkCode, readLinkCode, linkCodeHash, LINK_ALPHABET } from '../supabase/functions/pfmt-telegram/parse.js';
 import { pfmtBudgetSpent } from '../supabase/functions/_shared/shared-money-rules.js';
 import fs from 'node:fs';
 
@@ -173,7 +177,15 @@ let handler = null;
 const ENV = { SUPABASE_URL: 'https://proj.supabase.co', SUPABASE_SERVICE_ROLE_KEY: 'svc', TELEGRAM_BOT_TOKEN: 'bot' };
 globalThis.Deno = { env: { get: k => ENV[k] }, serve: h => { handler = h; } };
 const sent = [], inserted = [], deleted = [], hooks = [];
-let PREFS = [{ user_id: 'u1', currency: 'SGD' }];
+// Links (telegram_links), each account's preferences, link codes, and the
+// usage counter (pfmt_usage), as the database would hold them.
+let LINKS = [{ user_id: 'u1', chat_id: '555', source: 'settings' }];
+const PREFS = { u1: { currency: 'SGD', language: 'en' }, u2: { currency: 'SGD', language: 'zh' }, u3: { currency: 'MYR', language: 'en' } };
+let CODES = [];
+const USAGE = {};
+let usageDown = false;
+const prefsAsked = [], linkWrites = [], codeWrites = [], linkCalls = [];
+let linkDown = false, rowCap = 0;
 let ACCOUNTS = ACC;
 const accountsAsked = [];
 const ADDED = [];
@@ -184,12 +196,61 @@ globalThis.fetch = async (url, init = {}) => {
   const u = String(url), J = (b, s = 200) => new Response(JSON.stringify(b), { status: s });
   if (u.includes('/sendMessage')) { sent.push(JSON.parse(init.body)); return J({ ok: true }); }
   if (u.includes('/setWebhook')) { hooks.push(JSON.parse(init.body)); return J({ ok: true }); }
+  if (u.includes('/getMe')) return J({ ok: true, result: { username: 'pfmt_test_bot' } });
   if (u.includes('/auth/v1/user')) return init.headers.Authorization === 'Bearer good-jwt' ? J({ id: 'u1' })
                                      : init.headers.Authorization === 'Bearer other-jwt' ? J({ id: 'u2' }) : J({}, 401);
-  if (u.includes('/rest/v1/preferences')) return J(u.includes('telegram_chat_id=eq.555') ? PREFS : []);
+  if (u.includes('/rest/v1/preferences')) {
+    prefsAsked.push(u);
+    const id = (u.match(/user_id=eq\.([^&]+)/) || [])[1];
+    return J(PREFS[id] ? [PREFS[id]] : []);
+  }
+  if (u.includes('/rest/v1/rpc/pfmt_count_use')) {
+    if (usageDown) return J({ message: 'down' }, 500);
+    const b = JSON.parse(init.body), k = `${b.p_subject}|${b.p_kind}|${b.p_bucket}`;
+    USAGE[k] = (USAGE[k] || 0) + 1;
+    return J(USAGE[k]);
+  }
+  if (u.includes('/rest/v1/telegram_links')) {
+    // The function only reads links; every link write goes through pfmt_link_chat.
+    if (init.method && init.method !== 'GET') { linkWrites.push(u); return J({ message: 'not allowed' }, 405); }
+    const q = new URL(u).searchParams, eq = k => (q.get(k) || '').replace(/^eq\./, '');
+    return J(LINKS.filter(l => l.chat_id !== null && l.chat_id === decodeURIComponent(eq('chat_id'))).map(l => ({ user_id: l.user_id })));
+  }
+  // pfmt_link_chat (migration 012), as the SQL does it, in one go: use up a
+  // fresh code, move the chat off another account, give it to the code's.
+  if (u.includes('/rest/v1/rpc/pfmt_link_chat')) {
+    const { p_code_hash, p_chat_id } = JSON.parse(init.body);
+    linkCalls.push({ p_code_hash, p_chat_id });
+    if (linkDown) return J({ message: 'boom' }, 500);   // the transaction failed: nothing changed
+    const now = new Date(Date.now()).toISOString();
+    const hit = CODES.find(c => c.code_hash === p_code_hash && c.expires_at > now);
+    if (!hit) return J([]);
+    CODES = CODES.filter(c => c !== hit);
+    const held = LINKS.find(l => l.chat_id === p_chat_id);
+    const moved = !!held && held.user_id !== hit.user_id;
+    if (moved) LINKS = LINKS.map(l => l === held ? { ...l, chat_id: null, moved_at: now } : l);
+    LINKS = [...LINKS.filter(l => l.user_id !== hit.user_id), { user_id: hit.user_id, chat_id: p_chat_id, linked_at: now, moved_at: null, source: 'code' }];
+    return J([{ linked_user: hit.user_id, moved }]);
+  }
+  if (u.includes('/rest/v1/telegram_link_codes')) {
+    if (init.method === 'POST') {
+      const row = JSON.parse(init.body);
+      codeWrites.push({ u, body: row, prefer: init.headers.Prefer });
+      if (CODES.some(c => c.code_hash === row.code_hash && c.user_id !== row.user_id)) return J({ code: '23505' }, 409);
+      CODES = [...CODES.filter(c => c.user_id !== row.user_id), row];
+      return new Response(null, { status: 201 });
+    }
+    if (init.method === 'DELETE') {
+      const q = new URL(u).searchParams, hash = q.get('code_hash').replace(/^eq\./, ''), after = q.get('expires_at').replace(/^gt\./, '');
+      const hit = CODES.filter(c => c.code_hash === hash && c.expires_at > after);
+      CODES = CODES.filter(c => !hit.includes(c));
+      return J(/return=representation/.test(init.headers.Prefer) ? hit.map(c => ({ user_id: c.user_id })) : []);
+    }
+  }
   if (u.includes('/rest/v1/accounts')) { accountsAsked.push(u); return J(ACCOUNTS); }
   if (u.includes('/rest/v1/transactions')) {
     if (init.method === 'POST') {
+      if (rowCap) return J({ code: '23514', message: `PFMT_LIMIT transactions ${rowCap}`, hint: 'One person can keep up to … rows' }, 400);
       const row = JSON.parse(init.body);
       if (Array.isArray(row) || /on_conflict|resolution=merge/.test(u + JSON.stringify(init.headers || {}))) rewrites.push(u);
       inserted.push(row); ADDED.unshift(row); return new Response(null, { status: 201 });
@@ -211,18 +272,17 @@ globalThis.fetch = async (url, init = {}) => {
 await import('../supabase/functions/pfmt-telegram/index.ts');
 const secret = await webhookSecret('svc');
 ok(secret.length === 48 && secret !== await webhookSecret('other'), 'the webhook secret comes from the service key');
-const tg = (text, chat = 555, s = secret) => handler(new Request('https://fn/pfmt-telegram', {
+const tg = (text, chat = 555, s = secret, type = 'private') => handler(new Request('https://fn/pfmt-telegram', {
   method: 'POST', headers: { 'content-type': 'application/json', 'x-telegram-bot-api-secret-token': s },
-  body: JSON.stringify({ update_id: 1, message: { chat: { id: chat }, text } }) }));
+  body: JSON.stringify({ update_id: 1, message: { chat: { id: chat, type }, text } }) }));
+const NOT_LINKED = "This chat isn't linked to PFMT. In PFMT, open Settings → Alerts → Link Telegram.\n此聊天尚未关联 PFMT。请在 PFMT 中打开 设置 → 提醒 → 关联 Telegram。";
 
 let r = await tg('lunch 12.50', 555, 'wrong');
 ok(r.status === 403 && !inserted.length && !sent.length, 'an update without Telegram\'s secret is refused');
 r = await tg('lunch 12.50', 999);
-ok(r.status === 200 && !inserted.length && /isn't linked/.test(sent[0].text) && /999/.test(sent[0].text), 'a chat linked to no account adds nothing and says which chat id to enter');
-PREFS = [{ user_id: 'u1' }, { user_id: 'u2' }]; sent.length = 0;
-await tg('lunch 12.50');
-ok(!inserted.length && /more than one/.test(sent[0].text), 'a chat linked to two accounts adds nothing');
-PREFS = [{ user_id: 'u1', currency: 'SGD' }]; sent.length = 0;
+ok(r.status === 200 && !inserted.length && sent[0].text === NOT_LINKED, 'M-05 (3): a chat that isn\'t linked adds nothing, and says how to link it, in English then Chinese', sent[0].text);
+ok(!prefsAsked.some(u => u.includes('telegram_chat_id')), 'a chat id typed into preferences is never read: only telegram_links links a chat', prefsAsked.join(' '));
+sent.length = 0;
 const realNow = Date.now; Date.now = () => Date.parse('2026-11-27T18:30:00Z');   // 2:30am on the 28th in Singapore
 r = await tg('lunch 12.50');
 const row = inserted[0];
@@ -590,20 +650,154 @@ ok(/got 46 from alex<\/code>: a payback if Alex owes you about that much, otherw
    && /taxi claim 18\.40<\/code>/.test(sent[0].text) && /<code>salary 4000<\/code>/.test(sent[0].text),
    'the help says what "got … from", "reimbursement", "claim" and "salary 4000" do', sent[0].text);
 Date.now = realNow;
-// setup
-const setup = auth => handler(new Request('https://fn/pfmt-telegram', { method: 'POST', headers: { 'content-type': 'application/json', Authorization: auth }, body: JSON.stringify({ action: 'setup' }) }));
-r = await setup('Bearer bad');
-ok(r.status === 401 && !hooks.length, 'setup refuses someone not signed in');
-r = await setup('Bearer good-jwt');
-ok(r.status === 403 && !hooks.length && /locked/.test((await r.json()).error), 'setup is locked until PFMT_OWNER_IDS names the owner (S-04)');
-ENV.PFMT_OWNER_IDS = 'u9, u1';
-r = await setup('Bearer other-jwt');
-ok(r.status === 403 && !hooks.length, 'another signed-in account cannot re-register the bot');
-r = await setup('Bearer good-jwt');
+// ── Link Telegram with a one-time code (M-05) ──
+// The code itself: 8 characters that can't be misread, with a letter and a digit.
+const codes = Array.from({ length: 400 }, () => newLinkCode());
+ok(codes.every(c => /^[A-HJ-NP-Z2-9]{8}$/.test(c) && /[A-Z]/.test(c) && /[2-9]/.test(c)) && new Set(codes).size === 400 && LINK_ALPHABET.length === 32,
+   'a link code is 8 characters from 32 (no I, O, 0, 1), with a letter and a digit, and never repeats', codes.find(c => !/^[A-HJ-NP-Z2-9]{8}$/.test(c)));
+ok(same(readLinkCode('/start ABCD2345'), { code: 'ABCD2345', start: true }) && same(readLinkCode('abcd-2345'), { code: 'ABCD2345', start: false })
+   && same(readLinkCode(' ABCD 2345 '), { code: 'ABCD2345', start: false }) && same(readLinkCode('/start@pfmt_test_bot ABCD2345'), { code: 'ABCD2345', start: true })
+   && same(readLinkCode('/start'), { code: '', start: true }) && readLinkCode('GRABTAXI') === null && readLinkCode('23456789') === null
+   && readLinkCode('lunch 12.50') === null && readLinkCode('ABCD1234') === null,
+   'a code is read from "/start CODE" or typed alone, with or without the dash; a word or a number alone is not a code');
+const linkCode = auth => handler(new Request('https://fn/pfmt-telegram', { method: 'POST', headers: { 'content-type': 'application/json', Authorization: auth }, body: JSON.stringify({ action: 'link-code' }) }));
+const plain = c => c.replace('-', '');
+const fromChat = async (text, chat, type = 'private') => { sent.length = 0; const n0 = inserted.length; const res = await tg(text, chat, secret, type); return { res: await res.json(), reply: sent[0] ? sent[0].text : '', added: inserted.length - n0 }; };
+const LINKED_ZH = '已关联到 PFMT。发送 <code>lunch 12.50</code> 即可记一笔支出。';
+const BAD_CODE = "That code didn't work: it may have expired or been used. In PFMT, open Settings → Alerts → Link Telegram for a new one.\n验证码无效：可能已过期或已使用。请在 PFMT 中打开 设置 → 提醒 → 关联 Telegram 获取新验证码。";
+
+r = await linkCode('Bearer bad');
+ok(r.status === 401 && !CODES.length, 'M-05 (1): no code for someone not signed in');
+r = await linkCode('Bearer other-jwt');
+let lk = await r.json();
+const t0 = Date.now();
+ok(r.status === 200 && /^[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/.test(lk.code) && lk.bot === 'pfmt_test_bot' && lk.url === `https://t.me/pfmt_test_bot?start=${plain(lk.code)}`
+   && Math.abs(Date.parse(lk.expiresAt) - t0 - 600000) < 5000,
+   'M-05 (1): Link Telegram gets a code for 10 minutes, and the link that opens the bot with it', JSON.stringify(lk));
+ok(CODES.length === 1 && CODES[0].user_id === 'u2' && CODES[0].code_hash === await linkCodeHash(plain(lk.code)) && !JSON.stringify(codeWrites).includes(plain(lk.code))
+   && /on_conflict=user_id/.test(codeWrites[0].u) && /merge-duplicates/.test(codeWrites[0].prefer),
+   'only a hash of the code is stored, one per account', JSON.stringify(CODES));
+const first = lk.code;
+lk = await (await linkCode('Bearer other-jwt')).json();
+ok(CODES.length === 1 && CODES[0].code_hash === await linkCodeHash(plain(lk.code)), 'a new code replaces the one before');
+let L = await fromChat(`/start ${plain(first)}`, 777);
+ok(L.reply === BAD_CODE && !L.added && LINKS.length === 1, 'so the old code no longer works', L.reply);
+
+L = await fromChat('lunch 12.50', 777);
+ok(L.reply === NOT_LINKED && !L.added, 'M-05 (3): before the code, chat 777 adds nothing');
+L = await fromChat(`/start ${plain(lk.code)}`, -100777, 'group');
+ok(L.reply === 'Send the code in a private chat with the bot, not in a group.\n请在与机器人的私聊中发送验证码，不要在群组里发送。' && CODES.length === 1 && LINKS.length === 1,
+   'a code sent in a group links nothing, and the code still works', L.reply);
+L = await fromChat('/start ZZZZ9999', 777);
+ok(L.reply === BAD_CODE && CODES.length === 1, 'a wrong code: says so in English and Chinese, links nothing', L.reply);
+const CODES_USED_HASH = await linkCodeHash(plain(lk.code));
+L = await fromChat(`/start ${plain(lk.code)}`, 777);
+let u2 = LINKS.find(l => l.user_id === 'u2');
+ok(L.res.linked === true && L.reply === LINKED_ZH && u2 && u2.chat_id === '777' && u2.source === 'code' && !CODES.length
+   && linkCalls.length && linkCalls[linkCalls.length - 1].p_chat_id === '777' && linkCalls[linkCalls.length - 1].p_code_hash === CODES_USED_HASH && !linkWrites.length,
+   'M-05 (1): the right code links the chat in one call (pfmt_link_chat, by the code\'s hash), the code is used up, and the bot replies in the account\'s language (Chinese for u2)', L.reply + ' ' + JSON.stringify(LINKS));
+L = await fromChat(`/start ${plain(lk.code)}`, 888);
+ok(L.reply === BAD_CODE && !LINKS.some(l => l.chat_id === '888'), 'a code works once');
+L = await fromChat('lunch 7', 777);
+ok(L.added === 1 && inserted[inserted.length - 1].user_id === 'u2', 'chat 777 now adds to u2\'s book', JSON.stringify(inserted[inserted.length - 1]));
+
+// Expired: 10 minutes and a second later.
+lk = await (await linkCode('Bearer other-jwt')).json();
+const keep = Date.now; Date.now = () => keep() + 601000;
+L = await fromChat(plain(lk.code), 778);
+Date.now = keep;
+ok(L.reply === BAD_CODE && !LINKS.some(l => l.chat_id === '778'), 'a code more than 10 minutes old links nothing', L.reply);
+
+// Typed alone, lower case with the dash; and moving a chat (M-05 (2)).
+lk = await (await linkCode('Bearer other-jwt')).json();
+L = await fromChat(lk.code.toLowerCase(), 555);
+const u1 = LINKS.find(l => l.user_id === 'u1');
+u2 = LINKS.find(l => l.user_id === 'u2');
+ok(L.res.moved === true && L.reply === '已关联到 PFMT。此聊天之前关联的账户已解除关联。' && u1 && u1.chat_id === null && !!u1.moved_at && u2.chat_id === '555'
+   && !LINKS.some(l => l.chat_id === '777'),
+   'M-05 (2): a code from a chat linked to another account moves it; the old account keeps a row with no chat, marked moved; u2\'s old chat is unlinked',
+   L.reply + ' ' + JSON.stringify(LINKS));
+L = await fromChat('lunch 5', 555);
+ok(L.added === 1 && inserted[inserted.length - 1].user_id === 'u2', 'chat 555 now adds to u2\'s book, not u1\'s');
+L = await fromChat('lunch 5', 777);
+ok(L.reply === NOT_LINKED && !L.added, 'and chat 777 is no longer linked');
+ok(!rewrites.length, 'linking writes only telegram_links and the code: no transaction is changed', rewrites.join(' '));
+
+// A linked chat: a code-shaped message that matches no code is quick add.
+L = await fromChat('WXYZ2345', 555);
+ok(/couldn't find an amount/.test(L.reply) && L.res.linked !== false, 'from a linked chat, a code-shaped message that is no code is read as quick add', L.reply);
+L = await fromChat('/start', 555);
+ok(/Quick add to PFMT/.test(L.reply), '"/start" alone in a linked chat shows the help');
+L = await fromChat('/start', 999);
+ok(L.reply === NOT_LINKED, '"/start" alone in a chat that isn\'t linked says how to link it');
+
+// Tries: 10 an hour per chat, right or wrong; then even the right code waits.
+lk = await (await linkCode('Bearer good-jwt')).json();
+for (let i = 0; i < 10; i++) await fromChat('/start ZZZZ9999', 4242);
+L = await fromChat(`/start ${plain(lk.code)}`, 4242);
+ok(/^Too many tries\. Wait (1 minute|([2-9]|[1-5]\d|60) minutes) and try again\.\n尝试次数过多。请等待 \d+ 分钟后再试。$/.test(L.reply) && CODES.some(c => c.user_id === 'u1') && !LINKS.some(l => l.chat_id === '4242'),
+   'M-03: after 10 tries in an hour a chat is told to wait, and the code is not used up', L.reply);
+{ const keepNow = Date.now; Date.now = () => Date.parse('2026-12-08T01:59:30Z');   // 09:59:30 in Singapore: 1 minute to the next hour
+  USAGE['chat:4242|link-try|2026-12-08T09'] = 10;   // that hour's 10 tries already used
+  L = await fromChat('/start ZZZZ9999', 4242); Date.now = keepNow;
+  ok(L.reply.startsWith('Too many tries. Wait 1 minute and try again.\n'), 'with a minute left it says "Wait 1 minute"', L.reply); }
+ok(Object.keys(USAGE).some(k => /^chat:4242\|link-try\|\d{4}-\d{2}-\d{2}T\d{2}$/.test(k)), 'tries are counted per chat per Singapore hour', Object.keys(USAGE).join(' '));
+L = await fromChat(`/start ${plain(lk.code)}`, 4343);
+ok(L.res.linked === true && L.reply === 'Linked to PFMT. Send <code>lunch 12.50</code> to add an expense.', 'another chat can still use it; u1 reads English', L.reply);
+
+// Daily limits (M-03).
+const day = Object.keys(USAGE).find(k => k.startsWith('u2|quick-add|')).split('|')[2];
+USAGE[`u2|quick-add|${day}`] = 200;
+L = await fromChat('lunch 5', 555);
+ok(!L.added && L.reply === '你今天发给机器人的消息已达 200 条上限，因此没有添加任何内容。请在 PFMT 中添加，或明天再发送。',
+   'M-03: the 201st message of the day adds nothing and says why, in the account\'s language', L.reply);
+USAGE[`u2|quick-add|${day}`] = 0;
+usageDown = true;
+const logErr = console.error; console.error = () => {};
+L = await fromChat('lunch 5', 555);
+console.error = logErr; usageDown = false;
+ok(L.added === 1, 'a counter that can\'t be reached never stops quick add');
+USAGE[`u2|link-code|${day}`] = 20;
+r = await linkCode('Bearer other-jwt');
+lk = await r.json();
+ok(r.status === 429 && /20 codes today/.test(lk.error) && lk.limit === 20, 'M-03: 20 codes a day per account, then a plain refusal with the number for the app', JSON.stringify(lk));
+
+// The link transaction fails: nothing changes, the code still works.
+lk = await (await linkCode('Bearer good-jwt')).json();
+linkDown = true;
+const logE = console.error; console.error = () => {};
+L = await fromChat(plain(lk.code), 5151);
+console.error = logE; linkDown = false;
+ok(L.reply === "Couldn't link this chat. In PFMT, get a new code and send it again.\n未能关联此聊天。请在 PFMT 中获取新验证码，然后重新发送。" && !LINKS.some(l => l.chat_id === '5151') && CODES.some(c => c.user_id === 'u1'),
+   'if linking fails on the server, the chat is told so and nothing changes', L.reply);
+L = await fromChat(plain(lk.code), 5151);
+ok(L.res.linked === true && LINKS.some(l => l.user_id === 'u1' && l.chat_id === '5151'), 'and the same code then works');
+
+// Over the per-person limit (migration 013): nothing is added, and it says why.
+rowCap = 50000;
+L = await fromChat('lunch 5', 555);
+rowCap = 0;
+ok(!L.added && L.reply === '未保存：你的交易已达 50,000 条上限。已保存的内容不受影响。', 'M-03: a quick add over the transactions limit says so, in the account\'s language', L.reply);
+
+// Chats linked before M-05 keep working (M-05 (5)), groups included.
+LINKS.push({ user_id: 'u3', chat_id: '-100123', source: 'settings' });
+L = await fromChat('RM12 teh tarik', -100123, 'group');
+ok(L.added === 1 && inserted[inserted.length - 1].user_id === 'u3', 'M-05 (5): a chat copied from the old setting still adds, even a group', JSON.stringify(inserted[inserted.length - 1]));
+
+// The webhook is registered with the service key only (M-05 (4)).
+const call = (action, auth) => handler(new Request('https://fn/pfmt-telegram', { method: 'POST', headers: { 'content-type': 'application/json', ...(auth ? { Authorization: auth } : {}) }, body: JSON.stringify({ action }) }));
+r = await call('register-webhook');
+ok(r.status === 403 && !hooks.length, 'M-05 (4): no one without the service key can register the webhook');
+r = await call('register-webhook', 'Bearer good-jwt');
+ok(r.status === 403 && !hooks.length, 'not even a signed-in account');
+r = await call('setup', 'Bearer good-jwt');
+ok(r.status === 410 && !hooks.length && /Link Telegram/.test((await r.json()).error), 'the old "Turn on quick add" button registers nothing, and says to link instead');
+r = await call('register-webhook', 'Bearer svc');
 const hook = hooks[0] || {};
 ok(r.status === 200 && hook.url === 'https://proj.supabase.co/functions/v1/pfmt-telegram' && hook.secret_token === secret && hook.allowed_updates.join() === 'message',
-   'setup registers this function as the bot\'s webhook, with the secret', JSON.stringify(hook));
-
+   'with the service key it registers this function as the bot\'s webhook, with the secret', JSON.stringify(hook));
+const SRC = fs.readFileSync(new URL('../supabase/functions/pfmt-telegram/index.ts', import.meta.url), 'utf8');
+ok(!/env\.get\('PFMT_OWNER_IDS'\)/.test(SRC) && !/telegram_chat_id=eq/.test(SRC), 'PFMT_OWNER_IDS and the typed chat id are no longer read');
 // ── the secret compare (S-04) ──
 ok(sameSecret('abc', 'abc') && !sameSecret('abc', 'abd') && !sameSecret('abc', 'abcd') && !sameSecret('', 'x') && !sameSecret(null, 'x') && sameSecret('', ''),
    'secrets compare equal only when identical');

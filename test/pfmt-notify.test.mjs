@@ -9,7 +9,9 @@
  * request handler directly and inspect the messages it tried to send.
  *
  * What they protect:
- *   1. Nothing is sent without a valid user token or the cron secret.
+ *   1. Nothing is sent without a valid user token or the cron secret (checked
+ *      against Vault, migration 010), and only to the chat linked with a code
+ *      (telegram_links, M-05).
  *   2. A key is claimed before a message goes out, so the same alert is never
  *      sent twice — and a failed send releases its claims to retry.
  *   3. Everything pending arrives as ONE message, not one per item.
@@ -28,16 +30,17 @@ const claimed = new Set();
 const ENV = {
   SUPABASE_URL: 'https://proj.supabase.co',
   SUPABASE_SERVICE_ROLE_KEY: 'svc-key',
-  TELEGRAM_BOT_TOKEN: 'bot-token',
-  PFMT_CRON_SECRET: 'cron-secret'
+  TELEGRAM_BOT_TOKEN: 'bot-token'
 };
+// The daily run's secret, as Vault holds it (64 hex, migration 010).
+const CRON = 'ab'.repeat(32);
 globalThis.Deno = {
   env: { get: (k) => ENV[k] },
   serve: (h) => { handler = h; }
 };
 
 const PREFS = [{
-  user_id: 'u1', currency: 'SGD', telegram_chat_id: '12345',
+  user_id: 'u1', currency: 'SGD',
   notify_budget: true, notify_bills: true, bill_lead_days: 3,
   display_name: 'YC <Seng>'
 }];
@@ -54,6 +57,10 @@ const BILLS = [
     category: 'Bills', account: null, due_day: 12, amount_varies: false, is_active: true }
 ];
 
+// telegram_links: the chat each account linked with a code (M-05).
+let LINKS = [{ user_id: 'u1', chat_id: '12345' }];
+const USAGE = {}, cronAsked = [], prefsAsked = [], usageDeletes = [];
+let tg429 = 0;
 let FAIL_BUDGETS = false;
 const txnUrls = [];
 globalThis.fetch = async (url, init = {}) => {
@@ -61,6 +68,7 @@ globalThis.fetch = async (url, init = {}) => {
   const J = (body, status = 200) => new Response(JSON.stringify(body), { status });
 
   if (u.includes('api.telegram.org')) {
+    if (tg429 > 0) { tg429--; return J({ ok: false, error_code: 429, description: 'Too Many Requests: retry after 1', parameters: { retry_after: 1 } }, 429); }
     sent.push(JSON.parse(init.body));
     return J({ ok: true, result: { message_id: sent.length } });
   }
@@ -68,7 +76,24 @@ globalThis.fetch = async (url, init = {}) => {
     return init.headers?.Authorization === 'Bearer good-jwt'
       ? J({ id: 'u1', email: 'a@b.c' }) : J({ error: 'bad jwt' }, 401);
   }
-  if (u.includes('/rest/v1/preferences'))   return J(PREFS);
+  if (u.includes('/rest/v1/preferences')) {
+    prefsAsked.push(u);
+    const q = new URL(u).searchParams, one = (q.get('user_id') || '').match(/^eq\.(.+)$/), many = (q.get('user_id') || '').match(/^in\.\((.*)\)$/);
+    const ids = one ? [one[1]] : many ? many[1].split(',') : PREFS.map(p => p.user_id);
+    return J(PREFS.filter(p => ids.includes(p.user_id) && (!q.get('or') || p.notify_budget || p.notify_bills)));
+  }
+  if (u.includes('/rest/v1/telegram_links')) {
+    const q = new URL(u).searchParams, one = (q.get('user_id') || '').match(/^eq\.(.+)$/);
+    const rows = LINKS.filter(l => l.chat_id !== null && (!one || l.user_id === one[1])).sort((a, b) => a.user_id.localeCompare(b.user_id));
+    const off = +(q.get('offset') || 0), lim = +(q.get('limit') || 1000);
+    return J(rows.slice(off, off + lim).map(l => one ? { chat_id: l.chat_id } : { user_id: l.user_id, chat_id: l.chat_id }));
+  }
+  if (u.includes('/rest/v1/rpc/pfmt_cron_secret_ok')) { const c = JSON.parse(init.body).candidate; cronAsked.push(c); return J(c === CRON); }
+  if (u.includes('/rest/v1/rpc/pfmt_count_use')) {
+    const b = JSON.parse(init.body), k = `${b.p_subject}|${b.p_kind}|${b.p_bucket}`;
+    USAGE[k] = (USAGE[k] || 0) + 1; return J(USAGE[k]);
+  }
+  if (u.includes('/rest/v1/pfmt_usage') && init.method === 'DELETE') { usageDeletes.push(u); return new Response(null, { status: 204 }); }
   if (u.includes('/rest/v1/transactions')) {
     // Like Supabase: limit and offset are honoured, and no request gets more
     // than 1,000 rows whatever it asks for.
@@ -83,9 +108,9 @@ globalThis.fetch = async (url, init = {}) => {
   if (u.includes('/rest/v1/notifications_sent')) {
     if (init.method === 'POST') {
       const row = JSON.parse(init.body);
-      const k = `${row.kind}|${row.dedupe_key}`;
-      if (claimed.has(k)) return new Response(null, { status: 409 });
-      claimed.add(k); writes.push(k);
+      const k = `${row.kind}|${row.dedupe_key}`, uk = `${row.user_id}|${k}`;   // the primary key includes the user
+      if (claimed.has(uk)) return new Response(null, { status: 409 });
+      claimed.add(uk); writes.push(k);
       return new Response(null, { status: 201 });
     }
     if (init.method === 'DELETE') return new Response(null, { status: 204 });
@@ -117,15 +142,17 @@ ok(r.status === 401, 'no token, no action', `got ${r.status}`);
 r = await post({ mode: 'check' }, { Authorization: 'Bearer wrong-jwt' });
 ok(r.status === 401, 'a bad token is rejected', `got ${r.status}`);
 r = await post({ mode: 'check' }, { 'x-pfmt-cron-secret': 'not-it' });
-ok(r.status === 401, 'a wrong cron secret falls through to the user path and is rejected',
+ok(r.status === 401 && !cronAsked.length, 'a cron header that isn\'t 64 hex isn\'t even checked: it falls through to the user path and is rejected',
    `got ${r.status}`);
+r = await post({ mode: 'check' }, { 'x-pfmt-cron-secret': 'cd'.repeat(32) });
+ok(r.status === 401 && cronAsked.length === 1, 'a wrong 64-hex secret is checked against Vault, refused, and rejected', `got ${r.status}`);
 
 // ── test message ──
 sent.length = 0;
 r = await post({ mode: 'test' }, { Authorization: 'Bearer good-jwt' });
 let b = await r.json();
 ok(r.status === 200 && b.sent === 1, 'a test message is sent', JSON.stringify(b));
-ok(sent[0].chat_id === '12345', 'to the chat id from preferences');
+ok(sent[0].chat_id === '12345', 'to the chat linked to the account (telegram_links)');
 ok(/connected/i.test(sent[0].text), 'and says the connection works');
 ok(sent[0].text.startsWith('Dear YC &lt;Seng&gt;,\n\n\u2705'),
    'the test message opens with the greeting, HTML-escaped', sent[0].text.slice(0, 40));
@@ -217,7 +244,7 @@ sent.length = 0; claimed.clear(); writes.length = 0;
 // the calendar: on the 5th the bill is still outside its 3-day window.
 const realNow = Date.now;
 Date.now = () => Date.parse('2026-09-10T00:00:00Z');
-r = await post({}, { 'x-pfmt-cron-secret': 'cron-secret' });
+r = await post({}, { 'x-pfmt-cron-secret': CRON });
 Date.now = realNow;
 b = await r.json();
 ok(r.status === 200 && b.users === 1 && b.sent > 0,
@@ -346,9 +373,9 @@ const trendRows = ['2026-06', '2026-07', '2026-08'].map((m, i) => ({ id: 'tr' + 
 trendRows.push({ id: 'tr9', type: 'expense', amount: 190, description: 'Dinner', category: 'Dining <out>', account: 'DBS Checking', date: '2026-09-06', currency: 'SGD', transfer_group: null });
 TXNS.push(...trendRows);
 Date.now = () => Date.parse('2026-09-10T00:00:00Z');
-r = await post({}, { 'x-pfmt-cron-secret': 'cron-secret' });
+r = await post({}, { 'x-pfmt-cron-secret': CRON });
 const firstRun = sent.map(m => m.text).join('\n');
-r = await post({}, { 'x-pfmt-cron-secret': 'cron-secret' });
+r = await post({}, { 'x-pfmt-cron-secret': CRON });
 const secondRun = sent.slice(1).map(m => m.text).join('\n');
 Date.now = realNow;
 ok(/Dining &lt;out&gt;<\/b> is running high — S\$190\.00 so far, usually S\$100\.00 by now \(▲90%\)/.test(firstRun) && writes.includes('trend|2026-09|SGD|Dining <out>'),
@@ -395,11 +422,11 @@ const savedBills = BILLS.splice(0);
 BILLS.push({ id: 'bill-rent', name: 'Rent', amount: 1800, currency: 'SGD', category: 'Rental',
              account: null, due_day: 1, amount_varies: false, is_active: true });
 Date.now = () => Date.parse('2026-12-29T00:00:00Z');
-r = await post({}, { 'x-pfmt-cron-secret': 'cron-secret' });
+r = await post({}, { 'x-pfmt-cron-secret': CRON });
 const dec29 = sent.map(m => m.text).join('\n');
 Date.now = () => Date.parse('2027-01-01T00:00:00Z');
 const before = sent.length;
-r = await post({}, { 'x-pfmt-cron-secret': 'cron-secret' });
+r = await post({}, { 'x-pfmt-cron-secret': CRON });
 const jan1 = sent.slice(before).map(m => m.text).join('\n');
 Date.now = realNow;
 ok(/Rent<\/b> S\$1,800\.00 — due in 3 days \(2027-01-01\)/.test(dec29) && writes.includes('bill|bill-rent|2027-01|due'),
@@ -407,7 +434,7 @@ ok(/Rent<\/b> S\$1,800\.00 — due in 3 days \(2027-01-01\)/.test(dec29) && writ
 ok(!/Rent/.test(jan1), 'and on 1 Jan it is not said again', jan1);
 sent.length = 0; claimed.clear(); writes.length = 0;
 Date.now = () => Date.parse('2026-12-20T00:00:00Z');
-r = await post({}, { 'x-pfmt-cron-secret': 'cron-secret' });
+r = await post({}, { 'x-pfmt-cron-secret': CRON });
 Date.now = realNow;
 ok(!/2027-01-01/.test(sent.map(m => m.text).join('\n')) && !writes.some(w => /2027-01/.test(w)),
    "on 20 Dec, January's rent is still outside the lead days (December's own late rent is a separate reminder)", sent.map(m => m.text).join('\n'));
@@ -507,6 +534,97 @@ console.error = realError; FAIL_BUDGETS = false;
 ok(r.status === 500 && /failed on the server/.test(b.error) && !/budgets|secret_thing|rest\/v1|user_id/.test(b.error),
    'a database fault returns a plain message, with no query or database text', JSON.stringify(b));
 ok(logged.some(l => /secret_thing/.test(l)), 'and the detail is logged for the owner', logged.join(' | '));
+
+// ── M-05: alerts go only to the chat linked with a code ──
+sent.length = 0;
+LINKS = [];
+r = await post({ mode: 'test' }, { Authorization: 'Bearer good-jwt' });
+b = await r.json();
+ok(r.status === 409 && /isn't linked/.test(b.error) && !sent.length, 'M-05 (3): an account with no linked chat gets nothing, and the app is told to link', JSON.stringify(b));
+LINKS = [{ user_id: 'u1', chat_id: null }];   // the chat moved to another account
+r = await post({ mode: 'test' }, { Authorization: 'Bearer good-jwt' });
+ok(r.status === 409 && !sent.length, 'nor does an account whose chat moved to another account');
+LINKS = [{ user_id: 'u1', chat_id: '12345' }];
+const NSRC = fs.readFileSync(new URL('../supabase/functions/pfmt-notify/index.ts', import.meta.url), 'utf8');
+ok(!/telegram_chat_id/.test(NSRC) && !/env\.get\('PFMT_CRON_SECRET'\)/.test(NSRC) && prefsAsked.every(u => !/telegram_chat_id/.test(u)),
+   'the typed chat id and PFMT_CRON_SECRET are no longer read');
+
+// ── M-06: the daily run, every linked user, in shards ──
+// Seven users with alerts on: six linked (one per first hex digit 0, 3, 7, a,
+// c, f), and one not linked; one more linked with alerts off. Each has Rent
+// due in two days.
+const uid = h => `${h}0000000-0000-4000-8000-000000000000`;
+const many = ['0', '3', '7', 'a', 'c', 'f'];
+PREFS.push(...many.map(h => ({ user_id: uid(h), currency: 'SGD', notify_budget: false, notify_bills: true, bill_lead_days: 3, display_name: null })),
+           { user_id: uid('5'), currency: 'SGD', notify_budget: false, notify_bills: true, bill_lead_days: 3, display_name: null },
+           { user_id: uid('9'), currency: 'SGD', notify_budget: false, notify_bills: false, bill_lead_days: 3, display_name: null });
+LINKS.push(...many.map(h => ({ user_id: uid(h), chat_id: 'c' + h })), { user_id: uid('9'), chat_id: 'c9' });
+sent.length = 0; claimed.clear(); writes.length = 0; usageDeletes.length = 0;
+Date.now = () => Date.parse('2026-09-10T01:00:00Z');   // 09:00 in Singapore
+const runs = [];
+for (let s = 0; s < 4; s++) runs.push(await (await post({ shard: s, shards: 4 }, { 'x-pfmt-cron-secret': CRON })).json());
+Date.now = realNow;
+const chats = sent.map(m => m.chat_id).sort();
+ok(runs.every(x => x.ok && x.shards === 4 && !x.failures.length) && runs.reduce((n, x) => n + x.users, 0) === 7,
+   'M-06: four shards cover the seven linked users with alerts on, each once', JSON.stringify(runs));
+ok(JSON.stringify(chats) === JSON.stringify(['12345', ...many.map(h => 'c' + h)].sort()) && sent.every(m => /Rent/.test(m.text)),
+   'each linked user gets their own reminder, in their own chat; the unlinked user and the one with alerts off get nothing', chats.join(' '));
+ok(runs.reduce((n, x) => n + x.sent, 0) === 7, 'and the counts add up, with users run four at a time', JSON.stringify(runs.map(x => x.sent)));
+ok(usageDeletes.length === 1 && /pfmt_usage\?bucket=lt\.2026-09-03$/.test(usageDeletes[0]), 'shard 0 clears usage counts older than a week; the others don\'t', usageDeletes.join(' '));
+r = await post({ shard: 4, shards: 4 }, { 'x-pfmt-cron-secret': CRON });
+ok(r.status === 400 && !sent.slice(7).length, 'a shard out of range runs nobody');
+// One user's failure doesn't stop the others.
+sent.length = 0; claimed.clear();
+const fetchOk = globalThis.fetch;
+globalThis.fetch = async (url, init) => String(url).includes('api.telegram.org') && JSON.parse(init.body).chat_id === 'c3'
+  ? new Response(JSON.stringify({ ok: false, description: 'Forbidden: bot was blocked by the user' }), { status: 403 }) : fetchOk(url, init);
+const quietErr = console.error; console.error = () => {};
+Date.now = () => Date.parse('2026-09-10T01:00:00Z');
+const whole = await (await post({}, { 'x-pfmt-cron-secret': CRON })).json();
+Date.now = realNow; console.error = quietErr; globalThis.fetch = fetchOk;
+ok(whole.users === 7 && whole.sent === 6 && whole.failures.length === 1 && /blocked/.test(whole.failures[0]) && sent.length === 6,
+   'with no shard given, one call runs everyone; a chat that blocked the bot is reported and the other six still get theirs', JSON.stringify(whole));
+PREFS.splice(1); LINKS.splice(1);
+// 100 users, each send taking 50 ms: four shards of about 25, each running
+// four users at a time, so no call waits on more than a few dozen sends.
+const hex = '0123456789abcdef';
+for (let i = 0; i < 100; i++) {
+  const id = `${hex[i % 16]}${String(i).padStart(7, '0')}-0000-4000-8000-000000000000`;
+  PREFS.push({ user_id: id, currency: 'SGD', notify_budget: false, notify_bills: true, bill_lead_days: 3, display_name: null });
+  LINKS.push({ user_id: id, chat_id: 'h' + i });
+}
+sent.length = 0; claimed.clear();
+let inFlight = 0, most = 0;
+globalThis.fetch = async (url, init) => {
+  if (!String(url).includes('api.telegram.org')) return fetchOk(url, init);
+  inFlight++; most = Math.max(most, inFlight);
+  await new Promise(res => setTimeout(res, 50));
+  inFlight--; return fetchOk(url, init);
+};
+Date.now = () => Date.parse('2026-09-10T01:00:00Z');
+const t100 = realNow();
+const shards100 = [];
+for (let s = 0; s < 4; s++) shards100.push(await (await post({ shard: s, shards: 4 }, { 'x-pfmt-cron-secret': CRON })).json());
+const took = realNow() - t100;
+Date.now = realNow; globalThis.fetch = fetchOk;
+ok(shards100.reduce((n, x) => n + x.users, 0) === 101 && shards100.every(x => x.users <= 30 && !x.failures.length) && sent.length === 101 && most <= 4,
+   `M-06: 100 linked users (and u1) split ${shards100.map(x => x.users).join('/')} over four shards, at most four sends at once, every one reminded (${took} ms here)`,
+   JSON.stringify(shards100.map(x => [x.users, x.sent, x.failures.length])) + ' most ' + most);
+PREFS.splice(1); LINKS.splice(1);
+
+// ── Telegram says "too many at once": wait and send again, once ──
+sent.length = 0; tg429 = 1;
+r = await post({ mode: 'test' }, { Authorization: 'Bearer good-jwt' });
+ok(r.status === 200 && sent.length === 1 && tg429 === 0, 'a 429 from Telegram waits retry_after (≤ 5 s) and sends again');
+
+// ── M-03: 300 alert checks a day per account ──
+const today = new Date(Date.now() + 480 * 60000).toISOString().slice(0, 10);
+USAGE[`u1|notify|${today}`] = 300;
+sent.length = 0;
+r = await post({ mode: 'check' }, { Authorization: 'Bearer good-jwt' });
+b = await r.json();
+ok(r.status === 429 && /300 alert checks today/.test(b.error) && b.limit === 300 && !sent.length, 'M-03: the 301st check of the day sends nothing and says why', JSON.stringify(b));
+USAGE[`u1|notify|${today}`] = 0;
 
 console.log(`\n${fail === 0 ? 'PASS' : 'FAIL'} — ${pass} checks passed, ${fail} failed\n`);
 process.exit(fail === 0 ? 0 : 1);

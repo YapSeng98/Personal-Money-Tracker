@@ -300,3 +300,35 @@ export async function webhookSecret(base) {
 }
 
 export const QUICK_ADD_NOTE = 'Added from Telegram';
+
+// ── Link Telegram (M-05) ──
+// The code Settings shows: 8 characters from 32 that can't be misread (no I,
+// O, 0 or 1), always with a letter and a digit, so a word like "GRABTAXI" is
+// never taken for one. 32^8 is about 10^12, and the function allows a chat
+// only a few tries an hour, so guessing one is hopeless.
+export const LINK_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const LINK_CODE = /^([A-HJ-NP-Z2-9]{4})[-\s]?([A-HJ-NP-Z2-9]{4})$/;
+const hasBoth = c => /[A-Z]/.test(c) && /[2-9]/.test(c);
+export function newLinkCode() {
+  for (;;) {
+    // 256 is a multiple of 32, so each character is equally likely.
+    const code = [...crypto.getRandomValues(new Uint8Array(8))].map(b => LINK_ALPHABET[b & 31]).join('');
+    if (hasBoth(code)) return code;
+  }
+}
+// A code in a message: "/start ABCD2345" (the Open the bot button), or the
+// code typed alone, with or without the dash ("abcd-2345"). Returns
+// { code, start } (code '' for "/start" with no code), or null.
+export function readLinkCode(text) {
+  const t = String(text ?? '').trim();
+  const start = t.match(/^\/start(?:@\w+)?(?:\s+([\s\S]*))?$/i);
+  const body = (start ? start[1] || '' : t).trim().toUpperCase();
+  const m = body.match(LINK_CODE);
+  if (m && hasBoth(m[1] + m[2])) return { code: m[1] + m[2], start: !!start };
+  return start ? { code: '', start: true } : null;
+}
+// Only this is stored, never the code itself.
+export async function linkCodeHash(code) {
+  const sum = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(code)));
+  return [...new Uint8Array(sum)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
