@@ -87,6 +87,17 @@
       'note-edit': () => { showView('notes'); openNoteModal(long.id); },
       'transactions': () => showView('transactions'),
       'transactions-select': () => { showView('transactions'); toggleBulkMode(); bulkSelectAllVisible(); },
+      // The month calendar (Txns → Calendar) and a day's list: the laptop card, or the phone's sheet. The day is the one in
+      // last month whose rows carry the most typed text (with &poison=1, markup in a description, a note or a category).
+      'transactions-calendar': () => { if (typeof setTxnView !== 'function') return; state.filterMonth = M1; state.txnView = 'calendar'; showView('transactions'); },
+      'transactions-calendar-day': () => {
+        if (typeof setTxnView !== 'function') return;
+        state.filterMonth = M1; state.txnView = 'calendar'; showView('transactions');
+        const score = t => (/data-xss/.test(t.description || '') ? 2 : 0) + (/data-xss/.test(t.notes || '') ? 2 : 0) + (/data-xss/.test(t.category || '') ? 3 : 0) + 1;
+        const by = {}; state.transactions.filter(t => t.date.startsWith(M1)).forEach(t => { by[t.date] = (by[t.date] || 0) + score(t); });
+        const day = Object.keys(by).sort((a, b) => by[b] - by[a] || a.localeCompare(b))[0];
+        if (day) openCalDay(day);
+      },
       'budgets': () => showView('budgets'),
       'budgets-planner': () => { showView('budgets'); toggleSalaryPlanner(); },
       'bills': () => showView('bills'),
@@ -186,6 +197,7 @@
       'pin-lock': () => login('pinlock'),
     };
     const closeAll = () => {
+      if (typeof calHideSheet === 'function') { calHideSheet(); state.txnView = 'list'; }
       if (bulkMode) toggleBulkMode();
       if (_arrangingAccounts) toggleArrangeAccounts();
       const planner = $('#salary-planner-body'); if (planner && planner.style.display !== 'none') toggleSalaryPlanner();
@@ -205,7 +217,8 @@
 
     // What the person is looking at: a message, the open window, the menu,
     // the sign-in screen, or the page.
-    const rootOf = () => $('#toast.show') || $('.modal-backdrop.open') || ($('.sidebar.open') && $('.sidebar'))
+    // (the calendar's day sheet is a window too: what it covers is meant to be covered)
+    const rootOf = () => $('#toast.show') || $('.modal-backdrop.open') || $('#cal-sheet.open') || ($('.sidebar.open') && $('.sidebar'))
       || ($('#login-overlay').style.display === 'flex' && $('#login-overlay')) || document.body;
     // The element that scrolls that view, for screenshots.
     window.__fitScroller = () => {

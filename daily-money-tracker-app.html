@@ -2390,6 +2390,183 @@ html[data-skin="ai"][data-theme="light"] .l-blob{opacity:.5;}
 /* D-20: empty states use the line icon in every look */
 .empty .icon{display:none;}
 .empty-ico{display:flex;}
+/* ═══ Month calendar (Txns → List | Calendar), from the approved mock v1 (review/mock/calendar/calendar.css 9250b6f24b6b, 2026-12-23).
+   Every colour comes from the look's own tokens, so all 8 looks work with no per-look rule; only the tint strengths differ between light and dark.
+   One change from the mock: the phone sheet sits at z-index 199 over a 198 scrim (the mock: 201/200), so the app's windows (200: Edit, Add, the row's ••• sheet) open above it. ═══ */
+
+/* ── List | Calendar switch: top of the Txns tab, kept on this device ── */
+.txv-switch{display:flex;gap:4px;padding:4px;margin:0 0 16px;max-width:300px;border-radius:12px;background:var(--hover);border:1px solid var(--border);}
+.txv-switch button{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 12px;border:0;border-radius:9px;
+  background:none;color:var(--muted);font:600 14px/1 var(--ff);cursor:pointer;white-space:nowrap;}
+.txv-switch button .line-ico{flex-shrink:0;}
+.txv-switch button[aria-pressed="true"]{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(16,24,40,.16),0 0 0 1px var(--border);}
+html[data-theme="dark"] :is(.txv-switch,.cal-curs) button[aria-pressed="true"]{background:color-mix(in srgb,var(--ink) 13%,var(--card));box-shadow:0 0 0 1px var(--border2);}
+.txv-switch button:focus-visible{outline:2px solid var(--indigo);outline-offset:2px;}
+
+/* ── Layout: grid card + day card. Laptop side by side; phone: one column and the day card becomes a sheet ── */
+.cal-layout{display:grid;gap:20px;align-items:start;}
+@media(min-width:1100px){ .cal-layout{grid-template-columns:minmax(0,1fr) minmax(360px,430px);} }
+
+/* ── The tint scale: 4 steps of the look's accent, mixed into its card colour ── */
+.cal-panel,.cal-legend{
+  --cal-hue:var(--indigo); --cal-base:var(--card);
+  --cal-0:var(--surface);
+  --cal-1:color-mix(in srgb,var(--cal-hue) 9%,var(--cal-base));
+  --cal-2:color-mix(in srgb,var(--cal-hue) 19%,var(--cal-base));
+  --cal-3:color-mix(in srgb,var(--cal-hue) 32%,var(--cal-base));
+  --cal-4:color-mix(in srgb,var(--cal-hue) 48%,var(--cal-base));
+}
+html[data-theme="dark"] :is(.cal-panel,.cal-legend){
+  --cal-0:color-mix(in srgb,var(--ink) 4%,var(--cal-base));
+  --cal-1:color-mix(in srgb,var(--cal-hue) 18%,var(--cal-base));
+  --cal-2:color-mix(in srgb,var(--cal-hue) 31%,var(--cal-base));
+  --cal-3:color-mix(in srgb,var(--cal-hue) 44%,var(--cal-base));
+  --cal-4:color-mix(in srgb,var(--cal-hue) 58%,var(--cal-base));
+}
+
+/* ── Month line ── */
+.cal-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 12px;margin-bottom:16px;}
+.cal-sum{min-width:0;}
+.cal-spent{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;}
+.cal-spent-l{font-size:14px;font-weight:500;color:var(--ink2);}
+.cal-spent-v{font-family:var(--fd);font-size:24px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;letter-spacing:-.01em;line-height:1.15;}
+.cal-recon{flex-basis:100%;margin-top:-6px;font-size:12.5px;line-height:1.5;color:var(--muted);}
+.cal-recon span{white-space:nowrap;}
+.cal-empty{flex-basis:100%;margin-top:-6px;font-size:13px;color:var(--ink2);}
+
+/* Currency chips: only when the month has spending in more than one currency */
+.cal-curs{display:flex;gap:3px;padding:3px;border-radius:10px;background:var(--hover);border:1px solid var(--border);}
+.cal-curs button{position:relative;min-width:54px;min-height:38px;padding:0 10px;border:0;border-radius:8px;background:none;color:var(--ink2);font:600 13px/1 var(--ff);cursor:pointer;}
+.cal-curs button::after{content:'';position:absolute;left:0;right:0;top:-4px;bottom:-4px;}   /* 46 px tall to the finger */
+.cal-curs button[aria-pressed="true"]{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(16,24,40,.16),0 0 0 1px var(--border);}
+.cal-curs button:focus-visible{outline:2px solid var(--indigo);outline-offset:2px;}
+
+/* ── The grid: Monday first, 4–6 rows ── */
+.cal-grid{--gap:5px;display:flex;flex-direction:column;gap:var(--gap);}
+.cal-wk,.cal-row{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:var(--gap);}
+.cal-wk span{font-size:12px;font-weight:600;color:var(--muted);text-align:center;line-height:20px;}
+.cal-cell{min-width:0;}
+.cal-day{container-type:inline-size;position:relative;display:block;width:100%;height:54px;padding:0;border:0;border-radius:10px;
+  background:var(--cal-0);color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:box-shadow .12s;}
+.cal-day.s1{background:var(--cal-1);} .cal-day.s2{background:var(--cal-2);}
+.cal-day.s3{background:var(--cal-3);} .cal-day.s4{background:var(--cal-4);}
+.cal-day:hover{box-shadow:inset 0 0 0 1px var(--border2);}
+.cal-day:focus-visible{outline:2px solid var(--indigo);outline-offset:2px;}
+.cal-cell[aria-selected="true"] .cal-day{box-shadow:inset 0 0 0 2px var(--ink);}
+
+/* Day number, top left. Today: ringed in the accent's text colour */
+.cd-num{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;font-size:12px;font-weight:600;line-height:22px;text-align:center;
+  color:var(--ink2);font-variant-numeric:tabular-nums;}
+.cal-day.is-today .cd-num{box-shadow:inset 0 0 0 2px var(--indigo-t);color:var(--indigo-t);font-weight:700;}
+/* On the two darkest tints the number and today's ring switch to the ink colour (12 px text keeps 4.5:1, the ring 3:1) */
+.cal-day:is(.s3,.s4) .cd-num{color:var(--ink);}
+.cal-day.is-today:is(.s3,.s4) .cd-num{box-shadow:inset 0 0 0 2px var(--ink);color:var(--ink);}
+
+/* Marks, top right: ● money in (filled), ○ also spent in another currency (hollow). Shape and colour differ. */
+.cd-marks{position:absolute;top:7px;right:5px;display:flex;gap:3px;}
+.cd-in,.cd-fx{display:block;width:8px;height:8px;border-radius:50%;box-shadow:0 0 0 1.5px var(--cal-base,var(--card));}
+.cd-in{background:var(--jade-d);}
+.cd-fx{border:1.5px solid var(--ink2);background:var(--card);}
+
+/* Amount, bottom centre. Narrow cells: the short form; cells 64 px or wider: the whole number */
+.cd-amt{position:absolute;left:1px;right:1px;bottom:6px;text-align:center;font-size:13px;font-weight:650;line-height:16px;letter-spacing:-.01em;
+  font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--ink);}
+.cd-full{display:none;}
+@container (min-width:64px){
+  .cd-full{display:inline;} .cd-short{display:none;}
+  .cd-amt{bottom:8px;font-size:14px;}
+  .cd-num{top:6px;left:6px;}
+  .cd-marks{top:9px;right:8px;}
+}
+@container (max-width:52px){ .cd-marks{flex-direction:column;right:4px;top:5px;} }
+@container (max-width:38px){
+  .cd-marks{right:3px;}
+  .cd-amt{font-size:12.5px;}
+}
+
+/* Days outside the month: blank, not tappable */
+.cal-cell.is-out{visibility:hidden;}
+
+/* ── Legend ── */
+.cal-legend{margin-top:14px;display:flex;flex-direction:column;gap:6px;font-size:12px;line-height:1.45;color:var(--muted);}
+.cal-legend .cal-lg-line{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;}
+.cal-legend .cal-lg-item{display:inline-flex;align-items:center;gap:6px;}
+.cal-lg-steps{display:inline-flex;gap:2px;}
+.cal-lg-steps i{display:block;width:14px;height:14px;border-radius:4px;box-shadow:inset 0 0 0 1px var(--border);}
+.cal-lg-steps i:nth-child(1){background:var(--cal-1);} .cal-lg-steps i:nth-child(2){background:var(--cal-2);}
+.cal-lg-steps i:nth-child(3){background:var(--cal-3);} .cal-lg-steps i:nth-child(4){background:var(--cal-4);}
+.cal-legend .cd-in,.cal-legend .cd-fx{box-shadow:none;}
+
+.cal-swipe{display:none;}
+
+/* ── Day card (laptop: beside the grid; phone: a sheet) ── */
+.cal-daycard .cal-grab{display:none;}
+.cal-dhead{display:flex;align-items:flex-start;gap:8px;margin-bottom:6px;}
+.cal-dtitle{font-family:var(--fd);font-size:18px;font-weight:700;color:var(--ink);line-height:1.3;}
+.cal-dtitle:focus{outline:none;}   /* the sheet's title takes the focus when it opens (tabindex -1, not a Tab stop), like .modal:focus */
+.cal-dtag{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:99px;font:600 12px/1.4 var(--ff);vertical-align:2px;
+  color:var(--indigo-t);box-shadow:inset 0 0 0 1.5px var(--indigo-t);}
+.cal-dsum{margin-top:2px;font-size:13.5px;line-height:1.5;color:var(--ink2);}
+.cal-dsum .ds-i{white-space:nowrap;}
+.cal-dsum b{font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;}
+.cal-dsum .ds-in{color:var(--jade-t);font-weight:600;}
+.cal-dsum .ds-back{color:var(--amber-t);font-weight:600;}
+.cal-dnav{margin-left:auto;display:flex;gap:4px;flex-shrink:0;}
+.cal-dnav button,.cal-dclose{width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:10px;border:1px solid var(--border);
+  background:var(--card);color:var(--ink2);font-size:20px;line-height:1;cursor:pointer;}
+.cal-dnav button:focus-visible,.cal-dclose:focus-visible{outline:2px solid var(--indigo);outline-offset:2px;}
+.cal-dclose{display:none;flex-shrink:0;font-size:16px;}
+.cal-drows{margin-top:6px;border-top:1px solid var(--border);padding-top:4px;}
+.cal-dnone{padding:14px 0 6px;font-size:13px;color:var(--muted);}
+.cal-add{width:100%;min-height:44px;margin-top:12px;justify-content:center;font-size:14px;}
+.cal-hint{display:flex;flex-direction:column;align-items:center;gap:10px;padding:36px 12px;text-align:center;font-size:14px;color:var(--muted);}
+.cal-hint .line-ico{color:var(--indigo-t);}
+
+/* ── Phone and tablet portrait ── */
+@media(max-width:899px){
+  .txv-switch{max-width:none;margin-bottom:14px;}
+  :root .cal-panel.panel{padding:16px 12px;}   /* :root beats each look's own .panel padding (Pro: 14px 16px) */
+  .cal-head{padding:0 4px;}
+  .cal-legend{padding:0 4px;}
+  .cal-grid{--gap:4px;}
+  .cal-day{height:52px;}
+  .cal-swipe{display:block;margin:12px 0 0;text-align:center;font-size:12px;color:var(--muted);}
+  /* the day card is a sheet, opened by a tap on a day */
+  .cal-daycard{display:none;}
+  .cal-daycard.open{display:block;position:fixed;left:0;right:0;bottom:0;z-index:199;max-height:min(74dvh,640px);overflow-y:auto;overscroll-behavior:contain;
+    margin:0;border-radius:22px 22px 0 0;padding:8px 16px calc(18px + env(safe-area-inset-bottom));background:var(--card);
+    border:1px solid var(--border);border-bottom:0;box-shadow:0 -16px 48px rgba(0,0,0,.28);-webkit-backdrop-filter:none;backdrop-filter:none;}
+  .cal-daycard .cal-grab{display:block;width:40px;height:4px;border-radius:2px;background:var(--border2);margin:2px auto 12px;}
+  .cal-dclose{display:flex;}
+  .cal-scrim{position:fixed;inset:0;z-index:198;background:rgba(13,17,23,.55);}
+  .cal-scrim[hidden]{display:none;}
+}
+/* Small phones (320–374): 7 columns need the room, so the card and switch use 4 px more of each edge and the gaps narrow; a day box stays 40 px or wider */
+@media(max-width:374px){
+  .txv-switch,:root .cal-panel.panel{margin-inline:-4px;}
+  :root .cal-panel.panel{padding:14px 4px;}
+  .cal-head,.cal-legend{padding:0 6px;}
+  .cal-grid{--gap:2px;}
+  .cal-day{height:50px;border-radius:8px;}
+  .cal-spent-v{font-size:22px;}
+}
+/* Pro keeps 20 px page edges on a phone (html[data-skin="pro"] .content beats the phone's 16 px), which would leave a day box 42.9 px at 390:
+   the card takes 4 px more of each edge, so the boxes are the same size as in the other looks (44 px at 390, 39 px at 320). */
+@media(max-width:899px){ html[data-skin="pro"] .cal-panel.panel{margin-inline:-4px;} }
+@media(max-width:374px){ html[data-skin="pro"] .cal-panel.panel{margin-inline:-8px;} }
+@media(min-width:900px){ .cal-scrim,.cal-sheet{display:none!important;} }
+@media(min-width:900px) and (max-width:1099px){ .cal-day{height:62px;} }
+@media(min-width:900px){
+  .txv-switch{margin-bottom:14px;}
+  .cal-head{margin-bottom:12px;}
+  .cal-legend{margin-top:12px;}
+}
+@media(min-width:1100px){
+  .cal-day{height:58px;}
+  .cal-daycard{position:sticky;top:0;}
+}
+@media (prefers-reduced-motion:reduce){ .cal-day{transition:none;} }
+#txn-list-panel[hidden],#txn-cal[hidden],.cal-sheet[hidden],.cal-hint[hidden],.cal-dbody[hidden],.cal-drows[hidden]{display:none!important;}
 </style>
 <!-- Pinned to one version, with its hash: a floating "@2" let every new 2.x release
      reach users untested, and the integrity check refuses a file that was altered. -->
@@ -2624,7 +2801,13 @@ html[data-skin="ai"][data-theme="light"] .l-blob{opacity:.5;}
 
     <!-- ════ TRANSACTIONS ════ -->
     <div class="view" id="view-transactions">
-      <div class="panel">
+      <!-- List | Calendar (calendar-spec.md; mock review/mock/calendar). The choice stays on this device only. -->
+      <div class="txv-switch" id="txv-switch" role="group" aria-label="Show transactions as">
+        <button type="button" data-mode="list" aria-pressed="true" onclick="setTxnView('list')"><svg class="line-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4.5 6h.01M4.5 12h.01M4.5 18h.01" stroke-width="2.6"/></svg><span class="txv-l">List</span></button>
+        <button type="button" data-mode="calendar" aria-pressed="false" onclick="setTxnView('calendar')"><svg class="line-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M8 14h.01M12 14h.01M16 14h.01M8 17.2h.01M12 17.2h.01" stroke-width="2.4"/></svg><span class="txv-l">Calendar</span></button>
+      </div>
+      <div id="txn-cal" hidden></div>
+      <div class="panel" id="txn-list-panel">
         <div class="panel-header">
           <div class="panel-title">All Transactions</div>
           <div class="panel-actions">
@@ -3587,6 +3770,10 @@ html[data-skin="ai"][data-theme="light"] .l-blob{opacity:.5;}
   </div>
 </div>
 
+<!-- The month calendar's day list on a phone: a sheet from the bottom, at body level like the windows (a backdrop-filter ancestor would break position:fixed). -->
+<div class="cal-scrim" id="cal-scrim" hidden aria-hidden="true"></div>
+<section class="cal-daycard cal-sheet" id="cal-sheet" role="dialog" aria-modal="true" aria-labelledby="cal-sheet-title" hidden></section>
+
 <div class="modal-backdrop" id="txn-sheet">
   <div class="modal modal-sm sheet">
     <div class="modal-header">
@@ -4147,6 +4334,15 @@ const TRANSLATIONS = {
     wn_more_one:"Plus 1 earlier update you haven't seen.", wn_more_many:"Plus {n} earlier updates you haven't seen.", wn_see_all:'See all changes', wn_got_it:'Got it',
     ub_title_v:'New version available: v{v}', ub_title:'New version available', ub_sub:'Reload to use it. Your data and anything not yet synced stay as they are.',
     ub_reload:'Reload', ub_reloading:'Reloading…', ub_later:'Later',
+    // Month calendar (calendar-spec.md §5 and the mock README's new words)
+    cal_list:'List', cal_calendar:'Calendar', cal_show_as:'Show transactions as', cal_spent:'Spent',
+    cal_days_add:'Days add up to {a}', cal_took_off:'paybacks took off {b}', cal_nothing:'Nothing spent', cal_nothing_in:'Nothing spent in {month}',
+    cal_in:'In {amt}', cal_back:'Paid back {amt}', cal_legend:'Darker = more than your usual day this month', cal_money_in:'Money in',
+    cal_fx:'Also spent in another currency', cal_rounded:'Day amounts in {cur}, rounded', cal_hint:'Tap a day to see its spending',
+    cal_add:'+ Add for this day', cal_swipe:'‹  Swipe for another month  ›', cal_today:'Today', cal_prev_day:'Previous day', cal_next_day:'Next day',
+    cal_close:'Close', cal_currency:'Currency', cal_grid:'{month}, spending by day',
+    cal_l_spent:'spent {amt}', cal_l_nothing:'nothing spent', cal_l_in:'money in', cal_l_fx:'also spent in another currency', cal_l_today:'today',
+    cal_rounding:'rounding {amt}',
   },
   zh: {
     bnav_home:'主页', bnav_txns:'交易', bnav_goals:'目标', bnav_review:'分析',
@@ -4368,6 +4564,14 @@ const TRANSLATIONS = {
     wn_more_one:'另有 1 次你还没看过的更新。', wn_more_many:'另有 {n} 次你还没看过的更新。', wn_see_all:'查看全部更新', wn_got_it:'知道了',
     ub_title_v:'有新版本：v{v}', ub_title:'有新版本', ub_sub:'重新加载即可使用。你的数据和尚未同步的内容都不会受影响。',
     ub_reload:'重新加载', ub_reloading:'正在重新加载…', ub_later:'稍后',
+    cal_list:'列表', cal_calendar:'日历', cal_show_as:'交易显示方式', cal_spent:'支出',
+    cal_days_add:'每日合计 {a}', cal_took_off:'还款抵扣 {b}', cal_nothing:'无支出', cal_nothing_in:'{month}无支出',
+    cal_in:'收入 {amt}', cal_back:'还款 {amt}', cal_legend:'颜色越深，当天支出越高于本月日均', cal_money_in:'有进账',
+    cal_fx:'另有其他货币支出', cal_rounded:'每日金额以 {cur} 计，已取整', cal_hint:'点按日期查看当天支出',
+    cal_add:'+ 添加当天交易', cal_swipe:'‹  左右滑动切换月份  ›', cal_today:'今天', cal_prev_day:'前一天', cal_next_day:'后一天',
+    cal_close:'关闭', cal_currency:'货币', cal_grid:'{month}每日支出',
+    cal_l_spent:'支出 {amt}', cal_l_nothing:'无支出', cal_l_in:'有进账', cal_l_fx:'另有其他货币支出', cal_l_today:'今天',
+    cal_rounding:'四舍五入 {amt}',
   }
 };
 function t(key) { return (TRANSLATIONS[state.language] || TRANSLATIONS.en)[key] || TRANSLATIONS.en[key] || key; }
@@ -4386,6 +4590,17 @@ function tFill(key, vals) {
 // the page changes and the number doesn't, and the New version bar reads the
 // first entry's number from the fetched page, so keep "{ v: '…'" first.
 const WHATS_NEW = [
+  { v: '2.7', date: '2026-12-30',
+    en: ["Transactions has a Calendar: switch List | Calendar to see what you spent on each day of the month.",
+         "Tap a day to see its spending. Edit, delete, or use + Add for this day, as on the list.",
+         "The month's Spent is the same as on Home. When paybacks lowered it, a line shows by how much.",
+         "Two currencies are shown one at a time, never added together. On a phone, swipe to change the month.",
+         "With a keyboard, Esc closes the open window again."],
+    zh: ["“交易”页新增日历：在“列表 | 日历”之间切换，就能看到本月每天花了多少。",
+         "点按某一天即可查看当天支出；可以像在列表里一样编辑、删除，或点“+ 添加当天交易”。",
+         "本月“支出”与主页相同；如果有还款抵扣，会另起一行说明抵扣了多少。",
+         "两种货币分开显示，从不相加；在手机上左右滑动即可切换月份。",
+         "使用键盘时，按 Esc 又能关闭打开的窗口了。"] },
   { v: '2.6', date: '2026-12-23',
     en: ["Save stays on screen in every form, and + opens the number pad straight away.",
          "Buttons say what they do: Update balance, Mark paid, and Back up now, which is in the menu too.",
@@ -4546,6 +4761,7 @@ let state = {
   geminiKey: '',
   aiModel: '',   // resolved at runtime; providers retire model IDs
   budgetCur: '', // which currency tab the budgets page is showing
+  txnView: 'list', // Txns: 'list' | 'calendar', kept on this device only (not synced, not in the backup)
 
   userId: null,
   userEmail: '',
@@ -4811,7 +5027,8 @@ function saveState() {
       // Whose book this is, whose App Lock, and settings held for someone who
       // left without signing out (B-20).
       bookUser: state.bookUser || null, appLockUser: state.appLockUser || null, heldPrefs: state.heldPrefs || {}, heldDevice: state.heldDevice || {},
-      proCur: state.proCur, proRange: state.proRange
+      proCur: state.proCur, proRange: state.proRange,
+      txnView: state.txnView
     };
     const text = JSON.stringify(toSave);
     localStorage.setItem(LS_KEY, text);
@@ -5319,6 +5536,7 @@ function showView(name, el) {
   // Another period picked on Transactions turns the month bar off there only.
   if (monthBar && name !== 'transactions') { monthBar.classList.remove('inactive'); const off = document.getElementById('month-nav-off'); if (off) off.hidden = true; }
   if (name === 'transactions') { populateCategoryFilter(); populateCurrencyFilter(); populateAccountFilter(); }
+  else calHideSheet();
   if (name === 'settings') {
     useCaptcha('pw');   // Change Password's check (M-02)
     loadTelegramLink();
@@ -7799,6 +8017,7 @@ function dataCheckChanged() {
   saveState();
   renderDataCheck();
   renderDataBanner();
+  renderDataBanner(document.getElementById('cal-data-banner'));   // the calendar shows the same banner
 }
 // "It's a cost, don't ask again": kept on this device (L-09 would carry it to
 // the server); the row itself is not touched.
@@ -7812,6 +8031,7 @@ function dataCheckShow(id) {
   const x = state.transactions.find(r => String(r.id) === String(id));
   if (!x) return;
   closeDataCheck();
+  showTxnList();
   showView('transactions', document.querySelectorAll('.nav-item')[1]);
   const set = (el, v) => { const box = document.getElementById(el); if (box) box.value = v; };
   ['search-input', 'filter-type', 'filter-cat', 'filter-cur', 'filter-acc', 'filter-min', 'filter-max'].forEach(el => set(el, ''));
@@ -9875,6 +10095,7 @@ function runCmdK(i) {
 // Every matching transaction, on the Transactions page, across all time.
 function cmdkShowAll(q) {
   closeCmdK();
+  showTxnList();
   showView('transactions');
   const box = document.getElementById('search-input'), period = document.getElementById('filter-period');
   if (box) box.value = q;
@@ -9917,7 +10138,7 @@ document.addEventListener('keydown', e => {
   }
   _gAt = 0;
   if (k === 'g' || k === 'G') { _gAt = Date.now(); return; }
-  if (k === '/') { e.preventDefault(); showView('transactions'); const box = document.getElementById('search-input'); if (box) box.focus(); return; }
+  if (k === '/') { e.preventDefault(); showTxnList(); showView('transactions'); const box = document.getElementById('search-input'); if (box) box.focus(); return; }
   if (k === '?') { e.preventDefault(); openShortcuts(); return; }
   const add = { e: 'expense', i: 'income', t: 'transfer' }[k.toLowerCase()];
   if (add) { e.preventDefault(); quickAdd(add); return; }
@@ -10055,6 +10276,7 @@ function dashboardInsights() {
   return out;
 }
 function insightShowCategory(cat) {
+  showTxnList();
   showView('transactions');
   const sel = document.getElementById('filter-cat'), period = document.getElementById('filter-period');
   if (sel) sel.value = cat;
@@ -10261,11 +10483,17 @@ function txnListByDate(arr, forceBadge = false, showTotals = false, selectMode =
     .map(d => {
       // Build the rows first: collapsing can empty a day out, and a date header
       // with nothing under it just looks like a rendering fault.
-      const rows = collapseTransfers(byDate[d]).map(t => txnRowHTML(t, true, forceBadge, selectMode, true)).join('');
+      const rows = txnDayRowsHTML(byDate[d], forceBadge, selectMode);
       if (!rows) return '';
       return `<div class="txn-date-group"><span>${fmtDate(d)}</span>${showTotals ? dayTotalHTML(byDate[d]) : ''}</div>${rows}`;
     })
     .join('');
+}
+
+// One day's rows (newest first), a transfer or purchase pair as one row. The
+// list and the calendar's day card both draw a day with it.
+function txnDayRowsHTML(rows, forceBadge = false, selectMode = false) {
+  return collapseTransfers(rows).map(t => txnRowHTML(t, true, forceBadge, selectMode, true)).join('');
 }
 
 // A transfer occupies two rows in state. Showing both would read as an unrelated
@@ -10628,6 +10856,7 @@ function renderNotes() {
 // rather than a read-only popup that would drift from the list over time.
 function showBudgetTransactions(el) {
   const cat = el.dataset.cat, cur = el.dataset.cur;
+  showTxnList();
   showView('transactions', document.querySelectorAll('.nav-item')[1]);
 
   const si = document.getElementById('search-input');
@@ -10658,6 +10887,7 @@ function showReviewCategoryTransactions(el) {
   const cat = el.dataset.cat, cur = el.dataset.cur;
   const mk  = state.reviewMonth;
   state.filterMonth = mk;
+  showTxnList();
   saveState();
 
   showView('transactions', document.querySelectorAll('.nav-item')[1]);
@@ -11457,8 +11687,7 @@ function searchSummaryHTML(txns, allMonths) {
 // is left alone.
 let _searchWidened = false;
 
-function renderDataBanner() {
-  const el = document.getElementById('data-banner');
+function renderDataBanner(el = document.getElementById('data-banner')) {
   if (!el) return;
   const p = pairProblems().length, n = dataTopups().length;
   if (!p && !n) { el.innerHTML = ''; return; }
@@ -11471,6 +11700,11 @@ function renderDataBanner() {
 }
 
 function renderTransactions() {
+  // List | Calendar: the calendar draws only when it is the one shown.
+  const calMode = state.txnView === 'calendar';
+  syncTxnViewSwitch(calMode);
+  if (calMode) { renderCalendar(); return; }
+  calHideSheet();
   renderDataBanner();
   populateCurrencyFilter();
   populateAccountFilter();
@@ -11576,6 +11810,397 @@ function renderTransactions() {
     (showSummary ? searchSummaryHTML(txns, label) : '') + txnListByDate(txns, isMultiCurTxn, true, bulkMode);
   updateBulkBar();
 }
+
+/* ── MONTH CALENDAR (Txns → List | Calendar) ───────────────────────────────
+   Owner, 2026-12-23: "for the PFMT, can add monthly calendar feature, so can
+   ez to know the day expenses". Spec: review/calendar-spec.md. Look and rules:
+   the approved mock v1 (review/mock/calendar/README.md, compare.png).
+   - A day shows what left your pocket that day (isDaySpending: the Wall's
+     "Spent today" rule). A payback never lowers a day; it is a green dot.
+   - The month line is the Dashboard's Spent (curStats().exp). When paybacks
+     lowered the month, a second line squares the days with it.
+   - One currency at a time: never added together, never converted.
+   - Dates are the stored 'YYYY-MM-DD' text, never passed through new Date('…').
+   - Money in whole cents, so the days always add up to the cent. */
+
+// THE page helper for "did this row spend money on its day". v2.7's Claims
+// rule (pfmtIsSpending, v27-spec.md §1.3) changes the calendar here, in one place.
+function isDaySpending(t) { return t.type === 'expense' && pfmtIsEarnOrSpend(t); }
+// Whole cents, rounded once, half away from zero (roundAmount's rule and its toFixed guard, :9087). Always applied to a
+// sum, never to each row (Accountant S1 ruling, 2026-12-29: two S$4.995 rows are S$9.99, as the Wall says).
+const calCents = v => { const x = Number(v) || 0, r = Math.sign(x) * Math.round(+(Math.abs(x) * 100).toFixed(6)); return r === 0 ? 0 : r; };
+
+// Monday-first weekday, 0..6, from the date's numbers only (Sakamoto's method).
+function calWeekday(y, m, d) {
+  const k = [0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4];
+  if (m < 3) y -= 1;
+  return ((y + Math.floor(y / 4) - Math.floor(y / 100) + Math.floor(y / 400) + k[m - 1] + d) % 7 + 6) % 7;
+}
+// 'YYYY-MM' moved by k months, on the text.
+function calAddMonth(ym, k) {
+  let y = Number(ym.slice(0, 4)), m = Number(ym.slice(5, 7)) + k;
+  while (m > 12) { m -= 12; y++; }
+  while (m < 1) { m += 12; y--; }
+  return y + '-' + String(m).padStart(2, '0');
+}
+// 'YYYY-MM-DD' moved by k days (−1 or +1), crossing months and years.
+function calStepDate(ds, k) {
+  const y = Number(ds.slice(0, 4)), m = Number(ds.slice(5, 7)), d = Number(ds.slice(8, 10)) + k;
+  const ym = ds.slice(0, 7), pad = n => String(n).padStart(2, '0');
+  if (d < 1) { const p = calAddMonth(ym, -1); return p + '-' + pad(pfmtDaysInMonth(p)); }
+  if (d > pfmtDaysInMonth(ym)) return calAddMonth(ym, 1) + '-01';
+  return y + '-' + pad(m) + '-' + pad(d);
+}
+// The day-box text on a phone: whole cents in (> 0), at most 4 characters out,
+// no currency mark (the month line says it). Half up on the shown digit.
+function calShort(c) {
+  if (c < 100) return '<1';
+  const whole = Math.round(c / 100);
+  if (whole < 1000) return String(whole);                     // 7 · 103 · 999
+  const tenthK = Math.round(c / 10000);
+  if (tenthK < 100) return String(tenthK / 10) + 'k';          // 1k · 1.2k · 1.8k · 9.9k
+  const k = Math.round(c / 100000);
+  if (k < 1000) return k + 'k';                                // 10k · 456k · 999k
+  const tenthM = Math.round(c / 10000000);
+  if (tenthM < 100) return String(tenthM / 10) + 'M';          // 1M · 1.2M · 9.9M
+  return Math.round(c / 100000000) + 'M';                      // 12M
+}
+// The day-box text in a box 64 px or wider: whole units with separators up to
+// 999,999, then the short form.
+function calFull(c) {
+  if (c < 100) return '<1';
+  const whole = Math.round(c / 100);
+  return whole <= 999999 ? whole.toLocaleString('en-SG') : calShort(c);
+}
+// The tint step, in whole cents with no division. A = T / n (T = the days'
+// total, n = the days so far, or all the month's days for any other month).
+// Step 1: s ≤ A/2 · step 2: s ≤ A · step 3: s ≤ 2A · step 4: above 2A.
+function calStep(s, T, n) {
+  if (!(s > 0) || !(T > 0) || !(n > 0)) return 0;
+  if (2 * s * n <= T) return 1;
+  if (s * n <= T) return 2;
+  if (s * n <= 2 * T) return 3;
+  return 4;
+}
+
+// One pass over the month's rows: per day and currency, what was spent, what came in (income) and what was paid back,
+// and each day's rows. Every figure is a sum of the rows' own amounts, rounded once at the end (Accountant S1 ruling).
+function calMonthModel(month, txns) {
+  // Every map here is keyed by stored text (a category, a currency, a date), so none has a prototype: a category named
+  // __proto__ or constructor is just a name (CR 2026-12-29, cal-proto probe).
+  const map = () => Object.create(null);
+  const home = state.currency, raw = map(), rawTot = map(), cats = map(), rows = map(), seen = new Set();
+  const cat = (cur, k) => { const c = (cats[cur] = cats[cur] || map()); return (c[k] = c[k] || { s: 0, p: 0 }); };
+  (txns || getMonthTxns(month)).forEach(t => {
+    if (!t || typeof t.date !== 'string' || t.date.slice(0, 7) !== month) return;
+    const d = t.date.slice(0, 10), cur = t.currency || home, a = Number(t.amount) || 0;
+    seen.add(cur);
+    (rows[d] = rows[d] || []).push(t);
+    const b = (raw[d] = raw[d] || map()), v = (b[cur] = b[cur] || { s: 0, i: 0, p: 0 });
+    if (isDaySpending(t)) { v.s += a; rawTot[cur] = (rawTot[cur] || 0) + a; cat(cur, t.category).s += a; }
+    else if (t.type === 'income' && pfmtIsEarnOrSpend(t)) v.i += a;
+    else if (t.type === 'payback') { if (pfmtIsFlow(t)) v.p += a; if (pfmtPaybackOffsets(t)) cat(cur, t.category).p += a; }
+  });
+  const days = map(), totals = map(), took = map();
+  Object.keys(raw).forEach(d => { days[d] = map(); Object.keys(raw[d]).forEach(c => { const v = raw[d][c]; days[d][c] = { spentC: calCents(v.s), inC: calCents(v.i), backC: calCents(v.p) }; }); });
+  Object.keys(rawTot).forEach(c => { totals[c] = calCents(rawTot[c]); });
+  // What paybacks took off: per category, the smaller of what was spent and what was paid back (Claims paybacks offset
+  // nothing), summed, then rounded once. Taken from the real offsets, never as days − Spent, so rounding never reads as a payback.
+  Object.keys(cats).forEach(c => { let x = 0; Object.values(cats[c]).forEach(k => { x += Math.min(k.s, k.p); }); took[c] = calCents(x); });
+  const byHome = (a, b) => (b === home) - (a === home) || a.localeCompare(b);
+  return { month, days, totals, took, rows, curs: Object.keys(totals).filter(c => totals[c] > 0).sort(byHome), multiCur: seen.size > 1 };
+}
+// The month line for one currency. Spent is the Dashboard's figure (curStats().exp). The line shows only when paybacks
+// really took something off; it always adds up as printed: days − took off + rounding = Spent, where rounding is a cent
+// or two that only amounts with more than 2 decimals (old rows, an edit that kept 250.4567) can leave.
+function calMonthLine(model, cur, txns) {
+  const spentC = calCents(curStats(cur, txns || getMonthTxns(model.month), model.month).exp);
+  const daysC = model.totals[cur] || 0, tookC = (model.took && model.took[cur]) || 0;
+  return { spentC, daysC, tookC, roundC: spentC - (daysC - tookC), show: tookC >= 1 };
+}
+
+const CAL_DATE_WORDS = {
+  en: { wk: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], wkLong: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
+        mon: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
+        monShort: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] },
+  zh: { wk: ['一', '二', '三', '四', '五', '六', '日'], wkLong: ['星期一', '星期二', '星期三', '星期四', '星期五', '星期六', '星期日'] }
+};
+const calZh = () => state.language === 'zh';
+function calMonthName(ym) {
+  const y = Number(ym.slice(0, 4)), m = Number(ym.slice(5, 7));
+  return calZh() ? `${y}年${m}月` : `${CAL_DATE_WORDS.en.mon[m - 1]} ${y}`;
+}
+function calDayTitle(ds) {   // "Sat 5 Dec" · "12月5日 周六"
+  const y = Number(ds.slice(0, 4)), m = Number(ds.slice(5, 7)), d = Number(ds.slice(8, 10)), w = calWeekday(y, m, d);
+  return calZh() ? `${m}月${d}日 周${CAL_DATE_WORDS.zh.wk[w]}` : `${CAL_DATE_WORDS.en.wk[w]} ${d} ${CAL_DATE_WORDS.en.monShort[m - 1]}`;
+}
+function calDayLong(ds) {    // "Saturday 5 December" · "12月5日 星期六"
+  const y = Number(ds.slice(0, 4)), m = Number(ds.slice(5, 7)), d = Number(ds.slice(8, 10)), w = calWeekday(y, m, d);
+  return calZh() ? `${m}月${d}日 ${CAL_DATE_WORDS.zh.wkLong[w]}` : `${CAL_DATE_WORDS.en.wkLong[w]} ${d} ${CAL_DATE_WORDS.en.mon[m - 1]}`;
+}
+const calMoney = (c, cur) => fmtWithCur(c / 100, cur);
+
+// View state only: never stored, never synced.
+let _calCur = '', _calSel = null, _calSheetOpen = false, _calMidnight = 0;
+const calIsPhone = () => window.matchMedia('(max-width: 899px)').matches;
+const CAL_ICO = d => `<svg class="line-ico" viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${d}</svg>`;
+
+// The List | Calendar switch, and which of the two shows.
+function syncTxnViewSwitch(cal) {
+  const sw = document.getElementById('txv-switch');
+  if (sw) {
+    sw.setAttribute('aria-label', t('cal_show_as'));
+    sw.querySelectorAll('button[data-mode]').forEach(b => {
+      const on = String((b.dataset.mode === 'calendar') === cal);
+      if (b.getAttribute('aria-pressed') !== on) b.setAttribute('aria-pressed', on);
+      const l = b.querySelector('.txv-l'), w = t(b.dataset.mode === 'calendar' ? 'cal_calendar' : 'cal_list');
+      if (l && l.textContent !== w) l.textContent = w;
+    });
+  }
+  const list = document.getElementById('txn-list-panel'), box = document.getElementById('txn-cal');
+  if (list && list.hidden !== cal) list.hidden = cal;
+  if (box && box.hidden !== !cal) box.hidden = !cal;
+}
+// The six ways in that open the list with a filter set (Data check's Show, ⌘K "show all", the "/" key, an insight, a
+// budget, a Monthly Review row) always land on the List: in Calendar mode its filters are hidden (CR 2026-12-29 M1).
+function showTxnList() {
+  if (state.txnView !== 'calendar') return;
+  state.txnView = 'list';
+  saveState();
+  calHideSheet();
+}
+// Kept on this device only (saveState): not a synced preference, not in the backup.
+function setTxnView(mode) {
+  const cal = mode === 'calendar';
+  if ((state.txnView === 'calendar') === cal) return;
+  state.txnView = cal ? 'calendar' : 'list';
+  saveState();
+  if (!cal) closeCalSheet(false);
+  renderTransactions();
+}
+
+// The day card's parts, built once per holder (the laptop card and the phone
+// sheet), then filled in. Its buttons stay the same elements, so a window opened
+// from "+ Add for this day" gives the focus back to it.
+function calDayCardShell(holder, titleId) {
+  if (holder.querySelector('.cal-dtitle')) return;
+  holder.innerHTML = `<div class="cal-hint" hidden>${CAL_ICO('<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>')}<span class="cal-hint-t"></span></div>
+    <div class="cal-dbody"><div class="cal-grab" aria-hidden="true"></div>
+    <div class="cal-dhead">
+      <div style="min-width:0"><div class="cal-dtitle" id="${titleId}" tabindex="-1"></div><div class="cal-dsum"></div></div>
+      <div class="cal-dnav"><button type="button" data-cal-f="nav-1" onclick="calStepDay(-1)">‹</button><button type="button" data-cal-f="nav1" onclick="calStepDay(1)">›</button></div>
+      <button type="button" class="cal-dclose" onclick="closeCalSheet()">✕</button>
+    </div>
+    <div class="cal-drows"></div>
+    <button type="button" class="btn btn-ghost cal-add" data-cal-f="add" onclick="calAddForDay()"></button></div>`;
+}
+function calFillDayCard(holder, ds, model, titleId) {
+  calDayCardShell(holder, titleId);
+  const hint = holder.querySelector('.cal-hint'), body = holder.querySelector('.cal-dbody');
+  hint.hidden = !!ds; body.hidden = !ds;
+  hint.querySelector('.cal-hint-t').textContent = t('cal_hint');
+  if (!ds) { const r = holder.querySelector('.cal-drows'); r.innerHTML = ''; r.__calH = ''; return; }
+  const cur = _calCur, home = state.currency, byCur = model.days[ds] || {};
+  const order = Object.keys(byCur).sort((a, b) => (b === cur) - (a === cur) || (b === home) - (a === home) || a.localeCompare(b));
+  const spent = order.filter(c => byCur[c].spentC > 0).map(c => `<b>${esc(calMoney(byCur[c].spentC, c))}</b>`);
+  const inn = order.filter(c => byCur[c].inC > 0).map(c => esc(calMoney(byCur[c].inC, c)));
+  const back = order.filter(c => byCur[c].backC > 0).map(c => esc(calMoney(byCur[c].backC, c)));
+  const bits = [`<span class="ds-i">${spent.length ? `${esc(t('cal_spent'))} ${spent.join(' · ')}` : esc(t('cal_nothing'))}</span>`];
+  if (inn.length) bits.push(`<span class="ds-i ds-in">${esc(tFill('cal_in', { amt: inn.join(' · ') }))}</span>`);
+  if (back.length) bits.push(`<span class="ds-i ds-back">${esc(tFill('cal_back', { amt: back.join(' · ') }))}</span>`);
+  // Each part is replaced only when its words changed: the laptop card is a live region, so a sync redraw with nothing new
+  // must not make a screen reader read it again.
+  const put = (el, h) => { if (el.__calH !== h) { el.innerHTML = h; el.__calH = h; } };
+  put(holder.querySelector('.cal-dtitle'), esc(calDayTitle(ds)) + (ds === localDateStr() ? `<span class="cal-dtag">${esc(t('cal_today'))}</span>` : ''));
+  put(holder.querySelector('.cal-dsum'), bits.join(' · '));
+  const [prev, next] = holder.querySelectorAll('.cal-dnav button');
+  prev.setAttribute('aria-label', t('cal_prev_day')); next.setAttribute('aria-label', t('cal_next_day'));
+  holder.querySelector('.cal-dclose').setAttribute('aria-label', t('cal_close'));
+  holder.querySelector('.cal-add').textContent = t('cal_add');
+  // The app's own rows (txnRowHTML), without the list's date header or its
+  // net day total, which would clash with "Spent": edit, delete, ••• and the
+  // "Not synced" chip work as on the list.
+  _brokenPairs = brokenPairMap();
+  _pendingTxnIds = pendingRowIds('transactions');
+  const rows = txnDayRowsHTML(model.rows[ds] || [], model.multiCur);
+  const box = holder.querySelector('.cal-drows');
+  box.hidden = !rows;
+  put(box, rows);
+}
+
+function renderCalendar() {
+  const box = document.getElementById('txn-cal');
+  if (!box) return;
+  // The month bar always drives the calendar, whatever period the list shows.
+  const bar = document.getElementById('month-nav-bar');
+  if (bar) { bar.classList.remove('inactive'); const off = document.getElementById('month-nav-off'); if (off) off.hidden = true; }
+  const month = state.filterMonth, today = localDateStr(), home = state.currency, phone = calIsPhone();
+  const monthTxns = getMonthTxns(month), model = calMonthModel(month, monthTxns);
+  if (!model.curs.includes(_calCur)) _calCur = model.curs[0] || home;
+  const cur = _calCur, line = calMonthLine(model, cur, monthTxns), T = line.daysC, n = daysSoFarIn(month);
+  if (_calSel && _calSel.slice(0, 7) !== month) { _calSel = null; calHideSheet(); }
+  if (!phone && !_calSel && month === today.slice(0, 7)) _calSel = today;
+  const shown = phone ? (_calSheetOpen ? _calSel : null) : _calSel;
+  // Where the focus was, so a redraw puts it back on the same control.
+  const act = document.activeElement, fkey = act && box.contains(act) ? act.getAttribute('data-cal-f') : null;
+
+  const zh = calZh(), W = CAL_DATE_WORDS[zh ? 'zh' : 'en'], sep = zh ? '，' : ', ';
+  const y = Number(month.slice(0, 4)), m = Number(month.slice(5, 7)), nd = pfmtDaysInMonth(month), first = calWeekday(y, m, 1);
+  const pad = v => String(v).padStart(2, '0');
+  const tabDay = shown || (month === today.slice(0, 7) ? today : month + '-01');
+  let anyIn = false, anyFx = false;
+  let grid = `<div class="cal-wk" role="row">${W.wk.map((w, i) => `<span role="columnheader" aria-label="${W.wkLong[i]}">${w}</span>`).join('')}</div>`;
+  for (let r = 0, rowsN = Math.ceil((first + nd) / 7); r < rowsN; r++) {
+    grid += '<div class="cal-row" role="row">';
+    for (let c = 0; c < 7; c++) {
+      const d = r * 7 + c - first + 1;
+      if (d < 1 || d > nd) { grid += '<div class="cal-cell is-out" role="gridcell" aria-hidden="true"></div>'; continue; }
+      const ds = `${month}-${pad(d)}`, b = model.days[ds] || {};
+      const s = (b[cur] && b[cur].spentC) || 0;
+      const inMark = Object.keys(b).some(k => b[k].inC > 0 || b[k].backC > 0);
+      const fxMark = Object.keys(b).some(k => k !== cur && b[k].spentC > 0);
+      anyIn = anyIn || inMark; anyFx = anyFx || fxMark;
+      const step = calStep(s, T, n), isToday = ds === today;
+      const said = [calDayLong(ds)];
+      if (s) said.push(tFill('cal_l_spent', { amt: calMoney(s, cur) })); else if (!fxMark) said.push(t('cal_l_nothing'));
+      if (inMark) said.push(t('cal_l_in'));
+      if (fxMark) said.push(t('cal_l_fx'));
+      if (isToday) said.push(t('cal_l_today'));
+      grid += `<div class="cal-cell" role="gridcell" aria-selected="${ds === shown}"><button type="button" class="cal-day${step ? ' s' + step : ''}${isToday ? ' is-today' : ''}" data-date="${ds}" data-cal-f="day${ds}" tabindex="${ds === tabDay ? 0 : -1}"${isToday ? ' aria-current="date"' : ''} aria-label="${esc(said.join(sep))}"><span class="cd-num" aria-hidden="true">${d}</span>${inMark || fxMark ? `<span class="cd-marks" aria-hidden="true">${inMark ? '<i class="cd-in"></i>' : ''}${fxMark ? '<i class="cd-fx"></i>' : ''}</span>` : ''}${s ? `<span class="cd-amt" aria-hidden="true"><span class="cd-short">${calShort(s)}</span><span class="cd-full">${calFull(s)}</span></span>` : ''}</button></div>`;
+    }
+    grid += '</div>';
+  }
+  const mName = calMonthName(month);
+  const signed = c => (c > 0 ? '+' : '\u2212') + calMoney(Math.abs(c), cur);   // R18: + and −, never a signed zero
+  const recon = line.show
+    ? `<div class="cal-recon"><span>${esc(tFill('cal_days_add', { a: calMoney(T, cur) }))}</span> · <span>${esc(tFill('cal_took_off', { b: calMoney(line.tookC, cur) }))}</span>${line.roundC ? ` · <span>${esc(tFill('cal_rounding', { amt: signed(line.roundC) }))}</span>` : ''}</div>` : '';
+  const empty = !T ? `<div class="cal-empty">${esc(tFill('cal_nothing_in', { month: mName }))}</div>` : '';
+  const chips = model.curs.length > 1 ? `<div class="cal-curs" role="group" aria-label="${esc(t('cal_currency'))}">${model.curs.map(c => `<button type="button" data-cur="${esc(c)}" data-cal-f="cur${esc(c)}" aria-pressed="${c === cur}">${esc(c)}</button>`).join('')}</div>` : '';
+  const sym = (CUR_SYM[cur] || cur).trim();
+  const panel = `<div class="cal-head"><div class="cal-sum"><div class="cal-spent"><span class="cal-spent-l">${esc(t('cal_spent'))}</span><span class="cal-spent-v">${esc(calMoney(line.spentC, cur))}</span></div></div>${chips}${recon}${empty}</div>
+    <div class="cal-grid" role="grid" aria-label="${esc(tFill('cal_grid', { month: mName }))}">${grid}</div>
+    <div class="cal-legend">${T ? `<div class="cal-lg-line"><span class="cal-lg-item"><span class="cal-lg-steps" aria-hidden="true"><i></i><i></i><i></i><i></i></span>${esc(t('cal_legend'))}</span></div>` : ''}<div class="cal-lg-line">${anyIn ? `<span class="cal-lg-item"><i class="cd-in" aria-hidden="true"></i>${esc(t('cal_money_in'))}</span>` : ''}${anyFx ? `<span class="cal-lg-item"><i class="cd-fx" aria-hidden="true"></i>${esc(t('cal_fx'))}</span>` : ''}${T ? `<span class="cal-lg-item">${esc(tFill('cal_rounded', { cur: sym }))}</span>` : ''}</div></div>
+    <div class="cal-swipe" aria-hidden="true">${esc(t('cal_swipe'))}</div>`;
+
+  if (!box.querySelector('.cal-layout')) {
+    box.innerHTML = `<div id="cal-data-banner"></div><div class="cal-layout"><section class="panel cal-panel"></section><section class="panel cal-daycard cal-side" aria-live="polite"></section></div>`;
+  }
+  // The list's "needs attention" banner shows here too: a broken pair changes figures.
+  renderDataBanner(document.getElementById('cal-data-banner'));
+  const pEl = box.querySelector('.cal-panel');
+  pEl.setAttribute('aria-label', tFill('cal_grid', { month: mName }));
+  pEl.innerHTML = panel;
+  const side = box.querySelector('.cal-side');
+  if (!phone) calFillDayCard(side, _calSel, model, 'cal-day-title');
+  const sheet = document.getElementById('cal-sheet');
+  if (sheet && phone && _calSheetOpen && _calSel) calFillDayCard(sheet, _calSel, model, 'cal-sheet-title');
+  if (fkey) { const back = [...box.querySelectorAll('[data-cal-f]')].find(el => el.getAttribute('data-cal-f') === fkey); if (back) back.focus({ preventScroll: true }); }
+  // At the phone's midnight the ring, the Today tag and the usual day move on, even if nothing else redraws.
+  clearTimeout(_calMidnight);
+  const nowD = new Date(), next = new Date(nowD.getFullYear(), nowD.getMonth(), nowD.getDate() + 1, 0, 0, 1);
+  _calMidnight = setTimeout(() => { if (state.txnView === 'calendar' && !box.hidden && activeViewName() === 'transactions') renderCalendar(); }, Math.max(1000, next - nowD));
+}
+
+function setCalCur(c) { _calCur = String(c); renderCalendar(); }   // renderCalendar keeps it only if the month has that currency
+// A tap (or Enter) on a day: on a laptop it fills the card beside the grid; on
+// a phone it opens the day's sheet, with the focus on its title.
+function openCalDay(ds) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(ds || ''))) return;
+  _calSel = ds;
+  if (calIsPhone()) {
+    _calSheetOpen = true;
+    const sheet = document.getElementById('cal-sheet'), scrim = document.getElementById('cal-scrim');
+    renderCalendar();
+    sheet.hidden = false; sheet.classList.add('open'); scrim.hidden = false;
+    const title = document.getElementById('cal-sheet-title');
+    if (title) title.focus({ preventScroll: true });
+  } else renderCalendar();
+}
+// ‹ › on the day card: the next or previous day, crossing into another month
+// (which moves the month bar, as on Home).
+function calStepDay(k) {
+  if (!_calSel) return;
+  const next = calStepDate(_calSel, k);
+  _calSel = next;
+  if (next.slice(0, 7) !== state.filterMonth) { state.filterMonth = next.slice(0, 7); saveState(); renderAll(); }
+  else renderCalendar();
+}
+// Hides the sheet and nothing else (a redraw is on its way).
+function calHideSheet() {
+  _calSheetOpen = false;
+  const sheet = document.getElementById('cal-sheet'), scrim = document.getElementById('cal-scrim');
+  if (sheet) { sheet.classList.remove('open'); sheet.hidden = true; }
+  if (scrim) scrim.hidden = true;
+}
+function closeCalSheet(refocus = true) {
+  const was = _calSheetOpen;
+  calHideSheet();
+  if (!was) return;
+  const day = _calSel;
+  if (document.getElementById('txn-cal') && !document.getElementById('txn-cal').hidden) renderCalendar();
+  if (refocus && day) { const b = [...document.querySelectorAll('#txn-cal .cal-day[data-date]')].find(el => el.dataset.date === day); if (b) b.focus({ preventScroll: true }); }
+}
+// "+ Add for this day": the normal Add form, dated that day.
+function calAddForDay() {
+  if (!_calSel) return;
+  const ds = _calSel;
+  openTxnModal(null);
+  document.getElementById('txn-date').value = ds;
+  updateRepeatHint();
+}
+// Taps, arrow keys and the swipe, wired once on the calendar's box.
+(function wireCalendar() {
+  const box = document.getElementById('txn-cal');
+  if (!box) return;
+  box.addEventListener('click', e => {
+    const chip = e.target.closest && e.target.closest('.cal-curs button[data-cur]');
+    if (chip && box.contains(chip)) { setCalCur(chip.dataset.cur); return; }
+    const b = e.target.closest && e.target.closest('.cal-day[data-date]');
+    if (b && box.contains(b)) openCalDay(b.dataset.date);
+  });
+  box.addEventListener('keydown', e => {
+    const b = e.target.closest && e.target.closest('.cal-day[data-date]');
+    const k = b && { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key];
+    if (!k) return;
+    e.preventDefault();
+    const ds = b.dataset.date, to = Number(ds.slice(8, 10)) + k;
+    if (to < 1 || to > pfmtDaysInMonth(ds.slice(0, 7))) return;
+    const nb = box.querySelector(`.cal-day[data-date="${ds.slice(0, 8)}${String(to).padStart(2, '0')}"]`);
+    if (!nb) return;
+    b.tabIndex = -1; nb.tabIndex = 0; nb.focus();
+  });
+  // Phone: a swipe left or right on the month, longer than 60 px and mostly
+  // sideways, changes the month.
+  let sx = null, sy = 0;
+  box.addEventListener('touchstart', e => { const t0 = e.touches[0]; sx = t0.clientX; sy = t0.clientY; }, { passive: true });
+  box.addEventListener('touchend', e => {
+    if (sx === null) return;
+    const t0 = e.changedTouches[0], dx = t0.clientX - sx, dy = t0.clientY - sy;
+    sx = null;
+    if (state.txnView !== 'calendar' || !e.target.closest || !e.target.closest('.cal-panel')) return;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > 1.5 * Math.abs(dy)) changeMonth(dx < 0 ? 1 : -1);
+  });
+  // A tap on the dimmed page closes the sheet (a mouse or finger nicety: the keyboard has Esc and ✕, so the scrim is no control).
+  const scrim = document.getElementById('cal-scrim'); if (scrim) scrim.addEventListener('click', () => closeCalSheet());
+  // Crossing 900 px (a turned tablet, a resized window): the sheet and the card swap.
+  const mq = window.matchMedia('(max-width: 899px)');
+  const swap = () => { calHideSheet(); if (!box.hidden && activeViewName() === 'transactions') renderCalendar(); };
+  if (mq.addEventListener) mq.addEventListener('change', swap); else if (mq.addListener) mq.addListener(swap);
+  // Esc closes the sheet, unless a window is open over it (the page's own Esc
+  // handler closes that one first). Tab stays inside the open sheet.
+  document.addEventListener('keydown', e => {
+    if (!_calSheetOpen || document.querySelector('.modal-backdrop.open')) return;
+    const sheet = document.getElementById('cal-sheet');
+    if (e.key === 'Escape') { closeCalSheet(); return; }
+    if (e.key !== 'Tab' || !sheet) return;
+    const items = [...sheet.querySelectorAll('button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])')].filter(el => !el.disabled && el.getClientRects().length);
+    if (!items.length) return;
+    const firstEl = items[0], lastEl = items[items.length - 1];
+    if (!sheet.contains(document.activeElement)) { e.preventDefault(); firstEl.focus(); }
+    else if (e.shiftKey && document.activeElement === firstEl) { e.preventDefault(); lastEl.focus(); }
+    else if (!e.shiftKey && document.activeElement === lastEl) { e.preventDefault(); firstEl.focus(); }
+  }, true);
+})();
 
 /* ── BULK SELECT (Transactions) ── */
 // Selection lives outside `state` on purpose — it is view UI, not data, and
@@ -13630,9 +14255,13 @@ function stmtPrintMode(on) {
   document.body.classList.toggle('stmt-printing', on);
   let el = document.getElementById('stmt-page-style');
   if (!el) { el = document.createElement('style'); el.id = 'stmt-page-style'; document.head.appendChild(el); }
+  // Off needs no month. Esc closes every window, the statement too, so on a page
+  // where no statement was ever opened (_stmtMonth null) the name below threw, and
+  // the windows after it in the Esc list were never closed.
+  if (!on) { el.textContent = ''; return; }
   const name = `PFMT · Monthly statement · ${getMonthLabel(_stmtMonth)}`.replace(/["\\]/g, '');
   const foot = 'font:8.5px Inter,Arial,sans-serif;color:#6B7280;';
-  el.textContent = on ? `@media print{@page{@bottom-left{content:"${name}";${foot}}@bottom-right{content:"Page " counter(page) " of " counter(pages);${foot}}}}` : '';
+  el.textContent = `@media print{@page{@bottom-left{content:"${name}";${foot}}@bottom-right{content:"Page " counter(page) " of " counter(pages);${foot}}}}`;
 }
 
 // ═══════════════════════════════════════════════

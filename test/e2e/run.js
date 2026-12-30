@@ -135,7 +135,7 @@ function buildPage(dir, backup, user, { rev, fixture } = {}) {
   const cdn = page.match(/<script src="https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js[^"]*"[^>]*><\/script>/);
   if (!cdn) throw new Error('could not find the supabase-js <script> tag in index.html');
   page = replaceOnce(page, cdn[0], `<script>${read('fake-supabase.js')}</script>`, 'supabase-js tag');
-  page = replaceOnce(page, '  startApp();\n})();', `${seedSource(backup, user)}\n${read('checks.js')}\n${read('fit.js')}\n${read('fuzz.js')}\n${fixtureScript()}\n${read('fixes.js')}\n})();`, 'startApp() call in init');
+  page = replaceOnce(page, '  startApp();\n})();', `${seedSource(backup, user)}\n${read('checks.js')}\n${read('fit.js')}\n${read('fuzz.js')}\n${fixtureScript()}\n${read('fixes.js')}\n${read('calendar.js')}\n})();`, 'startApp() call in init');
   // Screenshots should show the finished state, not a modal's fade-in.
   page = page.replace('</style>', '.modal{animation:none!important}</style>');
   const file = path.join(dir, 'app.html');
@@ -214,7 +214,7 @@ async function launch(chrome) {
   };
 }
 
-async function openPage(dt, url, { width, height, mobile }) {
+async function openPage(dt, url, { width, height, mobile }, before) {
   const { targetId } = await dt.send('Target.createTarget', { url: 'about:blank' });
   const { sessionId } = await dt.send('Target.attachToTarget', { targetId, flatten: true });
   const errors = [];
@@ -234,15 +234,17 @@ async function openPage(dt, url, { width, height, mobile }) {
   await dt.sendWithin(30000, 'Runtime.enable', {}, sessionId);
   await dt.sendWithin(30000, 'Page.enable', {}, sessionId);
   await dt.sendWithin(30000, 'Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile }, sessionId);
+  // before(sessionId): set up the page before it loads (the calendar's fixed clock and time zone).
+  if (before) await before(sessionId);
   await dt.sendWithin(30000, 'Page.navigate', { url }, sessionId);
   const evaluate = async (expression, ms = 30000) =>
     (await dt.sendWithin(ms, 'Runtime.evaluate', { expression, returnByValue: true }, sessionId)).result.value;
   return { sessionId, targetId, errors, evaluate };
 }
 
-async function runChecks(dt, url, size, ms = 180000) {
+async function runChecks(dt, url, size, ms = 180000, before) {
   let page;
-  try { page = await openPage(dt, url, size); }
+  try { page = await openPage(dt, url, size, before); }
   catch (e) { return { stalled: true, results: [{ ok: false, name: 'the page opened', detail: e.message }], errors: [] }; }
   const deadline = Date.now() + ms;
   let text = null, stalled = false;
@@ -265,12 +267,12 @@ async function runChecks(dt, url, size, ms = 180000) {
 // that happens, and the report says so, so a frozen browser is never mistaken
 // for (or hides) a failing check.
 let browser = null, chromePath = null;
-async function checked(url, size, ms) {
-  const out = await runChecks(browser.dt, url, size, ms);
+async function checked(url, size, ms, before) {
+  const out = await runChecks(browser.dt, url, size, ms, before && (sid => before(browser.dt, sid)));
   if (!out.stalled) return out;
   browser.stop();
   browser = await launch(chromePath);
-  const again = await runChecks(browser.dt, url, size, ms);
+  const again = await runChecks(browser.dt, url, size, ms, before && (sid => before(browser.dt, sid)));
   again.retried = true;
   return again;
 }
@@ -476,6 +478,8 @@ const FIT_SIZES = [
   { name: '430', query: '', size: { width: 430, height: 932, mobile: true } },
   { name: '844×390', query: '', size: { width: 844, height: 390, mobile: true } },
   { name: '768', query: '', size: { width: 768, height: 1024, mobile: true } },
+  // a laptop, for the typed-markup pass only (the calendar's day card sits beside the grid there; the phone gets a sheet)
+  { name: '1366', query: '', size: { width: 1366, height: 768, mobile: false } },
 ];
 async function runFit(dt, url, quick, mode = '', sizes = null) {
   const merged = new Map(), errors = [];
@@ -531,6 +535,181 @@ async function runFuzz(url, first, seeds, steps, verbose) {
   console.log(`${failed ? 'FAIL' : 'PASS'} random use (${seeds} runs of ${steps} actions, every result checked after each): ${kinds.size} kind${kinds.size === 1 ? '' : 's'} of problem`);
   kinds.forEach((d, name) => console.log(`  ✗ ${name}${d ? '\n      ' + d.slice(0, 900) : ''}`));
   return failed;
+}
+
+// ── The month calendar (calendar.js; --calendar) ────────────────────────────
+// The phone's clock is fixed at Wed 23 Dec 2026, 10:00 Singapore (calendar-spec
+// §4) before the page loads, and still ticks; the time zone is Singapore or,
+// for CAL-07, Los Angeles at the same instant.
+const CAL_NOW = Date.UTC(2026, 11, 23, 2, 0, 0);
+const calClock = now => `(() => { const FIX = ${now}, RD = Date, T0 = RD.now();
+  class D extends RD { constructor(...a) { if (a.length) super(...a); else super(FIX + (RD.now() - T0)); } static now() { return FIX + (RD.now() - T0); } }
+  window.Date = D; })();`;
+const calSetup = ({ tz = 'Asia/Singapore', cpu = 1, touch = false, now = CAL_NOW } = {}) => async (dt, sessionId) => {
+  await dt.sendWithin(30000, 'Page.addScriptToEvaluateOnNewDocument', { source: calClock(now) }, sessionId);
+  await dt.sendWithin(30000, 'Emulation.setTimezoneOverride', { timezoneId: tz }, sessionId);
+  if (cpu > 1) await dt.sendWithin(30000, 'Emulation.setCPUThrottlingRate', { rate: cpu }, sessionId);
+  if (touch) await dt.sendWithin(30000, 'Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 }, sessionId);
+};
+const LAPTOP = { width: 1366, height: 768, mobile: false }, P390 = { width: 390, height: 844, mobile: true },
+  P360 = { width: 360, height: 780, mobile: true }, P320 = { width: 320, height: 640, mobile: true };
+const CAL_RUNS = [
+  { name: 'calendar, laptop (1366px, Nebula)', q: '&theme=nebula', size: LAPTOP },
+  { name: 'calendar, phone (390px, Aurora)', q: '&theme=aurora', size: P390, touch: true },
+  { name: 'calendar, phone (390px, Ledger dark, 中文)', q: '&theme=dark&lang=zh', size: P390, touch: true },
+  { name: 'calendar, phone (360px, Ledger light, 中文)', q: '&theme=light&lang=zh', size: P360, touch: true },
+  { name: 'calendar, small phone (320px, Command Center)', q: '&theme=command', size: P320, touch: true },
+  { name: 'calendar, laptop (1366px, Pro light, 中文)', q: '&theme=pro-light&lang=zh', size: LAPTOP },
+  { name: 'calendar, laptop (1366px, Ledger light, Los Angeles)', q: '&theme=light&tz=la', size: LAPTOP, tz: 'America/Los_Angeles' },
+  { name: 'calendar, phone (390px, Pro dark, Los Angeles)', q: '&theme=pro&tz=la', size: P390, touch: true, tz: 'America/Los_Angeles' },
+];
+// Three seconds before midnight in Singapore: the ring must move on its own.
+const CAL_MIDNIGHT = [
+  { name: 'calendar at midnight, laptop (1366px)', q: '&midnight=1&theme=nebula', size: LAPTOP },
+  { name: 'calendar at midnight, phone (390px)', q: '&midnight=1&theme=aurora', size: P390, touch: true },
+];
+const CAL_PERF = [
+  { name: 'calendar speed, laptop (1366px), 50,000 rows', q: '&perf=1&theme=nebula', size: LAPTOP },
+  { name: 'calendar speed, phone (390px, CPU 4× slower), 50,000 rows', q: '&perf=1&limit=400&theme=aurora', size: P390, cpu: 4 },
+];
+// Until the page's expression is true, checked every 100 ms, for at most ms.
+async function pageUntil(page, expr, ms = 8000) {
+  const end = Date.now() + ms;
+  while (Date.now() < end) { try { if (await page.evaluate(`!!(${expr})`)) return true; } catch (e) { /* the page is still loading */ } await sleep(100); }
+  return false;
+}
+// Real input through the browser (not element.click()): touch taps and a swipe
+// on a phone, a mouse click and keys on a laptop, as a person would.
+async function calRealInput(dt, url) {
+  const results = [], errors = [];
+  const ok = (c, name, detail) => results.push({ ok: !!c, name, detail: c ? '' : String(detail === undefined ? '' : detail) });
+  const open = async (q, size, opts) => {
+    const page = await openPage(dt, `${url}?view=calendar&real=1${q}`, size, sid => calSetup(opts)(dt, sid));
+    errors.push(...[]);
+    const ready = await pageUntil(page, 'window.__calReady === true', 20000);
+    ok(ready, `real input (${size.width}px): the page set up the calendar`);
+    // Measure only once the web fonts are in and the page has stopped moving (the
+    // month bar settles for about a second after the first paint).
+    await page.evaluate('document.fonts.ready.then(() => 1)');
+    let last = null, same = 0;
+    for (const end = Date.now() + 5000; Date.now() < end && same < 3;) {
+      const top = await page.evaluate("document.getElementById('txv-switch').getBoundingClientRect().top");
+      same = last !== null && Math.abs(top - last) < 0.01 ? same + 1 : 0; last = top;
+      await sleep(100);
+    }
+    return page;
+  };
+  const box = (page, sel) => page.evaluate(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return null; const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, w: r.width, h: r.height }; })()`);
+  const touch = async (page, type, pts) => dt.sendWithin(10000, 'Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y]) => ({ x, y })) }, page.sessionId);
+  const tapAt = async (page, x, y) => { await touch(page, 'touchStart', [[x, y]]); await touch(page, 'touchEnd', []); };
+  const key = async (page, k, code, vk, text) => {
+    await dt.sendWithin(10000, 'Input.dispatchKeyEvent', { type: 'keyDown', key: k, code, windowsVirtualKeyCode: vk, ...(text ? { text } : {}) }, page.sessionId);
+    await dt.sendWithin(10000, 'Input.dispatchKeyEvent', { type: 'keyUp', key: k, code, windowsVirtualKeyCode: vk }, page.sessionId);
+  };
+  const close = page => { errors.push(...page.errors); return dt.sendWithin(10000, 'Target.closeTarget', { targetId: page.targetId }).catch(() => {}); };
+  const sheetTitle = "(document.getElementById('cal-sheet-title') || {}).textContent || ''";
+
+  // Phone, 390: tap, Esc, tap outside, swipe.
+  let page = await open('&theme=aurora', P390, { touch: true });
+  let b = await box(page, '.cal-day[data-date="2026-12-05"]');
+  await tapAt(page, b.l + b.w / 2, b.t + b.h / 2);
+  ok(await pageUntil(page, `document.getElementById('cal-sheet').classList.contains('open') && (${sheetTitle}).startsWith('Sat 5 Dec')`), 'real tap (390): a finger on 5 Dec opens its sheet');
+  ok(await pageUntil(page, "document.activeElement && document.activeElement.id === 'cal-sheet-title'"), 'real tap (390): the focus is on the sheet\'s title');
+  await key(page, 'Escape', 'Escape', 27);
+  ok(await pageUntil(page, "!document.getElementById('cal-sheet').classList.contains('open') && document.activeElement && document.activeElement.dataset.date === '2026-12-05'"), 'real key (390): Esc closes the sheet and the focus goes back to 5 Dec');
+  await tapAt(page, b.l + b.w / 2, b.t + b.h / 2);
+  await pageUntil(page, "document.getElementById('cal-sheet').classList.contains('open')");
+  await tapAt(page, 195, 30);
+  ok(await pageUntil(page, "!document.getElementById('cal-sheet').classList.contains('open')"), 'real tap (390): a tap on the dimmed page closes the sheet');
+  const g = await box(page, '#txn-cal .cal-grid');
+  const swipe = async (x0, x1, y) => { await touch(page, 'touchStart', [[x0, y]]); for (let i = 1; i <= 6; i++) await touch(page, 'touchMove', [[x0 + (x1 - x0) * i / 6, y + i]]); await touch(page, 'touchEnd', []); };
+  await swipe(g.l + g.w - 30, g.l + 40, g.t + g.h / 2);
+  ok(await pageUntil(page, "state.filterMonth === '2027-01' && document.querySelector('#txn-cal .cal-day[data-date=\"2027-01-01\"]')"), 'real swipe (390): right to left on the month shows January 2027', await page.evaluate('state.filterMonth'));
+  await swipe(g.l + 40, g.l + g.w - 30, g.t + g.h / 2);
+  ok(await pageUntil(page, "state.filterMonth === '2026-12'"), 'real swipe (390): left to right goes back to December');
+  await swipe(g.l + g.w / 2 + 20, g.l + g.w / 2 - 20, g.t + g.h / 2);
+  ok(await pageUntil(page, "state.filterMonth === '2026-12'", 600) && await page.evaluate("state.filterMonth === '2026-12'"), 'real swipe (390): a short 40 px drag does not change the month');
+  ok(await page.evaluate("getComputedStyle(document.querySelector('#txn-cal .cal-swipe')).display !== 'none' && /Swipe for another month/.test(document.querySelector('#txn-cal .cal-swipe').textContent)"), 'phone (390): the swipe hint shows');
+  const sw = await box(page, '#txv-switch button[data-mode="list"]');
+  await tapAt(page, sw.l + sw.w / 2, sw.t + sw.h / 2);
+  ok(await pageUntil(page, "state.txnView === 'list' && !document.getElementById('txn-list-panel').hidden"), 'real tap (390): List brings the list back');
+  await close(page);
+
+  // Small phone, 320: a tap 3 px inside the corners of a day box.
+  page = await open('&theme=command', P320, { touch: true });
+  b = await box(page, '.cal-day[data-date="2026-12-05"]');
+  ok(b.w >= 39 && b.h >= 44, `small phone (320): a day box is ${b.w.toFixed(1)}×${b.h.toFixed(1)} px`);
+  // Closed between taps with a real tap on ✕ (far from the day), so two taps on the same box are never one double tap.
+  const b0 = b;
+  for (const [fx, fy, where] of [[3, 3, 'top left'], [-3, -3, 'bottom right'], [0.5, 0.5, 'centre']]) {
+    b = await box(page, '.cal-day[data-date="2026-12-05"]');
+    ok(Math.abs(b.t - b0.t) < 0.5 && Math.abs(b.l - b0.l) < 0.5, `small phone (320): opening and closing the sheet never moves the page (${where})`, `was ${JSON.stringify(b0)}, now ${JSON.stringify(b)}`);
+    const x = fx === 0.5 ? b.l + b.w / 2 : fx > 0 ? b.l + fx : b.l + b.w + fx, y = fy === 0.5 ? b.t + b.h / 2 : fy > 0 ? b.t + fy : b.t + b.h + fy;
+    await tapAt(page, x, y);
+    ok(await pageUntil(page, `document.getElementById('cal-sheet').classList.contains('open') && (${sheetTitle}).startsWith('Sat 5 Dec')`), `real tap (320): 3 px inside the ${where} of 5 Dec opens it`,
+       await page.evaluate(`(() => { const e = document.elementFromPoint(${x}, ${y}); return (e ? e.tagName + '.' + e.className + ' ' + (e.dataset.date || '') : 'none') + ' at ${x.toFixed(1)},${y.toFixed(1)}; box ' + JSON.stringify(${JSON.stringify(b)}); })()`));
+    const x5 = await box(page, '#cal-sheet .cal-dclose');
+    await tapAt(page, x5.l + x5.w / 2, x5.t + x5.h / 2);
+    ok(await pageUntil(page, "!document.getElementById('cal-sheet').classList.contains('open') && document.activeElement && document.activeElement.dataset.date === '2026-12-05'"), `real tap (320): ✕ closes the sheet, the focus back on 5 Dec (${where})`);
+  }
+  await close(page);
+
+  // Laptop, 1366: mouse, arrows, Enter.
+  page = await open('&theme=nebula', LAPTOP, {});
+  b = await box(page, '.cal-day[data-date="2026-12-05"]');
+  await dt.sendWithin(10000, 'Input.dispatchMouseEvent', { type: 'mouseMoved', x: b.l + b.w / 2, y: b.t + b.h / 2 }, page.sessionId);
+  await dt.sendWithin(10000, 'Input.dispatchMouseEvent', { type: 'mousePressed', x: b.l + b.w / 2, y: b.t + b.h / 2, button: 'left', clickCount: 1 }, page.sessionId);
+  await dt.sendWithin(10000, 'Input.dispatchMouseEvent', { type: 'mouseReleased', x: b.l + b.w / 2, y: b.t + b.h / 2, button: 'left', clickCount: 1 }, page.sessionId);
+  ok(await pageUntil(page, "(document.getElementById('cal-day-title') || {}).textContent.startsWith('Sat 5 Dec')"), 'real click (1366): 5 Dec fills the card beside the grid');
+  ok(await pageUntil(page, "document.activeElement && document.activeElement.dataset.date === '2026-12-05'"), 'real click (1366): the focus stays on 5 Dec');
+  await key(page, 'ArrowRight', 'ArrowRight', 39);
+  await key(page, 'ArrowDown', 'ArrowDown', 40);
+  ok(await pageUntil(page, "document.activeElement && document.activeElement.dataset.date === '2026-12-13'"), 'real keys (1366): → then ↓ move to 13 Dec');
+  await key(page, 'Enter', 'Enter', 13, '\r');
+  ok(await pageUntil(page, "(document.getElementById('cal-day-title') || {}).textContent.startsWith('Sun 13 Dec')"), 'real key (1366): Enter opens 13 Dec');
+  await key(page, ' ', 'Space', 32, ' ');
+  ok(await pageUntil(page, "(document.getElementById('cal-day-title') || {}).textContent.startsWith('Sun 13 Dec') && document.activeElement.dataset.date === '2026-12-13'"), 'real key (1366): Space works too, and the focus stays');
+  await close(page);
+  return { results, errors };
+}
+
+// Screenshots of the calendar for the eye (--cal-shots DIR).
+async function calShots(dt, url, out) {
+  fs.mkdirSync(out, { recursive: true });
+  const shots = [
+    ['month-390-aurora', '&theme=aurora', P390, {}], ['month-390-dark', '&theme=dark', P390, {}], ['day-390-dark', '&theme=dark', P390, { day: '2026-12-05' }],
+    ['day20-390-light', '&theme=light', P390, { day: '2026-12-20' }], ['month-360-light', '&theme=light', P360, {}], ['month-320-light', '&theme=light', { width: 320, height: 900, mobile: true }, {}],
+    ['month-320x568-command', '&theme=command', { width: 320, height: 568, mobile: true }, {}], ['laptop-1366-nebula', '&theme=nebula', LAPTOP, {}], ['laptop-1366-light', '&theme=light', LAPTOP, {}],
+    ['laptop-1024-dark', '&theme=dark', { width: 1024, height: 800, mobile: false }, {}], ['empty-390-dark', '&theme=dark', P390, { month: '2027-01' }],
+    ['empty-1366-light', '&theme=light', LAPTOP, { month: '2027-01' }], ['myr-390-light', '&theme=light', P390, { cur: 'MYR' }], ['zh-390-light', '&theme=light&lang=zh', P390, {}],
+    ['zh-day-390-dark', '&theme=dark&lang=zh', P390, { day: '2026-12-05' }], ['zh-320-light', '&theme=light&lang=zh', { width: 320, height: 900, mobile: true }, {}], ['zh-1366-pro-light', '&theme=pro-light&lang=zh', LAPTOP, {}],
+    ...['auto', 'nebula', 'aurora', 'light', 'dark', 'pro', 'pro-light', 'command'].map(l => [`look-${l}-390`, `&theme=${l}`, P390, {}]),
+    ['list-390-aurora', '&theme=aurora', P390, { list: true }], ['list-1366-nebula', '&theme=nebula', LAPTOP, { list: true }],
+  ];
+  for (const [name, q, size, o] of shots) {
+    const page = await openPage(dt, `${url}?view=calendar&real=1${q}`, size, sid => calSetup({ touch: size.mobile })(dt, sid));
+    await pageUntil(page, 'window.__calReady === true', 20000);
+    if (o.month) await page.evaluate(`(state.filterMonth = '${o.month}', saveState(), renderAll(), 1)`);
+    if (o.cur) await page.evaluate(`setCalCur('${o.cur}'), 1`);
+    if (o.day) await page.evaluate(`openCalDay('${o.day}'), 1`);
+    if (o.list) await page.evaluate(`setTxnView('list'), 1`);
+    await page.evaluate('document.fonts.ready.then(() => 1)');
+    // CAL_PROBE='js expression': print what it gives on each shot, to look into a layout.
+    if (process.env.CAL_PROBE) console.log(name, JSON.stringify(await page.evaluate(process.env.CAL_PROBE)));
+    if (process.env.CAL_SHOTS_ONLY && !name.includes(process.env.CAL_SHOTS_ONLY)) { await dt.send('Target.closeTarget', { targetId: page.targetId }); continue; }
+    // The look fades in (the page colour has a transition): shoot once the colours and the layout stop changing.
+    let last = '', same = 0;
+    for (const end = Date.now() + 6000; Date.now() < end && same < 3;) {
+      const now = await page.evaluate("getComputedStyle(document.documentElement).backgroundColor + '|' + document.getElementById('txv-switch').getBoundingClientRect().top + '|' + getComputedStyle(document.querySelector('.panel')).backgroundColor");
+      same = now === last ? same + 1 : 0; last = now;
+      await sleep(100);
+    }
+    const { data } = await dt.send('Page.captureScreenshot', { format: 'png' }, page.sessionId);
+    fs.writeFileSync(path.join(out, name + '.png'), Buffer.from(data, 'base64'));
+    if (page.errors.length) console.log(`  ✗ ${name}: ${page.errors.join(' | ').slice(0, 300)}`);
+    await dt.send('Target.closeTarget', { targetId: page.targetId });
+  }
+  console.log(`${shots.length} calendar screenshots saved to ${out}`);
 }
 
 async function main() {
@@ -606,6 +785,40 @@ async function main() {
     console.log(`\n${failed ? 'FAIL' : 'PASS'} — fixes, batch ${batch}${rev ? ` (app at ${rev})` : ''}${failed ? `: ${failed} problem${failed > 1 ? 's' : ''}` : ''}`);
     process.exit(failed ? 1 : 0);
   }
+  if (process.argv.includes('--cal-shots')) {
+    try { await calShots(browser.dt, url, path.resolve(argOf('--cal-shots') || 'calendar-shots')); }
+    finally { browser.stop(); fs.rmSync(dir, { recursive: true, force: true }); }
+    return;
+  }
+  if (process.argv.includes('--calendar')) {
+    // The month calendar: CAL-01 to CAL-11 at 1366, 390, 360 and 320, EN and
+    // 中文, Singapore and Los Angeles; CAL-12 speed on 50,000 rows (--no-perf
+    // skips it); real taps, keys and a swipe (--no-real skips them).
+    // --rev=303f6d1 runs them on the app before the calendar, where they fail.
+    const report = (name, { results, errors, retried, timings }) => {
+      if (retried) console.log(`  (${name}: the browser froze; ran again in a fresh one)`);
+      const bad = results.filter(r => !r.ok);
+      failed += bad.length + errors.length;
+      console.log(`${bad.length || errors.length ? 'FAIL' : 'PASS'} ${name}: ${results.length - bad.length} checks passed, ${bad.length} failed, ${errors.length} page errors`);
+      results.forEach(r => console.log(`  ${r.ok ? '✓' : '✗'} ${r.name}${r.ok || !r.detail ? '' : ' — ' + r.detail.slice(0, 400)}`));
+      errors.forEach(e => console.log(`  ✗ page error: ${e.slice(0, 300)}`));
+      if (timings && Object.keys(timings).length) console.log(`  timings: ${JSON.stringify(timings)}`);
+    };
+    try {
+      // --only=<part of a run's name>: that run alone; --perf-only, --real-only: just those.
+      const only = argOf('--only'), perfOnly = process.argv.includes('--perf-only'), realOnly = process.argv.includes('--real-only');
+      if (!perfOnly && !realOnly)
+        for (const run of CAL_RUNS.filter(r => !only || r.name.includes(only)))
+          report(run.name, await checked(`${url}?view=calendar${run.q}`, run.size, 240000, calSetup({ tz: run.tz, touch: run.touch })));
+      if (!perfOnly && !realOnly && !only)
+        for (const run of CAL_MIDNIGHT) report(run.name, await checked(`${url}?view=calendar${run.q}`, run.size, 60000, calSetup({ touch: run.touch, now: Date.UTC(2026, 11, 23, 15, 59, 57) })));
+      if (!process.argv.includes('--no-perf') && !only && !realOnly)
+        for (const run of CAL_PERF) report(run.name, await checked(`${url}?view=calendar${run.q}`, run.size, 240000, calSetup({ cpu: run.cpu })));
+      if (!process.argv.includes('--no-real') && !only && !perfOnly) report('calendar, real taps, keys and swipes (390, 320, 1366)', await calRealInput(browser.dt, url));
+    } finally { browser.stop(); fs.rmSync(dir, { recursive: true, force: true }); }
+    console.log(`\n${failed ? 'FAIL' : 'PASS'} — month calendar${rev ? ` (app at ${rev})` : ''}${failed ? `: ${failed} problem${failed > 1 ? 's' : ''}` : ''}`);
+    process.exit(failed ? 1 : 0);
+  }
   if (process.argv.includes('--pdf')) {
     try {
       const out = path.resolve(argOf('--pdf') || 'statement-pdfs');
@@ -641,7 +854,7 @@ async function main() {
   if (process.argv.includes('--a11y') || process.argv.includes('--xss')) {
     try {
       const mode = process.argv.includes('--a11y') ? 'a11y' : 'xss';
-      const { findings, errors } = await runFit(browser.dt, url, false, mode, mode === 'a11y' ? ['390', '360 zh'] : ['390']);
+      const { findings, errors } = await runFit(browser.dt, url, false, mode, mode === 'a11y' ? ['390', '360 zh'] : ['390', '1366']);
       const kinds = [...new Set(findings.map(f => f.kind))];
       kinds.forEach(kind => {
         const list = findings.filter(f => f.kind === kind);
@@ -728,8 +941,8 @@ async function main() {
       // Accessibility (every screen at 390px, light and dark) and typed text
       // never running as markup (every screen, with markup in every field).
       for (const [mode, label] of [['a11y', 'accessibility (390px light, dark, Pro, Pro light, Nebula, Aurora and Command Center; names, labels, contrast, focus, dialogs, language)'],
-                                   ['xss', 'typed text never runs as code (markup in every field, every screen)']]) {
-        const { findings, errors } = await runFit(browser.dt, url, false, mode, ['390']);
+                                   ['xss', 'typed text never runs as code (markup in every field, every screen, 390 and 1366)']]) {
+        const { findings, errors } = await runFit(browser.dt, url, false, mode, mode === 'xss' ? ['390', '1366'] : ['390']);
         failed += findings.length + errors.length;
         console.log(`${findings.length || errors.length ? 'FAIL' : 'PASS'} ${label}: ${findings.length} problem${findings.length === 1 ? '' : 's'}, ${errors.length} page errors`);
         findings.slice(0, 30).forEach(f => console.log(`  ✗ ${f.kind} [${f.screen}] ${f.at}${f.text ? ' “' + f.text + '”' : ''} — ${f.details[0]} @ ${f.sizes.join(', ')}`));

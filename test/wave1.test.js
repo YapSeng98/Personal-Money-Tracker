@@ -117,7 +117,12 @@ group('D-34: one version, one place, and the list is sound');
   const emoji = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u;
   ok(!W.some(e => e.en.concat(e.zh).some(l => emoji.test(l))), 'no emoji in the lines (whats-new.md\'s rules)');
   ok(!W.some(e => e.en.concat(e.zh).some(l => /security check|安全验证/.test(l))), 'Batch M\'s "security check" line is left out while the check is off');
-  ok(V.v === '2.6' && W[1].v === '2.5' && W[1].date === '2026-12-09', 'wave 1 is v2.6, after Batch M\'s v2.5 of 9 Dec 2026', `${V.v}, ${W[1].v} ${W[1].date}`);
+  { const i6 = W.findIndex(e => e.v === '2.6');
+    ok(i6 >= 0 && W[i6 + 1] && W[i6 + 1].v === '2.5' && W[i6 + 1].date === '2026-12-09', 'wave 1 is v2.6, after Batch M\'s v2.5 of 9 Dec 2026', W.map(e => e.v + ' ' + e.date).join(', ')); }
+  // v2.7 · Month calendar (calendar-spec.md §9, PM 2026-12-29): the top entry, dated on or after v2.6; the CEO sets the push day.
+  ok(V.v === '2.7' && /^\d{4}-\d{2}-\d{2}$/.test(V.date) && V.date >= W[1].date && W[1].v === '2.6', 'the top entry is v2.7 (the month calendar), dated YYYY-MM-DD and not before v2.6', `${V.v} ${V.date} after ${W[1].v} ${W[1].date}`);
+  ok(new Set(W.map(e => e.v)).size === W.length, 'no version appears twice', W.map(e => e.v).join(' '));
+  ok(V.en.length === 5 && V.en[0].startsWith('Transactions has a Calendar') && V.zh[2].includes('主页') && /Esc/.test(V.en[4]), 'v2.7 has the five lines of calendar-spec.md §9', V.en.join(' | '));
 
   // The shown label is built from the entry, in both languages.
   const [y, m, d] = V.date.split('-').map(Number);

@@ -2524,8 +2524,10 @@
 
     // ── v2.6 date · What's new says when it shipped ──────────────────────────
     await section('R1 date', async () => {
-      ok(WHATS_NEW[0].v === '2.6' && WHATS_NEW[0].date === '2026-12-23', 'Release 1: v2.6 is dated 23 Dec 2026, the day it ships', `${WHATS_NEW[0].v} ${WHATS_NEW[0].date}`);
-      ok(WHATS_NEW[1].en.some(l => l.includes('If Telegram is already set up, it keeps working.')), '(as before) v2.5 keeps "If Telegram is already set up, it keeps working."');
+      // By version, not position: a later release adds its entry on top (v2.7, the month calendar).
+      const v26 = WHATS_NEW.find(e => e.v === '2.6'), v25 = WHATS_NEW.find(e => e.v === '2.5');
+      ok(v26 && v26.date === '2026-12-23', 'Release 1: v2.6 is dated 23 Dec 2026, the day it ships', v26 ? `${v26.v} ${v26.date}` : 'no v2.6 entry');
+      ok(v25 && v25.en.some(l => l.includes('If Telegram is already set up, it keeps working.')), '(as before) v2.5 keeps "If Telegram is already set up, it keeps working."');
     }, 'r1');
 
     // ══ Release 1 · the Code Reviewer's fixes (R1-M1, S1 and nits) ═════════

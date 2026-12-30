@@ -31,6 +31,7 @@ const SUITES = [
   'batchm.test.js',              // Batch M: limits in words, robot check, 8 characters, confirm email, Forgot password, Link Telegram
   'wave1.test.js',               // Easy to use wave 1 and D-34: the version, What's new, the Updated card, and the bump check
   'release1.test.js',            // Release 1: two tabs share one device copy, edits send only what changed, own caches only, plain-text confirms
+  'calendar.test.js',            // the month calendar: day Spent, the month line, steps, box text, dates, time zone, storage
   'pfmt-notify.test.mjs',        // the alerts Edge Function, under a stubbed Deno
   'pfmt-telegram.test.mjs'       // quick add from Telegram: reading a message, the webhook, undo, setup
 ];
