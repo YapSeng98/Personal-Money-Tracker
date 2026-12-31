@@ -120,9 +120,14 @@ group('D-34: one version, one place, and the list is sound');
   { const i6 = W.findIndex(e => e.v === '2.6');
     ok(i6 >= 0 && W[i6 + 1] && W[i6 + 1].v === '2.5' && W[i6 + 1].date === '2026-12-09', 'wave 1 is v2.6, after Batch M\'s v2.5 of 9 Dec 2026', W.map(e => e.v + ' ' + e.date).join(', ')); }
   // v2.7 · Month calendar (calendar-spec.md §9, PM 2026-12-29): the top entry, dated on or after v2.6; the CEO sets the push day.
-  ok(V.v === '2.7' && /^\d{4}-\d{2}-\d{2}$/.test(V.date) && V.date >= W[1].date && W[1].v === '2.6', 'the top entry is v2.7 (the month calendar), dated YYYY-MM-DD and not before v2.6', `${V.v} ${V.date} after ${W[1].v} ${W[1].date}`);
+  { const i7 = W.findIndex(e => e.v === '2.7');
+    ok(i7 >= 0 && W[i7 + 1] && W[i7 + 1].v === '2.6' && W[i7].date >= W[i7 + 1].date, 'v2.7 (the month calendar) comes after v2.6, dated YYYY-MM-DD and not before it', W.map(e => e.v + ' ' + e.date).join(', ')); }
+  // v2.8 · Honest figures (Finance Manager, 30 Dec 2026): the top entry, dated on or after v2.7; the CEO sets the push day.
+  ok(V.v === '2.8' && /^\d{4}-\d{2}-\d{2}$/.test(V.date) && V.date >= W[1].date && W[1].v === '2.7', 'the top entry is v2.8 (honest figures), dated YYYY-MM-DD and not before v2.7', `${V.v} ${V.date} after ${W[1].v} ${W[1].date}`);
+  ok(V.en.length === 5 && V.zh.length === 5 && /later this month/.test(V.en[0]) && /Net this month/.test(V.en[1]) && V.zh[1].includes('本月净额'), 'v2.8 has five lines in each language, naming "later this month" and "Net this month"', V.en.join(' | '));
   ok(new Set(W.map(e => e.v)).size === W.length, 'no version appears twice', W.map(e => e.v).join(' '));
-  ok(V.en.length === 5 && V.en[0].startsWith('Transactions has a Calendar') && V.zh[2].includes('主页') && /Esc/.test(V.en[4]), 'v2.7 has the five lines of calendar-spec.md §9', V.en.join(' | '));
+  { const v7 = W.find(e => e.v === '2.7');
+    ok(v7 && v7.en.length === 5 && v7.en[0].startsWith('Transactions has a Calendar') && v7.zh[2].includes('主页') && /Esc/.test(v7.en[4]), 'v2.7 keeps the five lines of calendar-spec.md §9', v7 && v7.en.join(' | ')); }
 
   // The shown label is built from the entry, in both languages.
   const [y, m, d] = V.date.split('-').map(Number);

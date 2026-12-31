@@ -123,14 +123,39 @@
         const tile = curStats(cur, monthTxns, mk).exp;
         ok($('.review-centre b', sec).textContent === fmtWithCur(tile, cur), `review ${cur}: donut total equals the Expenses tile`,
            `${$('.review-centre b', sec).textContent} vs ${fmtWithCur(tile, cur)}`);
-        const shareSum = rows.reduce((t, r) => t + (parseInt($('.review-sh', r).textContent, 10) || 0), 0);
-        ok(shareSum === 100, `review ${cur}: shares add up to 100%`, shareSum);
+        // v2.8 (Finance Manager point 5): shares in tenths of a percent, by largest remainder, add up to 100.0.
+        const shareSum = rows.reduce((t, r) => t + (Math.round(parseFloat($('.review-sh', r).textContent) * 10) || 0), 0);
+        ok(shareSum === 1000 && rows.every(r => /^(<0\.1|\d{1,3}\.\d)%$/.test($('.review-sh', r).textContent)), `review ${cur}: shares in tenths add up to 100.0%`, shareSum);
         const amts = rows.map(r => parseNum($('.review-amt', r).textContent));
         ok(amts.every((v, i) => i === 0 || v <= amts[i - 1] + 0.001), `review ${cur}: rows run largest first`);
         ok(near(amts.reduce((t, v) => t + v, 0), tile), `review ${cur}: the rows add up to the total`);
         ok($$('.review-seg', sec).length === amts.filter(v => v > 0).length, `review ${cur}: one slice per category with money in it`);
       });
-      const sgd = secs.find(s => s.dataset.cur === 'SGD');
+      // v2.8 (cr-1 NIT): a month in progress counts "so far". With today set to the
+      // 15th of the month under review, its rows from the 16th on are dated later,
+      // and one more is added for the 27th: the donut and its total leave them out.
+      {
+        const realD = window.localDateStr, realM = window.localYM, mid = mk + '-15';
+        const later = { id: 'later-27', date: mk + '-27', type: 'expense', category: 'Food & Drink', amount: 9.99, currency: 'SGD', account: 'DBS Checking',
+                        description: 'Dinner booked ahead', created: mk + '-15 09:00:00' };
+        state.transactions.push(later);
+        try {
+          window.localDateStr = d => d ? realD(d) : mid;
+          window.localYM = d => d ? realM(d) : mk;
+          renderMonthlyReview();
+          const s2 = $$('.review-cur', $('#analytics-chart')).find(s => s.dataset.cur === 'SGD');
+          const inMonth = state.transactions.filter(t => t.date.startsWith(mk));
+          const soFar = curStats('SGD', inMonth.filter(t => t.date <= mid), mk).exp, whole = curStats('SGD', inMonth, mk).exp;
+          ok(s2 && soFar < whole && $('.review-centre b', s2).textContent === fmtWithCur(soFar, 'SGD'),
+             'review: a month in progress counts so far (rows dated after today, like a dinner booked for the 27th, are left out of the donut)',
+             `${s2 && $('.review-centre b', s2).textContent} vs so far ${fmtWithCur(soFar, 'SGD')} (whole ${fmtWithCur(whole, 'SGD')})`);
+        } finally {
+          window.localDateStr = realD; window.localYM = realM;
+          state.transactions = state.transactions.filter(t => t !== later);
+          renderMonthlyReview();
+        }
+      }
+      const sgd = $$('.review-cur', $('#analytics-chart')).find(s => s.dataset.cur === 'SGD');
       // B-39: a category paid back in full, or beyond its spend, is S$0 and
       // listed as paid back; the extra is a refund in net. Shopping is paid back
       // exactly; Entertainment spent S$20 and got S$50 back (was: S$20 shown).
@@ -141,7 +166,7 @@
       ok(ent && $('.review-amt', ent).textContent === fmtWithCur(0, 'SGD'), 'review: a payback bigger than the spend leaves the category at S$0 (B-39; was what was spent)', ent && $('.review-amt', ent).textContent);
       ok($$('.review-row', sgd).some(r => r.dataset.cat === 'Groceries'), 'review: spending booked to no account (Cash) is still included');
       const sport = $$('.review-row', sgd).find(r => r.dataset.cat === 'Sport');
-      ok(sport && $('.review-sh', sport).textContent === '<1%', 'review: a tiny share reads <1%, not 0%', sport && $('.review-sh', sport).textContent);
+      ok(sport && /^(<0\.1|0\.[1-9])%$/.test($('.review-sh', sport).textContent), 'review: a tiny share reads its tenth (or <0.1%), never 0.0%', sport && $('.review-sh', sport).textContent);
       const edu = $$('.review-row', sgd).find(r => r.dataset.cat === 'Education');
       ok(edu && $('.review-mini i.over', edu) && /111%/.test(edu.textContent), 'review: an over-budget category shows a red bar at 111%');
       const rental = $$('.review-row', sgd).find(r => r.dataset.cat === 'Rental');
@@ -151,7 +176,10 @@
       healthRow.dispatchEvent(new PointerEvent('pointerover', { bubbles: true }));
       ok(sgd.classList.contains('is-hl'), 'hover: the other slices dim');
       ok($$('.review-seg.hl', sgd).length === 1 && $('.review-seg.hl', sgd).dataset.cat === 'Health', 'hover: the matching slice lights up');
-      ok(/Health/.test($('.review-centre', sgd).textContent) && /17%/.test($('.review-centre', sgd).textContent), 'hover: the centre names the category and its share');
+      // Worked by hand from the seed: Health S$432.00 of S$2,582.01 is 16.731%; by largest remainder the
+      // four spare tenths go to Education (.979), Food (.727), Groceries (.467) and Bills (.432), so Health is 16.7%.
+      ok(/Health/.test($('.review-centre', sgd).textContent) && /16\.7%/.test($('.review-centre', sgd).textContent) && $('.review-sh', healthRow).textContent === '16.7%',
+         'hover: the centre names the category and its share, 16.7% (worked by hand)', `${$('.review-centre', sgd).textContent} · row ${$('.review-sh', healthRow).textContent}`);
       box.dispatchEvent(new PointerEvent('pointerleave'));
       ok(!sgd.classList.contains('is-hl') && $('.review-centre b', sgd).textContent === fmtWithCur(curStats('SGD', monthTxns, mk).exp, 'SGD'), 'hover: leaving puts the total back');
       $$('.review-seg', sgd).find(s => s.dataset.cat === 'Rental').dispatchEvent(new PointerEvent('pointerover', { bubbles: true }));
@@ -723,7 +751,9 @@
       if (bnb) state.outbox = (state.outbox || []).filter(o => o.rowId !== String(bnb.id));
       openTxnModal(); setType('transfer', $('#tab-transfer'));
       setSelectVal('txn-account', 'DBS Checking'); $('#txn-currency').value = 'SGD';
-      $('#txn-amount').value = '135'; $('#txn-desc').value = 'Buy USDT'; $('#txn-date').value = M0 + '-06';
+      // Dated today: Monthly In & Out counts the month in progress up to today (v2.8, ruling 1),
+      // so a buy dated the 6th had no USDT row yet on the 1st to the 5th of a month.
+      $('#txn-amount').value = '135'; $('#txn-desc').value = 'Buy USDT'; $('#txn-date').value = localDateStr();
       populateToAccounts('OKX Wallet'); updateTransferUI(); $('#txn-amount-recv').value = '100';
       await saveTransaction(); await wait(20);
       const buy = state.transactions.filter(t => t.description === 'Buy USDT');
@@ -1359,19 +1389,42 @@
         ok(!unspent || !$('#budget-suggest').textContent.trim(), 'insights: a category never spent on offers nothing', unspent);
         closeBudgetModal();
         // Year in review: the same income and spending as Monthly In & Out for those months.
-        const year = Number(M0.slice(0, 4));
+        // It reviews the year of M1, last month: in January that is last year, a whole year,
+        // since the year in progress has only the 1st so far.
+        const thisYear = Number(M0.slice(0, 4)), year = Number(M1.slice(0, 4));
         openYearReview(year); await wait(10);
-        const months = []; for (let i = 1; i <= Number(M0.slice(5, 7)); i++) months.push(`${year}-${String(i).padStart(2, '0')}`);
+        const months = []; for (let i = 1; i <= (year === thisYear ? Number(M0.slice(5, 7)) : 12); i++) months.push(`${year}-${String(i).padStart(2, '0')}`);
         const io = monthlyInOut(months).byCur.SGD || {};
         const inc = r2(Object.values(io).reduce((s, m) => s + m.inc, 0)), exp = r2(Object.values(io).reduce((s, m) => s + m.exp, 0));
         const yr = yearReview(state.transactions, state.accounts, year, localDateStr(), state.currency).byCur.SGD;
         ok(yr && near(yr.income, inc) && near(yr.spent, exp), 'insights: year in review agrees with Monthly In & Out for the year', `${yr && yr.income}/${yr && yr.spent} vs ${inc}/${exp}`);
         const body = $('#year-body').textContent;
-        ok($('#year-modal').classList.contains('open') && body.includes(fmtWithCur(yr.income, 'SGD')) && body.includes(fmtWithCur(yr.spent, 'SGD')) && /Where it went/.test(body) && /Hobbies/.test(body),
-           'insights: the year window shows income, spending and where it went', body.slice(0, 200));
-        ok($('#year-next').disabled && $('#year-title').textContent === `${year} in review`, 'insights: the year in progress is the latest one offered');
+        // "Where it went" lists the year's six biggest categories. Hobbies is only among them once the year holds
+        // its four months of Hobbies rows (from April), so the check names what yearReview() puts first.
+        const top = yr.cats.slice(0, 6).map(k => spendCatName(k.category));
+        ok($('#year-modal').classList.contains('open') && body.includes(fmtWithCur(yr.income, 'SGD')) && body.includes(fmtWithCur(yr.spent, 'SGD')) && /Where it went/.test(body) && top.length >= 2 && top.every(n => body.includes(n)),
+           'insights: the year window shows income, spending and where it went', top.join(', ') + ' · ' + body.slice(0, 200));
+        // The banner opens the year in progress, the latest one offered; on 1 January that is the new year, and last year is one tap back.
+        closeYearReview(); openYearReview(); await wait(10);
+        ok($('#year-next').disabled && (year === thisYear || !$('#year-prev').disabled) && $('#year-title').textContent === `${thisYear} in review`, 'insights: the year in progress is the latest one offered',
+           `${$('#year-title').textContent} · next ${$('#year-next').disabled ? 'off' : 'on'} · back ${$('#year-prev').disabled ? 'off' : 'on'}`);
         closeYearReview();
         state.transactions = keepT; state.reviewMonth = keepReview; renderAll();
+      }
+
+      // ── The month's count is "so far", as Monthly Review counts (Finance Manager's count ruling, 1 Jan 2027) ──
+      {
+        const keepT = state.transactions.slice(), keepMonth = state.filterMonth, keepReview = state.reviewMonth;
+        const today = localDateStr(), last = `${M0}-${String(pfmtDaysInMonth(M0)).padStart(2, '0')}`;
+        // A row booked on the month's last day is later on every other day.
+        if (last > today) state.transactions.push({ id: 'cnt-later', type: 'expense', amount: 7, description: 'Booked ahead', category: 'Food & Drink', account: 'DBS Checking', date: last, currency: 'SGD', notes: '', created: today + ' 09:00:00' });
+        const soFar = countEvents(soFarRows(getMonthTxns(M0), M0)), later = countEvents(getMonthTxns(M0)) - soFar;
+        state.filterMonth = M0; state.reviewMonth = M0; nav('dashboard'); await wait(10);
+        ok($('#kpi-txn-count').textContent === String(soFar) && ($('#kpi-txn-sub') || {}).textContent === (later ? `so far · +${later} later` : 'so far'),
+           'count: Home counts this month so far, and names the rows dated later', `${$('#kpi-txn-count').textContent} · ${($('#kpi-txn-sub') || {}).textContent} (want ${soFar}, +${later})`);
+        nav('analytics'); await wait(10);
+        ok(new RegExp(`^${soFar} transactions? this month`).test(($('#analytics-chart .rv-count') || $('.rv-count') || {}).textContent || ''), 'count: … the same number Monthly Review shows', (($('.rv-count') || {}).textContent || '').slice(0, 60));
+        state.transactions = keepT; state.filterMonth = keepMonth; state.reviewMonth = keepReview; renderAll();
       }
 
       // ── Notes on transactions ──

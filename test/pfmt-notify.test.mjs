@@ -366,11 +366,13 @@ ok(r.status === 500 && /chat not found/.test(b.error ?? ''),
    "a telegram failure surfaces telegram's own reason", JSON.stringify(b));
 
 // ── running high: once a month per category from the daily run ──
-// Dining: 100 in each of June, July and August by the 10th, then 190 by 10 Sep.
+// Dining: 100 in each of June, July and August by the 10th (four dinners of 25), then 190 by 10 Sep (six
+// dinners). v2.8 G5: every row is under half the usual month (S$50), so none is a "one payment" left out.
 sent.length = 0; claimed.clear(); writes.length = 0;
-const trendRows = ['2026-06', '2026-07', '2026-08'].map((m, i) => ({ id: 'tr' + i, type: 'expense', amount: 100, description: 'Dinner', category: 'Dining <out>',
-  account: 'DBS Checking', date: m + '-05', currency: 'SGD', transfer_group: null }));
-trendRows.push({ id: 'tr9', type: 'expense', amount: 190, description: 'Dinner', category: 'Dining <out>', account: 'DBS Checking', date: '2026-09-06', currency: 'SGD', transfer_group: null });
+const trendRows = [];
+['2026-06', '2026-07', '2026-08'].forEach((m, i) => [2, 4, 6, 8].forEach((d, k) => trendRows.push({ id: `tr${i}${k}`, type: 'expense', amount: 25, description: 'Dinner', category: 'Dining <out>',
+  account: 'DBS Checking', date: `${m}-0${d}`, currency: 'SGD', transfer_group: null })));
+[40, 40, 40, 30, 20, 20].forEach((amount, k) => trendRows.push({ id: 'tr9' + k, type: 'expense', amount, description: 'Dinner', category: 'Dining <out>', account: 'DBS Checking', date: '2026-09-0' + (k + 1), currency: 'SGD', transfer_group: null }));
 TXNS.push(...trendRows);
 Date.now = () => Date.parse('2026-09-10T00:00:00Z');
 r = await post({}, { 'x-pfmt-cron-secret': CRON });
@@ -497,8 +499,11 @@ BUDGETS.pop(); TXNS.pop();
 // rule ignored a payback bigger than the spending: August S$90, usual
 // S$96.67, and no alert, disagreeing with the app.
 sent.length = 0; writes.length = 0;
-const GYM = [['2026-06-05', 'expense', 100], ['2026-07-05', 'expense', 100], ['2026-08-03', 'expense', 90],
-             ['2026-08-05', 'payback', 200], ['2026-09-04', 'expense', 90]]
+// v2.8 G5: each visit under half the usual month (S$33.33), so none is a "one payment" left out.
+const GYM = [['2026-06-02', 'expense', 25], ['2026-06-03', 'expense', 25], ['2026-06-04', 'expense', 25], ['2026-06-05', 'expense', 25],
+             ['2026-07-02', 'expense', 25], ['2026-07-03', 'expense', 25], ['2026-07-04', 'expense', 25], ['2026-07-05', 'expense', 25],
+             ['2026-08-02', 'expense', 30], ['2026-08-03', 'expense', 30], ['2026-08-04', 'expense', 30],
+             ['2026-08-05', 'payback', 200], ['2026-09-02', 'expense', 30], ['2026-09-03', 'expense', 30], ['2026-09-04', 'expense', 30]]
   .map(([date, type, amount], i) => ({ id: 'gym' + i, type, amount, description: 'Gym', category: 'Gym', account: 'DBS Checking',
                                       date, currency: 'SGD', transfer_group: null }));
 TXNS.push(...GYM);
@@ -616,6 +621,74 @@ PREFS.splice(1); LINKS.splice(1);
 sent.length = 0; tg429 = 1;
 r = await post({ mode: 'test' }, { Authorization: 'Bearer good-jwt' });
 ok(r.status === 200 && sent.length === 1 && tg429 === 0, 'a 429 from Telegram waits retry_after (≤ 5 s) and sends again');
+
+// ── v2.8 honest figures (Finance Manager, Rulings 1–3, 30 Dec 2026) ──
+{
+  const keep = { t: TXNS.splice(0), b: BILLS.splice(0), g: BUDGETS.splice(0) };
+  const auth = { Authorization: 'Bearer good-jwt' }, text = () => sent.map(m => m.text).join('\n');
+  const fresh = () => { sent.length = 0; claimed.clear(); writes.length = 0; };
+  // S6: Electricity ~S$96.40, due on the 31st, set up in November, unpaid in December.
+  BILLS.push({ id: 'bill-el', name: 'Electricity', amount: 96.4, currency: 'SGD', category: 'Bills', account: null, due_day: 31,
+               amount_varies: true, is_active: true, created_at: '2026-11-15T02:00:00Z' });
+  fresh();
+  r = await post({ mode: 'check', today: '2027-01-01', month: '2027-01' }, auth);
+  ok(/🔴 <b>Electricity<\/b> ~S\$96\.40 — 1 day late \(2026-12-31\)/.test(text()) && writes.includes('bill|bill-el|2026-12|overdue'),
+     'S6: on 1 Jan, December\'s unpaid Electricity (due 31 Dec) gets one late line, keyed to December', text());
+  sent.length = 0;
+  r = await post({ mode: 'check', today: '2027-01-02', month: '2027-01' }, auth);
+  ok(!/2026-12-31/.test(text()), 'S6: and never a second time', text());
+  fresh();
+  r = await post({ mode: 'check', today: '2027-01-07', month: '2027-01' }, auth);
+  ok(/Electricity<\/b> ~S\$96\.40 — 7 days late \(2026-12-31\)/.test(text()), 'S6: the 7th is still inside the late week', text());
+  fresh();
+  r = await post({ mode: 'check', today: '2027-01-08', month: '2027-01' }, auth);
+  ok(!/2026-12-31/.test(text()) && !writes.some(w => w.includes('|2026-12|')), 'S6: from 8 Jan it is Missed, with no message', text());
+  BILLS[0].created_at = '2027-01-03T01:00:00Z'; fresh();
+  r = await post({ mode: 'check', today: '2027-01-03', month: '2027-01' }, auth);
+  ok(!/2026-12-31/.test(text()) && !writes.some(w => w.includes('|2026-12|')), 'S6: a bill set up on 3 Jan gets no December line', text());
+  BILLS[0].created_at = '2026-11-15T02:00:00Z'; BILLS[0].is_active = false; fresh();
+  r = await post({ mode: 'check', today: '2027-01-01', month: '2027-01' }, auth);
+  ok(!/Electricity/.test(text()), 'S6: a paused bill gets nothing', text());
+  BILLS[0].is_active = true; fresh();
+  // Finance Manager, ruling 2 on cr-1 SHOULD 1: December's late line clears once a matching payment is in (3 Jan,
+  // "Electricity" S$97.10), but not for a row that doesn't match (no name match for a bill whose amount varies).
+  TXNS.push({ id: 'el-sp', type: 'expense', amount: 97.1, description: 'SP Group', category: 'Bills', account: 'DBS Checking', date: '2027-01-03', currency: 'SGD', transfer_group: null });
+  r = await post({ mode: 'check', today: '2027-01-03', month: '2027-01' }, auth);
+  ok(/Electricity<\/b> ~S\$96\.40 — 3 days late \(2026-12-31\)/.test(text()), 'S6: an "SP Group" row on 3 Jan doesn\'t clear December\'s late line (no name match)', text());
+  TXNS.splice(0); fresh();
+  TXNS.push({ id: 'el-jan', type: 'expense', amount: 97.1, description: 'Electricity', category: 'Bills', account: 'DBS Checking', date: '2027-01-03', currency: 'SGD', transfer_group: null });
+  r = await post({ mode: 'check', today: '2027-01-03', month: '2027-01' }, auth);
+  ok(!/2026-12-31/.test(text()) && !writes.some(w => w.includes('|2026-12|')), 'S6: once "Electricity" S$97.10 is in on 3 Jan, Telegram sends no December late line', text());
+  TXNS.splice(0); fresh();
+  TXNS.push({ id: 'el-paid', type: 'expense', amount: 101.2, description: 'SP Electricity', category: 'Bills', account: 'DBS Checking', date: '2026-12-30', currency: 'SGD', transfer_group: null });
+  r = await post({ mode: 'check', today: '2027-01-01', month: '2027-01' }, auth);
+  ok(!/2026-12-31/.test(text()), 'S6: paid on 30 Dec, nothing is late', text());
+  TXNS.splice(0); BILLS.splice(0);
+
+  // G5 (A-M5): rent on the 1st this month and on the 8th last month is one payment, never "running high" (was +50%).
+  ['2026-09-01', '2026-10-01', '2026-11-08', '2026-12-01'].forEach((date, i) => TXNS.push({ id: 'rent' + i, type: 'expense', amount: 1800,
+    description: 'Room rent', category: 'Rental', account: 'DBS Checking', date, currency: 'SGD', transfer_group: null }));
+  fresh();
+  r = await post({ mode: 'check', today: '2026-12-07', month: '2026-12' }, auth);
+  ok(!/running high/.test(text()), 'G5: one payment of S$1,800 on 1 Dec (8 Nov last month) is not "running high"', text());
+  ok(/is_recurring/.test(txnUrls[txnUrls.length - 1] || ''), 'the rows are read with is_recurring, so a repeat\'s own row counts as fixed', txnUrls[txnUrls.length - 1]);
+  TXNS.splice(0);
+
+  // Ruling 1: a budget counts the whole month, and its line says how much of that is booked for later.
+  BUDGETS.push({ id: 'g-food', category: 'Food', amount: 100, alert_amount: 80, currency: 'SGD', rollover: false });
+  TXNS.push({ id: 'f1', type: 'expense', amount: 30, description: 'Lunch', category: 'Food', account: 'DBS Checking', date: '2026-12-05', currency: 'SGD', transfer_group: null },
+            { id: 'f2', type: 'expense', amount: 120, description: 'Birthday dinner', category: 'Food', account: 'DBS Checking', date: '2026-12-28', currency: 'SGD', transfer_group: null });
+  fresh();
+  r = await post({ mode: 'check', today: '2026-12-23', month: '2026-12' }, auth);
+  ok(/🔴 <b>Food<\/b> is over budget — S\$150\.00 of S\$100\.00 \(S\$50\.00 over\) \(S\$120\.00 of it scheduled\)/.test(text()),
+     'a budget line says how much of its whole-month figure is scheduled', text());
+  fresh();
+  r = await post({ mode: 'check', today: '2026-12-29', month: '2026-12' }, auth);
+  ok(/S\$150\.00 of S\$100\.00 \(S\$50\.00 over\)$/m.test(text()) && !/scheduled/.test(text()), 'once the date has passed, nothing is scheduled', text());
+  TXNS.splice(0); BUDGETS.splice(0);
+  TXNS.push(...keep.t); BILLS.push(...keep.b); BUDGETS.push(...keep.g);
+  sent.length = 0; claimed.clear(); writes.length = 0;
+}
 
 // ── M-03: 300 alert checks a day per account ──
 const today = new Date(Date.now() + 480 * 60000).toISOString().slice(0, 10);

@@ -57,7 +57,7 @@ if (!BLOCK.trim()) { console.error('could not find the shared block in index.htm
 const EXPORTS = ['PFMT_CLAIMS_CATEGORY', 'pfmtIsFlow', 'pfmtPaybackOffsets', 'pfmtNetSpent', 'pfmtPrevMonth',
   'pfmtDaysInMonth', 'pfmtBudgetSpent', 'pfmtCategorySpentTo', 'pfmtBudgetRollover', 'pfmtBudgetLimit',
   'pfmtAlertAt', 'pfmtBudgetAlerts', 'pfmtBillDueDate', 'pfmtMatchBills', 'pfmtBillStatus',
-  'pfmtDaysUntil', 'pfmtBillsToRemind'];
+  'pfmtDaysUntil', 'pfmtBillsToRemind', 'pfmtLatePaid'];
 const R = new Function(BLOCK + `\nreturn {${EXPORTS.join(',')}};`)();
 
 // Everything the page itself adds on top of the shared rules.

@@ -95,7 +95,7 @@ The PIN is stored only on this device (like the balance mask) — it never reach
 - **Pro** (dark or light) is the densest, with more on screen at once.
 - **Command Center** is the operations-room dark look.
 
-Every look's dashboard has **PFMT Intelligence** (a few plain-language notes on the month: your spending against last month to the same day, the category running highest, budgets that are over, and what's due in the next 14 days) and the five overview panels: net worth over time, budget pace, six months of cash flow, categories above or below usual, and the next 14 days. A bar along the bottom of a computer screen shows whether everything is saved and when you last backed up.
+Every look's dashboard has **PFMT Intelligence** (a few plain-language notes on the month: what you've spent so far, plus a comparison with your usual by this day only when day-to-day spending is at least 20% and S$50 off it; the category running highest; budgets that are over; and what's due in the next 14 days) and the five overview panels: net worth over time, budget pace, six months of cash flow, categories above or below usual, and the next 14 days. "Your usual" is the average of the 3 months before, each counted to the same day; in a month still in progress, bills, repeats and one-off big payments are left out of both sides, so rent paid on the 1st never reads as a jump. Budget pace spreads only the room left in your budgets after bills and repeats, and lists each fixed budget as **Paid**, **Scheduled** or **Not paid yet**. A bar along the bottom of a computer screen shows whether everything is saved and when you last backed up.
 
 The choice is saved per device, so your phone can run Ledger while your laptop runs Pro.
 
@@ -142,13 +142,17 @@ If Supabase is unreachable, the app still works: everything is saved to your bro
 
 Your monthly money at a glance:
 
-- **Net Balance hero** — what actually moved in the selected month. With multiple currencies each one gets its **own labelled card** (`SGD`, `MYR`) carrying its own net, income and spending — never mixed together, and never lined up in a way you'd have to match by currency symbol
+- **This month counts up to today.** In the month in progress, Net, Income and Expenses count only entries dated today or earlier, marked **so far**. Anything you've entered for a later date this month (a bill booked ahead, a repeat still to run) shows on its own line under the figure, for example *+S$120.00 later this month*. Past months count the whole month; a future month calls its entries *scheduled*
+- **Net this month** (the big figure) — how much your money went up or down this month so far: income, minus spending, plus refunds, exchanges, market moves and balance corrections, so it matches the change in your accounts' balances (one exception: an Asset you already owned, added with no Funded From, raises the account but not Net). It is often below zero before payday; that is the month so far, not debt. With multiple currencies each one gets its **own labelled card** (`SGD`, `MYR`) carrying its own net, income and spending — never mixed together, and never lined up in a way you'd have to match by currency symbol
   - A **cross-currency transfer** is neither earning nor spending, but it *is* real movement: send `S$1,000` and receive `RM3,173.30` and the SGD card notes `🔄 −S$1,000.00 exchanged out` while the MYR card notes `🔄 +RM3,173.30 exchanged in`. Each currency's net includes its own side, so the figure agrees with your accounts
-  - Income and spending stay clean — the exchange is never counted as either, so your savings rate isn't distorted by moving money between your own accounts
+  - Income and spending stay clean — the exchange is never counted as either, so Kept isn't distorted by moving money between your own accounts
   - A same-currency transfer, and the funding side of an asset purchase, move nothing in or out of that currency, so they don't appear at all
-- **KPI cards** — transaction count, average daily spend, savings rate, and budgets over limit
-- **Recent Transactions** — the latest entries; tap **View all →** for the full list
-- **Spending by Category** — bar chart of where the money went, grouped per currency
+- **KPI cards** — transaction count, Everyday per day, Kept, and budgets over limit
+  - **Transactions** — how many rows this month are dated up to today (the same number Monthly Review gives; a row added today but dated later isn't counted yet). Rows dated later this month are named under it, for example *so far · +1 later*; a future month reads 0 with *+3 scheduled*
+  - **Everyday per day** (was *Avg Daily Spend*) — your day-to-day spending so far, divided by the days so far. Bills and repeats are left out (a row counts as a bill when it ticks one off on the Bills page), and the line under it says how much was taken out, for example *Spent so far less S$1,830.00 of bills and repeats*
+  - **Kept** (was *Savings Rate*) — the share of income received that you didn't spend. In the month in progress the big figure is this month so far, once some income has arrived; the line under it gives your last full month and the last 3 months together, for example *Nov: kept 18.4% (S$920.00) · last 3 months 15.2% of income received*. Before any income arrives this month, the big figure is last month's. A past month shows its own figure. If spending is more than twice the income, it reads **N/A** with *spent 3× income* instead of a meaningless percentage
+- **Recent Transactions** — the latest entries up to today (a row dated later this month isn't listed yet); tap **View all →** for the full list
+- **Spending by Category** — bar chart of where the money went so far, grouped per currency
 
 Use the month bar to review any past month.
 
@@ -182,7 +186,7 @@ Use the month bar to review any past month.
 
 ### Asset
 
-Use **Asset** to record value going into a holding — a brokerage top-up, gold, property, a vehicle. It raises the account's balance and feeds any goal linked to that account, but is deliberately kept out of your income figure and savings rate, because it isn't earnings.
+Use **Asset** to record value going into a holding — a brokerage top-up, gold, property, a vehicle. It raises the account's balance and feeds any goal linked to that account, but is deliberately kept out of your income figure and Kept, because it isn't earnings.
 
 Categories: Investment 📈, Property 🏘️, Gold 🥇, Vehicle 🚗, Other 💰.
 
@@ -215,7 +219,7 @@ You pay for the group on Friday; two of them settle up on Monday. That money is 
 Pick the **Payback** type, enter the amount, and choose the category it relates to (Sport, for the badminton court). Then:
 
 - Your account goes **up** — the money really did arrive
-- **Income is untouched** — counting it would inflate both your earnings and your savings rate
+- **Income is untouched** — counting it would inflate both your earnings and Kept
 - That category's spending goes **down** — pay S$20 and get S$8.40 back and Sport reads S$11.60, which is what the evening actually cost you
 - A category repaid in full drops out of the breakdown entirely rather than sitting at zero
 
@@ -253,6 +257,12 @@ Each date header shows that **day's net total** on the right — green when you 
 
 When you use more than one currency, the list groups under **SGD / MYR / …** section headers, with a small currency badge on every row. Account dropdowns are grouped the same way, so you're picking from a labelled SGD or MYR block rather than one long mixed list. Single-currency users see no grouping at all. Day totals stay inside their own currency section, so amounts in different currencies are never added together.
 
+### Calendar
+
+Switch **List | Calendar** at the top of Transactions to see the month as a calendar: each day shows what you spent, and a darker day is more than your usual day this month. Tap a day to see its spending; edit, delete, or use **+ Add for this day**, as on the list. On a phone, swipe for another month. With two currencies, pick one at a time; they are never added together.
+
+The figure at the top matches Home. In the month in progress it reads **Spent so far** and counts up to today, with what's booked for later on its own line (*+S$120.00 later this month*). Days after today that already have entries are drawn dashed and read as *scheduled*. When paybacks lowered the month, a line shows how: *Days add up to S$2,072.50 · paybacks took off S$57.50*, and when later entries are included it starts with *Whole month:* and ends *= S$2,015.00*.
+
 ---
 
 ## 5. Budgets
@@ -271,6 +281,7 @@ You can hold the **same category in different currencies** (e.g. Food & Drink at
 
 - Progress bar: **green** (healthy) → **amber** with a *NEAR* badge (past your alert threshold) → **red** with an *OVER* badge (limit exceeded)
 - Shows spent vs. limit and how much is left, in the budget's currency
+- Budgets count the **whole month**, including entries dated later this month, because money already booked uses up the room. The overview says so, and how much of it is booked ahead: *whole month, incl. S$120.00 scheduled*
 
 Budgets follow the month bar — check last month's performance any time.
 
@@ -350,8 +361,8 @@ Telegram bill reminders use this order only after the next Telegram update.
 |---|---|
 | **PAID** | Found a matching payment. The line underneath names it, so you can check |
 | **DUE** | Not paid yet, due date still to come |
-| **OVERDUE** | Not paid, due date has passed |
-| **MISSED** | A month that has already ended and never got paid |
+| **OVERDUE** | Not paid, due date has passed. Last month's unpaid bill stays OVERDUE for the first 7 days of the new month |
+| **MISSED** | A month that has already ended and never got paid (last month's turns MISSED on the 8th) |
 | **Not set up yet** | A month before you added the bill. It never counts as outstanding |
 | **PAUSED** | Switched off — ignored entirely |
 
@@ -375,6 +386,17 @@ For now, Mark paid shows only on bills for this month or an earlier month, and
 Pay only on bills due this month (late ones included). A bill due next month has
 neither yet, because today's date would put its payment in this month. Pay it
 when its month comes, or add the transaction yourself.
+
+**A bill missed at month end.** For the first 7 days of the new month, a bill
+still unpaid from last month shows as late in **Next 14 days**, named with its
+month (*Electricity · December*), and is not counted in this month's bills. It
+has no **Pay** button yet: page Bills back to last month and use **Mark paid**,
+which dates the payment to the bill's own due day.
+
+Already added the payment yourself? If it matches the bill (for a bill whose
+amount changes, give it the bill's name), the late item clears on its own, so
+don't also use Mark paid, or it counts twice. Until the next update, that payment may
+also make this month's bill read paid, so check it near its due day.
 
 > **If the wrong transaction ticks a bill:** it is usually one marked "amount
 > changes each month". That bill matches on category and account alone, so it
@@ -407,7 +429,7 @@ Details and the server side: [TELEGRAM_SETUP.md](TELEGRAM_SETUP.md).
 |---|---|
 | Telegram | **Not linked** or **Linked**, with **Link Telegram** or **Unlink** |
 | Budget threshold alerts | Tells you when a category crosses its alert %, and again if it goes over |
-| Bill reminders | A daily check for bills coming due or already late |
+| Bill reminders | Reminders for bills coming due or already late (each morning once the morning run is on; see below) |
 | Remind me this many days ahead | How much warning you want on a bill. Default 3 |
 | Send test message | Proves the whole path works |
 | Check my alerts now | Sends whatever is actually pending, right now |
@@ -462,11 +484,17 @@ MYR
 
 
 **Bill reminders are limited** to once as a bill approaches and once more if it
-goes unpaid, so the daily check doesn't repeat the same bill every morning.
+goes unpaid, so a check doesn't repeat the same bill every morning.
 
 Budget alerts arrive as soon as you record the expense that crossed the line.
-Bill reminders will arrive each morning at 9am Singapore time once the morning
-run is switched on. Until then, tap **Check my alerts now** to get them.
+Bill reminders are coming: they will arrive each morning at 9am Singapore time
+once the morning run is switched on. Until then, tap **Check my alerts now** to
+get them.
+
+After the next Telegram update, two more changes: a bill left unpaid at month
+end gets one late reminder in the first 7 days of the next month, and a budget
+line says how much of its total is booked for later this month, for example
+*(S$120.00 of it scheduled)*.
 
 The figures in an alert are the same ones on the budget card, rollover included —
 an alert can never tell you something the app itself disagrees with.
@@ -504,21 +532,25 @@ Instead of typing your saved amount by hand, you can link a goal to one of your 
 
 ## 9. Analytics
 
-Deeper insight into the selected month:
+Deeper insight into your money (the **Stats** tab on a phone):
 
-- **Stat cards** — total income, total expenses, savings rate, and largest expense. With mixed currencies, each stat breaks out per currency
+- **Stat cards** — all time, up to today: Total Income, Total Expenses, **Single biggest row** (was *Largest Expense*) and **Kept, of income received** (was *Savings Rate*). With mixed currencies, each stat breaks out per currency
+- **Year in review** — the banner at the top: income, spending, what you kept and how your net worth moved, for the whole year. The year in progress counts up to today; what's booked for later this month is noted under Spent
+- **Monthly Review** — one month at a time, with its own **‹ ›** and **Statement**. In the month in progress the table counts up to today, and a line under it says what later entries add. Each category shows its share of the month to 0.1% (the shares add up to exactly 100.0%), its budget, and a **▲ / ▼** chip against last month. The chip compares the same days (1–23 Dec against 1–23 Nov; a finished month against the whole of last month) and shows only for a change of 20% and S$20 or more
 - **Category chart** — spending distribution per currency
-The four cards at the top — Total Income, Total Expenses, Largest Expense, Savings Rate — all count the same way: genuine earning and spending only. Transfers between your own accounts, asset purchases and currency exchanges are excluded, so the savings rate always follows from the two figures above it.
 
-If a currency received more through exchange than it earned, its savings rate reads **N/A** rather than a number. Dividing RM3,026 of spending by RM522 of actual MYR income gives −479%, which is arithmetically correct and completely useless — that currency is funded by transfers, not earnings. Hover the N/A for both real figures.
+The four cards at the top all count the same way: genuine earning and spending only. Transfers between your own accounts, asset purchases and currency exchanges are excluded, so Kept always follows from the two figures above it.
 
-- **Spending Trend** — a bar per month for your last 3/6/9/12 months (pick the range with the **3M / 6M / 9M / 12M** tabs), so you can spot a rising or falling pattern without paging back through the month bar one month at a time. Tap any bar to see its exact figure. Transfers aren't counted — moving your own money between accounts isn't spending. Mixed currencies get their own section each, never added together
-- **Monthly In & Out** — a month-by-month table of **money in**, **money out**, and **net**, with a total row. Each currency gets its own table; figures are never combined across currencies. It follows the same 3/6/9/12 range picker as the trend chart, and **⬇ CSV** downloads exactly what you see
+If a currency's spending is more than twice its income, Kept reads **N/A** with *spent 6× income* beside it, rather than a number. Dividing RM3,026 of spending by RM522 of actual MYR income gives −479%, which is arithmetically correct and completely useless. When the money arrived by exchange rather than income, hover the N/A for both real figures.
+
+- **Spending Trend** — a bar per month for your last 3/6/9/12 months (pick the range with the **3M / 6M / 9M / 12M** tabs), so you can spot a rising or falling pattern without paging back through the month bar one month at a time. Tap any bar to see its exact figure. The current month's bar counts up to today. Transfers aren't counted — moving your own money between accounts isn't spending. Mixed currencies get their own section each, never added together
+- **Monthly In & Out** — a month-by-month table of **money in**, **money out**, and **net**, with a total row. Each currency gets its own table; figures are never combined across currencies. It follows the same 3/6/9/12 range picker as the trend chart, and **⬇ Excel** or **⬇ CSV** downloads the same months
   - **Income** and **Spending** are only what you truly earned and spent
   - Same-currency transfers and asset purchases are excluded entirely — inside one currency they net to zero
   - A **cross-currency** transfer did move money, so it gets its own **Exchanged In / Exchanged Out** columns rather than being added to income or spending. Send `S$1,000` and receive `RM3,173.30` and you'll see `-S$1,000.00` under SGD Exchanged Out and `+RM3,173.30` under MYR Exchanged In — with MYR income showing a dash, because nothing was earned in MYR
   - These columns only appear for a currency that actually saw an exchange
-  - **Net** is everything together, and always matches the change in that currency's accounts — and the figure on the dashboard
+  - **Net** is everything together, and matches the change in that currency's accounts
+  - In the month in progress, the current month's row counts up to today, marked **so far**, with what's booked for later on a line under it (*+S$120.00 later this month*). So it matches Home's *Net this month* and the trend bar, and the Total row matches All time. The **Statement** and the downloads still count the **whole** month, entries dated later included, and say *whole month*
 - **📊 Generate Full Report** — an AI-written summary of your month (see [AI Insights](#10-ai-insights))
 
 ---
@@ -553,7 +585,7 @@ Below the list, the Insights panel shows **per currency**:
 
 PFMT supports **SGD, USD, AUD, and MYR** side by side, with one golden rule:
 
-> **Currencies never mix.** An SGD budget only counts SGD spending; MYR income never inflates your SGD savings rate; each currency gets its own totals everywhere.
+> **Currencies never mix.** An SGD budget only counts SGD spending; MYR income never inflates your SGD Kept figure; each currency gets its own totals everywhere.
 
 How it looks in practice:
 

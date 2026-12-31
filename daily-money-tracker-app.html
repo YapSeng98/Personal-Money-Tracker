@@ -260,6 +260,7 @@ body{font-family:var(--ff);background:transparent;color:var(--ink);display:flex;
 .kpi-label{position:relative;z-index:1;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:8px;}
 .kpi-val{position:relative;z-index:1;font-family:var(--fd);font-size:26px;font-weight:700;margin-bottom:4px;}
 .kpi-sub{position:relative;z-index:1;font-size:11px;color:var(--muted);}
+.kpi-seg{white-space:nowrap;}
 
 /* ── BALANCE HERO ── */
 /* The brand's indigo → violet → jade, taken deep enough that the figures on it
@@ -370,6 +371,10 @@ html[data-theme="dark"]{color-scheme:dark;}
 .review-seg{cursor:pointer;transition:opacity .15s,stroke-width .15s;}
 .review-cur.is-hl .review-seg:not(.hl){opacity:.25;}
 .review-seg.hl{stroke-width:21;}
+.msum-later{font-size:11px;font-weight:500;color:var(--muted);margin-top:2px;}
+/* The month cell doesn't wrap and cuts with …; its "+S$12,345.67 later this month" line wraps
+   between words instead, so its figure is never cut (844×390, 1 Jan 2027). */
+.msum-table td .msum-later{white-space:normal;overflow-wrap:break-word;}
 .review-centre{position:absolute;inset:0;padding:30px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-align:center;pointer-events:none;}
 .review-centre b{font-family:var(--fd);font-size:17px;font-weight:700;letter-spacing:-.3px;white-space:nowrap;}
 .review-centre small{font-size:11px;color:var(--muted);line-height:1.3;}
@@ -445,6 +450,7 @@ html[data-theme="dark"]{color-scheme:dark;}
 .stmt-title{text-align:right;color:var(--p-muted);font-size:11px;}
 .stmt-title .k{font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--p-accent);}
 .stmt-title .m{font-family:var(--fd);font-size:24px;font-weight:700;letter-spacing:-.4px;color:var(--p-ink);margin:2px 0 6px;}
+.stmt-title .m small{font-family:inherit;font-size:12px;font-weight:600;letter-spacing:0;color:var(--p-muted);}
 .stmt-flag{margin-top:14px;padding:8px 12px;border-radius:6px;background:var(--p-flag);color:var(--p-flag-ink);font-size:11px;}
 .stmt-h2{display:flex;align-items:center;gap:10px;margin:32px 0 4px;font-family:var(--fd);font-size:16px;font-weight:700;}
 .stmt-h2::after{content:'';flex:1;height:1px;background:var(--p-rule);}
@@ -1266,6 +1272,9 @@ html[data-skin="command"] .hero-cur-net{text-shadow:0 0 22px rgba(120,190,255,.3
   .hero-cur-code{margin:0;}
   .hero-cur-net{text-align:right;font-size:22px;}
   .hero-cur-flow,.hero-exch{grid-column:1/-1;justify-content:flex-end;text-align:right;margin-top:0;}
+  /* The "later this month" line spans the card too: in the code's column it widened that column and
+     squeezed the figure, so "USDT 0.00" broke over lines and 截至今天 split (v2.8, QA 1 Jan 2027). */
+  .hero-cur-card .hero-later{grid-column:1/-1;}
 }
 /* ── My notes (things to pay, collect or record later) ── */
 .notes-tabs{display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap;}
@@ -2051,6 +2060,9 @@ html:not([data-skin="command"]) .trends{border-left-width:1px;border-left-color:
 .kpi-multi .km-c{flex:0 0 38px;font-size:11px;font-weight:600;letter-spacing:.04em;color:var(--muted);}
 .kpi-multi .km-v{flex:1;min-width:0;}
 .kpi-multi .km-n{display:block;font-size:11.5px;font-weight:500;color:var(--muted);}
+/* On a phone the Kept note spans its tile under the code (38px + the 8px gap), so a figure like 「（S$1,419.60）」
+   wraps whole instead of being cut at the tile's edge (320 中文, 1 Jan 2027). */
+@media(max-width:600px){.kpi-multi .km-n{margin-left:-46px;}}
 
 /* Ledger: analytics, AI panels */
 html:not([data-skin="command"]) .stat-card-label{text-transform:none;letter-spacing:0;font-size:13px;font-weight:500;}
@@ -2458,6 +2470,12 @@ html[data-theme="dark"] :is(.cal-panel,.cal-legend){
 .cd-num{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;font-size:12px;font-weight:600;line-height:22px;text-align:center;
   color:var(--ink2);font-variant-numeric:tabular-nums;}
 .cal-day.is-today .cd-num{box-shadow:inset 0 0 0 2px var(--indigo-t);color:var(--indigo-t);font-weight:700;}
+/* v2.8: a day after today with spending booked is "scheduled": a dashed box, the same tint step */
+.cal-day.is-later{outline:1.5px dashed var(--text-2, var(--muted));outline-offset:-3px;}
+.cal-legend .cd-later{display:inline-block;width:12px;height:12px;border:1.5px dashed var(--text-2, var(--muted));border-radius:3px;}
+.cal-later,.hero-later{font-size:12.5px;color:var(--muted);margin-top:4px;}
+.hero-cur-card .hero-later{text-align:right;}
+.so-far{font-size:11px;font-weight:600;color:var(--muted);letter-spacing:.2px;white-space:nowrap;}  /* 截至今天 moves as one, never 截至 / 今天 (390, 1 Jan 2027) */
 /* On the two darkest tints the number and today's ring switch to the ink colour (12 px text keeps 4.5:1, the ring 3:1) */
 .cal-day:is(.s3,.s4) .cd-num{color:var(--ink);}
 .cal-day.is-today:is(.s3,.s4) .cd-num{box-shadow:inset 0 0 0 2px var(--ink);color:var(--ink);}
@@ -2764,7 +2782,7 @@ html[data-theme="dark"] :is(.cal-panel,.cal-legend){
       <div class="balance-hero">
         <div class="balance-grid">
           <div>
-            <div class="balance-main-label">Net Balance</div>
+            <div class="balance-main-label">Net this month</div>
             <div class="balance-main-val" id="hero-balance">$0.00</div>
           </div>
           <div class="balance-side">
@@ -2774,9 +2792,9 @@ html[data-theme="dark"] :is(.cal-panel,.cal-legend){
         </div>
       </div>
       <div class="kpi-strip">
-        <div class="kpi"><div class="kpi-label" data-lkey="kpi_transactions">Transactions</div><div class="kpi-val" id="kpi-txn-count">0</div><div class="kpi-sub" data-lkey="kpi_this_month">This month</div></div>
-        <div class="kpi"><div class="kpi-label" data-lkey="kpi_avg_daily">Avg Daily Spend</div><div class="kpi-val" id="kpi-avg-daily">$0</div><div class="kpi-sub" data-lkey="kpi_based_expenses">Based on expenses</div></div>
-        <div class="kpi"><div class="kpi-label" data-lkey="kpi_savings_rate">Savings Rate</div><div class="kpi-val" id="kpi-savings-rate">0%</div><div class="kpi-sub" data-lkey="kpi_of_income">of income saved</div></div>
+        <div class="kpi"><div class="kpi-label" data-lkey="kpi_transactions">Transactions</div><div class="kpi-val" id="kpi-txn-count">0</div><div class="kpi-sub" id="kpi-txn-sub">This month</div></div>
+        <div class="kpi"><div class="kpi-label" data-lkey="kpi_avg_daily">Everyday per day</div><div class="kpi-val" id="kpi-avg-daily">$0</div><div class="kpi-sub" id="kpi-avg-sub" data-lkey="kpi_based_expenses">Day-to-day spending, so far</div></div>
+        <div class="kpi"><div class="kpi-label" data-lkey="kpi_savings_rate">Kept</div><div class="kpi-val" id="kpi-savings-rate">0%</div><div class="kpi-sub" data-lkey="kpi_of_income">of income received</div></div>
         <div class="kpi"><div class="kpi-label" data-lkey="kpi_budgets_over">Budgets Over</div><div class="kpi-val" id="kpi-budgets-over" style="color:var(--coral-t)">0</div><div class="kpi-sub" data-lkey="kpi_exceeded">categories exceeded</div></div>
       </div>
       <div id="plan-due"></div>
@@ -3059,8 +3077,8 @@ html[data-theme="dark"] :is(.cal-panel,.cal-legend){
       <div class="analytics-grid" style="margin-bottom:20px;">
         <div class="stat-card"><div class="stat-card-label">Total Income</div><div id="an-income">—</div><div class="stat-card-sub">All time</div></div>
         <div class="stat-card"><div class="stat-card-label">Total Expenses</div><div id="an-expense">—</div><div class="stat-card-sub">All time</div></div>
-        <div class="stat-card"><div class="stat-card-label">Largest Expense</div><div class="stat-card-val" id="an-largest">—</div><div class="stat-card-sub" id="an-largest-desc">—</div></div>
-        <div class="stat-card"><div class="stat-card-label">Savings Rate</div><div id="an-savings">—</div><div class="stat-card-sub">(Income − Expenses) / Income</div></div>
+        <div class="stat-card"><div class="stat-card-label" data-lkey="stat_largest_expense">Single biggest row</div><div class="stat-card-val" id="an-largest">—</div><div class="stat-card-sub" id="an-largest-desc">—</div></div>
+        <div class="stat-card"><div class="stat-card-label" data-lkey="stat_savings_rate">Kept, of income received</div><div id="an-savings">—</div><div class="stat-card-sub">(Income − Expenses) / Income</div></div>
       </div>
       <div class="panel" style="margin-bottom:20px;">
         <div class="panel-header">
@@ -3341,11 +3359,11 @@ html[data-theme="dark"] :is(.cal-panel,.cal-legend){
             <div class="setting-sub" id="tg-code-wait" aria-live="polite"></div>
           </div>
           <div class="setting-row">
-            <div><div class="setting-label">Budget threshold alerts</div><div class="setting-sub">When a category crosses its alert %, and again if it goes over</div></div>
+            <div><div class="setting-label" data-lkey="notify_budget_label">Budget threshold alerts</div><div class="setting-sub" data-lkey="notify_budget_sub">When a category reaches its alert amount, and again if it goes over</div></div>
             <div class="toggle" id="toggle-notify-budget" onclick="toggleNotify('notifyBudget',this)"></div>
           </div>
           <div class="setting-row">
-            <div><div class="setting-label">Bill reminders</div><div class="setting-sub">A daily check for bills coming due or already late</div></div>
+            <div><div class="setting-label" data-lkey="notify_bills_label">Bill reminders</div><div class="setting-sub" data-lkey="notify_bills_sub">When a bill is coming due or already late</div></div>
             <div class="toggle" id="toggle-notify-bills" onclick="toggleNotify('notifyBills',this)"></div>
           </div>
           <div class="setting-row">
@@ -4140,9 +4158,10 @@ const TRANSLATIONS = {
     toast_bill_saved:'Bill saved', toast_bill_deleted:'Bill deleted', toast_bill_name:'Give the bill a name',
     confirm_del_bill:'Delete this bill?',
     btn_csv:'⬇ CSV', btn_ai:'AI Insights', btn_add_txn:'+ Add Transaction',
-    lbl_net_balance:'Net Balance', lbl_income:'Income', lbl_expenses:'Expenses',
-    kpi_transactions:'Transactions', kpi_this_month:'This month', kpi_avg_daily:'Avg Daily Spend',
-    kpi_based_expenses:'Based on expenses', kpi_savings_rate:'Savings Rate', kpi_of_income:'of income saved',
+    lbl_net_balance:'Net this month', lbl_income:'Income', lbl_expenses:'Expenses',
+    so_far:'so far', count_later:'+{n} later', count_sched:'+{n} scheduled', list_comma:', ', ins_spent_so_far:'You\'ve spent <b>{amt}</b> so far', ins_spent_in:'You spent <b>{amt}</b> in {mon}', ins_join:'; ', ins_end:'.', ins_due14:'<b>{amt}</b> due in the next 14 days.', ins_late:'{name} is {n} {d} late.', ins_due_today:'{name} is due today.', ins_due_in:'{name} is due in {n} {d}.', yr_after_paybacks:'after paybacks', stmt_for:'Statement for {month}', toast_inout:'Money in and out for {from} – {to}{whole} downloaded',toast_inout_one:'Money in and out for {month}{whole} downloaded', toast_inout_whole:' (whole month)', later_spent:'+{amt} later this month', later_income:'+{amt} income later this month', later_payback:'−{amt} later this month (payback)', sched_spent:'+{amt} scheduled', sched_income:'+{amt} income scheduled', sched_payback:'−{amt} scheduled (payback)', kept_head:'{mon}: kept {rate} ({amt})', kept_none:'{mon}: no income recorded', kept_roll:'last 3 months {rate}', kept_of:'of income received', kpi_everyday_fixed:'Spent so far less {amt} of bills and repeats', incl_scheduled:'incl. {amt} scheduled', whole_month:'whole month', whole_month_lbl:'Whole month:', late_from_month:'{name} · {month}', kept_times:'{mon}: spent {n}× income', insight_dtd:'day-to-day spending is <b class="{cls}">{pct}% {dir}</b> your usual by this day ({now} vs {usual})', insight_whole:'<b class="{cls}">{pct}% {dir}</b> your usual month ({now} vs {usual})', dir_above:'above', dir_below:'below',
+    kpi_transactions:'Transactions', kpi_this_month:'This month', kpi_avg_daily:'Everyday per day',
+    kpi_based_expenses:'Day-to-day spending, so far', kpi_savings_rate:'Kept', kpi_of_income:'of income received',
     kpi_budgets_over:'Budgets Over', kpi_exceeded:'categories exceeded',
     panel_recent_txns:'Recent Transactions', panel_view_all:'View all →', panel_spend_cat:'Spend by Category',
     ai_title_insights:'AI Financial Insights', ai_btn_insights:'Generate insights',
@@ -4187,7 +4206,7 @@ const TRANSLATIONS = {
     xr_far:'The market rate is {rate} ({when}), a long way off. Check both amounts.', xr_own:'your own rate',
     after_title:'After this', after_budget:'{cat} budget', after_left:'{left} left of {limit}', after_over:'{over} over {limit}',
     stat_total_income:'Total Income', stat_total_expenses:'Total Expenses',
-    stat_largest_expense:'Largest Expense', stat_savings_rate:'Savings Rate', stat_all_time:'All time',
+    stat_largest_expense:'Single biggest row', stat_savings_rate:'Kept, of income received', stat_all_time:'All time',
     panel_cat_breakdown:'Category Breakdown', ai_title_analytics:'Spend Analysis Report',
     ai_placeholder_analytics:'Generate a full AI-powered analysis of your financial data.',
     ai_btn_analytics:'Generate full report', empty_add_txns_breakdown:'Add transactions to see breakdown',
@@ -4204,6 +4223,8 @@ const TRANSLATIONS = {
     settings_sn_conn:'Account',
     settings_account_details:'Account Details', settings_ai_config:'AI Configuration',
     settings_notifications:'Alerts on Telegram',
+    notify_budget_label:'Budget threshold alerts', notify_budget_sub:'When a category reaches its alert amount, and again if it goes over',
+    notify_bills_label:'Bill reminders', notify_bills_sub:'When a bill is coming due or already late',
     settings_edit_profile:'Edit Profile', settings_change_password:'Change Password',
     settings_app_lock:'App Lock', settings_appearance:'Appearance',
     settings_data:'Data', settings_load_samples:'Load Sample Data', settings_clear_data:'Clear All Data',
@@ -4341,7 +4362,7 @@ const TRANSLATIONS = {
     cal_fx:'Also spent in another currency', cal_rounded:'Day amounts in {cur}, rounded', cal_hint:'Tap a day to see its spending',
     cal_add:'+ Add for this day', cal_swipe:'‹  Swipe for another month  ›', cal_today:'Today', cal_prev_day:'Previous day', cal_next_day:'Next day',
     cal_close:'Close', cal_currency:'Currency', cal_grid:'{month}, spending by day',
-    cal_l_spent:'spent {amt}', cal_l_nothing:'nothing spent', cal_l_in:'money in', cal_l_fx:'also spent in another currency', cal_l_today:'today',
+    cal_l_spent:'spent {amt}', cal_l_later:'scheduled {amt}', cal_lg_later:'Dashed = scheduled (after today)', cal_l_nothing:'nothing spent', cal_l_in:'money in', cal_l_fx:'also spent in another currency', cal_l_today:'today',
     cal_rounding:'rounding {amt}',
   },
   zh: {
@@ -4370,9 +4391,10 @@ const TRANSLATIONS = {
     toast_bill_saved:'账单已保存', toast_bill_deleted:'账单已删除', toast_bill_name:'请输入账单名称',
     confirm_del_bill:'删除此账单？',
     btn_csv:'⬇ CSV', btn_ai:'AI 洞察', btn_add_txn:'+ 添加交易',
-    lbl_net_balance:'净余额', lbl_income:'收入', lbl_expenses:'支出',
-    kpi_transactions:'交易次数', kpi_this_month:'本月', kpi_avg_daily:'日均支出',
-    kpi_based_expenses:'按支出计算', kpi_savings_rate:'储蓄率', kpi_of_income:'收入已储蓄',
+    lbl_net_balance:'本月净额', lbl_income:'收入', lbl_expenses:'支出',
+    so_far:'截至今天', count_later:'稍后还有 {n} 笔', count_sched:'已排定 {n} 笔', list_comma:'，', ins_spent_so_far:'本月截至今天已支出 <b>{amt}</b>', ins_spent_in:'{mon}共支出 <b>{amt}</b>', ins_join:'；', ins_end:'。', ins_due14:'未来 14 天内到期 <b>{amt}</b>。', ins_late:'「{name}」已逾期 {n} 天。', ins_due_today:'「{name}」今天到期。', ins_due_in:'「{name}」还有 {n} 天到期。', yr_after_paybacks:'扣除还款后', stmt_for:'{month}结单', toast_inout:'已下载 {from}至{to}的收支表{whole}',toast_inout_one:'已下载 {month}的收支表{whole}', toast_inout_whole:'（本月按整月计）', later_spent:'本月稍后还有 +{amt}', later_income:'本月稍后还有 +{amt} 收入', later_payback:'本月稍后还有 −{amt}（还款）', sched_spent:'已排定 +{amt}', sched_income:'已排定收入 +{amt}', sched_payback:'已排定 −{amt}（还款）', kept_head:'{mon}：结余 {rate}（{amt}）', kept_none:'{mon}：没有收入记录', kept_roll:'近 3 个月 {rate}', kept_of:'占已收收入', kpi_everyday_fixed:'截至今天的支出，已扣除账单和定期支出 {amt}', incl_scheduled:'含已排定 {amt}', whole_month:'整月', whole_month_lbl:'整月：', late_from_month:'{name}（{month}）', kept_times:'{mon}：支出是收入的 {n} 倍', insight_dtd:'日常支出比平时同期<b class="{cls}">{dir} {pct}%</b>（{now}，平时 {usual}）', insight_whole:'比平常月份<b class="{cls}">{dir} {pct}%</b>（{now}，平时 {usual}）', dir_above:'高', dir_below:'低',
+    kpi_transactions:'交易次数', kpi_this_month:'本月', kpi_avg_daily:'日常每天',
+    kpi_based_expenses:'截至今天的日常支出', kpi_savings_rate:'结余', kpi_of_income:'占已收收入',
     kpi_budgets_over:'超支预算', kpi_exceeded:'个类别超支',
     panel_recent_txns:'最近交易', panel_view_all:'查看全部 →', panel_spend_cat:'按类别支出',
     ai_title_insights:'AI 财务洞察', ai_btn_insights:'生成洞察',
@@ -4417,7 +4439,7 @@ const TRANSLATIONS = {
     xr_far:'市场汇率为 {rate}（{when}），相差很大，请检查两个金额。', xr_own:'你设定的汇率',
     after_title:'保存后', after_budget:'{cat}预算', after_left:'剩余 {left}，共 {limit}', after_over:'超出 {over}，共 {limit}',
     stat_total_income:'总收入', stat_total_expenses:'总支出',
-    stat_largest_expense:'最大支出', stat_savings_rate:'储蓄率', stat_all_time:'历史总计',
+    stat_largest_expense:'最大单笔支出', stat_savings_rate:'结余（占已收收入）', stat_all_time:'历史总计',
     panel_cat_breakdown:'类别分析', ai_title_analytics:'支出分析报告',
     ai_placeholder_analytics:'生成完整的 AI 财务数据分析。',
     ai_btn_analytics:'生成完整报告', empty_add_txns_breakdown:'添加交易以查看分析',
@@ -4434,6 +4456,8 @@ const TRANSLATIONS = {
     settings_sn_conn:'账户',
     settings_account_details:'账户详情', settings_ai_config:'AI 配置',
     settings_notifications:'Telegram 提醒',
+    notify_budget_label:'预算阈值提醒', notify_budget_sub:'某个类别的支出达到提醒金额时提醒你，超出预算时再提醒一次',
+    notify_bills_label:'账单提醒', notify_bills_sub:'账单快到期或已逾期时提醒你',
     settings_edit_profile:'编辑资料', settings_change_password:'修改密码',
     settings_app_lock:'应用锁', settings_appearance:'外观',
     settings_data:'数据', settings_load_samples:'加载示例数据', settings_clear_data:'清除全部数据',
@@ -4570,7 +4594,7 @@ const TRANSLATIONS = {
     cal_fx:'另有其他货币支出', cal_rounded:'每日金额以 {cur} 计，已取整', cal_hint:'点按日期查看当天支出',
     cal_add:'+ 添加当天交易', cal_swipe:'‹  左右滑动切换月份  ›', cal_today:'今天', cal_prev_day:'前一天', cal_next_day:'后一天',
     cal_close:'关闭', cal_currency:'货币', cal_grid:'{month}每日支出',
-    cal_l_spent:'支出 {amt}', cal_l_nothing:'无支出', cal_l_in:'有进账', cal_l_fx:'另有其他货币支出', cal_l_today:'今天',
+    cal_l_spent:'支出 {amt}', cal_l_later:'已排定 {amt}', cal_lg_later:'虚线框 = 已排定（今天以后）', cal_l_nothing:'无支出', cal_l_in:'有进账', cal_l_fx:'另有其他货币支出', cal_l_today:'今天',
     cal_rounding:'四舍五入 {amt}',
   }
 };
@@ -4589,7 +4613,19 @@ function tFill(key, vals) {
 // Singapore time, and 3–5 lines in EN and ZH. test/wave1.test.js fails when
 // the page changes and the number doesn't, and the New version bar reads the
 // first entry's number from the fetched page, so keep "{ v: '…'" first.
+// v2.8 · Honest figures (Finance Manager rulings, 30 Dec 2026): draft lines for the PM; the CEO sets the push day.
 const WHATS_NEW = [
+  { v: '2.8', date: '2027-01-01',
+    en: ["This month's figures count only up to today (\"so far\"). Anything dated later shows on its own line, such as \"+S$120.00 later this month\". Budgets still count the whole month.",
+         "Net Balance is now \"Net this month\": how much your accounts went up or down this month so far.",
+         "Avg Daily Spend is now \"Everyday per day\", and it leaves out bills and repeats. Budget pace uses only the room left after them.",
+         "Savings Rate is now \"Kept\", the share of income received that you kept: this month so far, last month and the last 3 months.",
+         "Comparisons now use the same days of each month and show only big changes. A bill still unpaid at month end shows as late for the first 7 days of the next month."],
+    zh: ["本月的数字只算到今天，标为“截至今天”。日期在今天以后的记录另起一行显示，例如“本月稍后还有 +S$120.00”。预算仍按整月计算。",
+         "“净余额”改为“本月净额”：本月截至今天，你的账户一共增加或减少了多少。",
+         "“日均支出”改为“日常每天”，不计账单和定期支出；预算进度只按扣除它们后剩下的额度计算。",
+         "“储蓄率”改为“结余”：已收收入中存下的比例，显示本月截至今天、上个月和近 3 个月。",
+         "比较改为对比每个月到同一天为止的数字，只在变化明显时显示。月底仍未付的账单，在下个月的前 7 天显示为“逾期”。"] },
   { v: '2.7', date: '2026-12-30',
     en: ["Transactions has a Calendar: switch List | Calendar to see what you spent on each day of the month.",
          "Tap a day to see its spending. Edit, delete, or use + Add for this day, as on the list.",
@@ -5215,11 +5251,14 @@ function pfmtBudgetSpent(txns, category, currency, month, fallbackCur) {
 }
 // The same figure counted only up to a day of the month (that day included),
 // so a month in progress can be set beside the same days of earlier months.
-function pfmtCategorySpentTo(txns, category, currency, month, lastDay, fallbackCur) {
+// `skip` (optional) leaves some spending rows out: the v2.8 guards (G5) take
+// fixed rows and one-payment rows out of a same-day comparison. Paybacks stay.
+function pfmtCategorySpentTo(txns, category, currency, month, lastDay, fallbackCur, skip) {
   const cur  = currency || fallbackCur;
   const mine = txns.filter(function (t) {
     return t.date.slice(0, 7) === month && t.category === category &&
-           (t.currency || fallbackCur) === cur && Number(t.date.slice(8, 10)) <= lastDay;
+           (t.currency || fallbackCur) === cur && Number(t.date.slice(8, 10)) <= lastDay &&
+           !(skip && t.type === 'expense' && skip(t));
   });
   const spent = mine.filter(function (t) { return t.type === 'expense' && pfmtIsEarnOrSpend(t); })
                     .reduce(function (s, t) { return s + t.amount; }, 0);
@@ -5242,22 +5281,106 @@ function pfmtCategorySpentTo(txns, category, currency, month, lastDay, fallbackC
 // flagged. Flagged only when both 20% and 20 (in its own currency) above.
 const PFMT_TREND_MIN_PCT = 20;
 const PFMT_TREND_MIN_AMT = 20;
-function pfmtSpendTrends(txns, month, lastDay, fallbackCur) {
+// The total line (all spending in a currency) speaks only from 50 (G4).
+const PFMT_TOTAL_MIN_AMT = 50;
+
+// "Fixed" is stored evidence only (Finance Manager, Ruling 2, 30 Dec 2026): a
+// spending row is fixed when it ticks a bill (pfmtMatchBills, or the bill link
+// a row carries, billId) or a repeat made it (recurringSource, or the repeat's
+// own isRecurring row). Nothing is guessed from the category or the amount, and
+// nothing is stored: bill matching is recomputed, as everywhere. Returns the
+// fixed rows' ids for one month.
+function pfmtFixedRowIds(bills, txns, month, fallbackCur) {
+  const ids = Object.create(null);
+  const matched = pfmtMatchBills(bills || [], txns, month, fallbackCur);
+  Object.keys(matched).forEach(function (k) { if (matched[k]) ids[matched[k].id] = true; });
+  txns.forEach(function (t) {
+    if (t.date.slice(0, 7) !== month || t.type !== 'expense' || !pfmtIsEarnOrSpend(t)) return;
+    if (t.recurringSource || t.isRecurring || t.billId) ids[t.id] = true;
+  });
+  return ids;
+}
+// One category's spending to a day, split into its fixed part and its everyday
+// part (K3): fixed = min(spent, the fixed rows), everyday = the rest, so a
+// payback comes off everyday first and fixed + everyday = spent to the cent.
+function pfmtFixedSplit(txns, category, currency, month, lastDay, fallbackCur, fixedIds) {
+  const cur = currency || fallbackCur;
+  const spent = Math.round(pfmtCategorySpentTo(txns, category, cur, month, lastDay, fallbackCur) * 100);
+  let rows = 0;
+  txns.forEach(function (t) {
+    if (fixedIds[t.id] && t.date.slice(0, 7) === month && t.category === category &&
+        (t.currency || fallbackCur) === cur && Number(t.date.slice(8, 10)) <= lastDay) rows += Math.round(t.amount * 100);
+  });
+  const fixed = Math.min(spent, rows);
+  return { spent: spent / 100, fixed: fixed / 100, everyday: (spent - fixed) / 100 };
+}
+// G5 for a month in progress (Ruling 1 point 1 and A-M5): a same-day comparison
+// leaves out, on both sides, the fixed rows and every row of at least half the
+// category's usual whole month (the average of the 3 whole months before), so
+// rent paid on the 1st this month and the 3rd last month is never "running
+// high". A category with no usual keeps its rows: they are real new spending.
+// `rowsOf` (optional): a month's rows (pfmtMonthRows), so each sum reads one
+// month's rows instead of the whole book (cr-1 SHOULD 4); the figures are the same.
+function pfmtG5Skip(txns, category, cur, month, fallbackCur, fixedBy, rowsOf) {
+  const of = rowsOf || function () { return txns; };
+  let m = month, sum = 0;
+  for (let i = 0; i < 3; i++) { m = pfmtPrevMonth(m); sum += Math.round(pfmtCategorySpentTo(of(m, category), category, cur, m, 31, fallbackCur) * 100); }
+  const usual = sum / 3;
+  return function (t) {
+    const ids = fixedBy[t.date.slice(0, 7)];
+    return !!(ids && ids[t.id]) || (usual > 0 && Math.round(t.amount * 100) * 2 >= usual);
+  };
+}
+// A month and the 3 before it, each with its own rows in book order, read in
+// one pass over the book (cr-1 SHOULD 4: every per-category sum then reads only
+// its month's and category's rows, not the whole book; every figure is the
+// same, since each sum keeps only those rows anyway). rowsOf(m) gives a
+// month's rows, rowsOf(m, category) that category's rows in it.
+function pfmtMonthRows(txns, month) {
+  const by = Object.create(null), byCat = Object.create(null);
+  let m = month;
+  for (let i = 0; i < 4; i++) { by[m] = []; byCat[m] = Object.create(null); m = pfmtPrevMonth(m); }
+  txns.forEach(function (t) {
+    const mk = t.date.slice(0, 7), list = by[mk];
+    if (!list) return;
+    list.push(t);
+    (byCat[mk][t.category] = byCat[mk][t.category] || []).push(t);
+  });
+  return function (mk, category) {
+    if (category === undefined) return by[mk] || [];
+    return (byCat[mk] && byCat[mk][category]) || [];
+  };
+}
+function pfmtFixedByMonth(bills, txns, month, fallbackCur, rowsOf) {
+  const of = rowsOf || pfmtMonthRows(txns, month);
+  const by = Object.create(null);
+  let m = month;
+  for (let i = 0; i < 4; i++) { by[m] = pfmtFixedRowIds(bills, of(m), m, fallbackCur); m = pfmtPrevMonth(m); }
+  return by;
+}
+// `bills` (optional) lets the fixed rows be found; without it only repeats are fixed.
+// `fixedBy` (optional): pfmtFixedByMonth for this month, worked out once by the
+// caller and shared with pfmtTotalVsUsual (cr-1 SHOULD 4).
+function pfmtSpendTrends(txns, month, lastDay, fallbackCur, bills, fixedBy) {
   const whole = lastDay >= pfmtDaysInMonth(month);
   const keys = {};
   txns.forEach(function (t) {
     if (t.type === 'expense' && pfmtIsEarnOrSpend(t)) keys[(t.currency || fallbackCur) + '|' + t.category] = true;
   });
+  const of = pfmtMonthRows(txns, month);
+  const fixed = whole ? null : (fixedBy || pfmtFixedByMonth(bills, txns, month, fallbackCur, of));
   const out = [];
   Object.keys(keys).forEach(function (k) {
     const cur = k.slice(0, k.indexOf('|')), cat = k.slice(k.indexOf('|') + 1);
-    const now = pfmtCategorySpentTo(txns, cat, cur, month, lastDay, fallbackCur);
+    // Whole months compare whole with whole; a month in progress leaves out what G5 names.
+    const skip = whole ? null : pfmtG5Skip(txns, cat, cur, month, fallbackCur, fixed, of);
+    const now = pfmtCategorySpentTo(of(month, cat), cat, cur, month, lastDay, fallbackCur, skip);
     const past = [];
     let m = month;
     for (let i = 0; i < 3; i++) {
       m = pfmtPrevMonth(m);
       const dim = pfmtDaysInMonth(m);
-      past.push(pfmtCategorySpentTo(txns, cat, cur, m, whole ? dim : Math.min(lastDay, dim), fallbackCur));
+      past.push(pfmtCategorySpentTo(of(m, cat), cat, cur, m, whole ? dim : Math.min(lastDay, dim), fallbackCur, skip));
     }
     if (past.filter(function (v) { return v > 0; }).length < 2) return;
     const usual = Math.round((past[0] + past[1] + past[2]) / 3 * 100) / 100;
@@ -5267,6 +5390,41 @@ function pfmtSpendTrends(txns, month, lastDay, fallbackCur) {
                high: pct >= PFMT_TREND_MIN_PCT && now - usual >= PFMT_TREND_MIN_AMT });
   });
   return out.sort(function (a, b) { return b.pct - a.pct || (a.category < b.category ? -1 : 1); });
+}
+
+// The total line: one currency's spending to a day against its usual by that
+// day (the average of the 3 months before, each to the same day; whole months
+// against whole). G3: a usual needs spending in at least 2 of those months.
+// G4: news only at 20% and 50 or more. G5 as the category lines, on both sides.
+// `now` is the full Spent to that day (the line always states it); `cmp` is
+// what was compared. The insight and the Wall both read this one function.
+function pfmtTotalVsUsual(txns, month, lastDay, cur, fallbackCur, bills, fixedBy) {
+  const whole = lastDay >= pfmtDaysInMonth(month);
+  const months = [month];
+  for (let i = 0; i < 3; i++) months.push(pfmtPrevMonth(months[i]));
+  const of = pfmtMonthRows(txns, month);
+  const cats = Object.create(null);
+  months.forEach(function (mk) {
+    of(mk).forEach(function (t) {
+      if (t.type === 'expense' && pfmtIsEarnOrSpend(t) && (t.currency || fallbackCur) === cur) cats[t.category] = true;
+    });
+  });
+  const fixed = whole ? null : (fixedBy || pfmtFixedByMonth(bills, txns, month, fallbackCur, of));
+  const dayOf = function (mk) { const d = pfmtDaysInMonth(mk); return whole ? d : Math.min(lastDay, d); };
+  let full = 0, cmp = 0;
+  const past = [0, 0, 0];
+  Object.keys(cats).forEach(function (cat) {
+    const skip = whole ? null : pfmtG5Skip(txns, cat, cur, month, fallbackCur, fixed, of);
+    full += Math.round(pfmtCategorySpentTo(of(month, cat), cat, cur, month, dayOf(month), fallbackCur) * 100);
+    cmp += Math.round(pfmtCategorySpentTo(of(month, cat), cat, cur, month, dayOf(month), fallbackCur, skip) * 100);
+    for (let i = 1; i <= 3; i++) past[i - 1] += Math.round(pfmtCategorySpentTo(of(months[i], cat), cat, cur, months[i], dayOf(months[i]), fallbackCur, skip) * 100);
+  });
+  const real = past.filter(function (v) { return v > 0; }).length >= 2;
+  const usual = Math.round((past[0] + past[1] + past[2]) / 3);
+  const pct = real && usual > 0 ? Math.round((cmp / usual - 1) * 100) : null;
+  const speak = pct !== null && Math.abs(pct) >= PFMT_TREND_MIN_PCT && Math.abs(cmp - usual) >= PFMT_TOTAL_MIN_AMT * 100;
+  return { cur: cur, month: month, day: dayOf(month), whole: whole, now: full / 100, cmp: cmp / 100,
+           usual: usual / 100, past: past.map(function (v) { return v / 100; }), pct: pct, speak: speak };
 }
 
 // Last month's unspent room, for budgets with rollover switched on. Capped at
@@ -5405,18 +5563,25 @@ function pfmtMatchBills(bills, txns, month, fallbackCur) {
 
 // 'paid' | 'overdue' | 'due' | 'upcoming' | 'missed' | 'notyet'.
 // A month that has already ended and never got a matching transaction reads as
-// 'missed' when you page back to it; the month in progress always starts clean,
-// because nothing about a bill is carried forward. A month before the bill was
+// 'missed' when you page back to it, except in the first 7 days of the next
+// month (PFMT_LATE_WINDOW_DAYS), when last month's unpaid bill is still
+// 'overdue' (Ruling 3, 30 Dec 2026): a bill due on its month's last day can
+// only be late in the next month, and it gets that one week to be paid. Nothing
+// else about a bill is carried forward. A month before the bill was
 // set up, with no payment for it, is 'notyet' (B-11): a phone bill added in
 // December was never missed in June. A matching payment still wins: created_at
 // can be later than the real start (an import or a restore), and the book is
 // the evidence.
+const PFMT_LATE_WINDOW_DAYS = 7;
+function pfmtLateWindow(month, today) {
+  return month === pfmtPrevMonth(today.slice(0, 7)) && Number(today.slice(8, 10)) <= PFMT_LATE_WINDOW_DAYS;
+}
 function pfmtBillStatus(bill, matched, month, today) {
   if (matched) return 'paid';
   const made = pfmtSetUpMonth(bill);
   if (made && month < made) return 'notyet';
   const thisMonth = today.slice(0, 7);
-  if (month < thisMonth) return 'missed';
+  if (month < thisMonth) return pfmtLateWindow(month, today) ? 'overdue' : 'missed';
   if (month > thisMonth) return 'upcoming';
   return pfmtBillDueDate(bill, month) < today ? 'overdue' : 'due';
 }
@@ -5428,11 +5593,48 @@ function pfmtDaysUntil(dateStr, today) {
 
 // Unpaid bills close enough to due to be worth a message, soonest first.
 // Anything already late is included, however late it is.
+// Last month's late bill, in days 1–7 (Ruling 3), clears once the book has a
+// matching payment for it (Finance Manager, ruling 2 on cr-1 SHOULD 1). Which
+// bill that payment ticks does not change. A payment matches when all five hold:
+//   1. the bill's currency and category, and its account if it has one;
+//   2. a real spending row: not a transfer leg, market move or correction, and
+//      not added by a repeat;
+//   3. a fixed bill: the matcher's own amount tolerance, max(1, 2%); a bill whose
+//      amount varies: a name match (the description is the bill's name, or one
+//      contains the other);
+//   4. dated the 1st–7th of this month, and nearer last month's due date than
+//      this month's, in whole days (a tie is this month's);
+//   5. it ticks no other bill this month.
+function pfmtLatePaid(bill, txns, month, today, fallbackCur, matchedNow) {
+  const thisMonth = today.slice(0, 7), cur = bill.currency || fallbackCur;
+  const dueLast = pfmtBillDueDate(bill, month), dueThis = pfmtBillDueDate(bill, thisMonth);
+  const norm = function (x) { return String(x || '').normalize('NFKC').toLowerCase().replace(/\s+/g, ' ').trim(); };
+  const ticksOther = function (t) {
+    return Object.keys(matchedNow).some(function (id) { return id !== String(bill.id) && matchedNow[id] && matchedNow[id].id === t.id; });
+  };
+  return txns.some(function (t) {
+    if (t.type !== 'expense' || !pfmtIsEarnOrSpend(t) || t.recurringSource) return false;
+    if ((t.currency || fallbackCur) !== cur || t.category !== bill.category || (bill.account && t.account !== bill.account)) return false;
+    if (t.date.slice(0, 7) !== thisMonth || Number(t.date.slice(8, 10)) > PFMT_LATE_WINDOW_DAYS) return false;
+    if (bill.amountVaries) {
+      const n = norm(bill.name), d = norm(t.description);
+      if (!n || !d || !(n === d || n.indexOf(d) >= 0 || d.indexOf(n) >= 0)) return false;
+    } else if (!(Math.abs(t.amount - bill.amount) <= Math.max(1, Math.abs(bill.amount) * 0.02))) return false;
+    if (!(Math.abs(pfmtDaysUntil(t.date, dueLast)) < Math.abs(pfmtDaysUntil(dueThis, t.date)))) return false;
+    return !ticksOther(t);
+  });
+}
 function pfmtBillsToRemind(bills, txns, month, today, leadDays, fallbackCur) {
   const matched = pfmtMatchBills(bills, txns, month, fallbackCur);
+  const late = pfmtLateWindow(month, today);
+  const matchedNow = late ? pfmtMatchBills(bills, txns, today.slice(0, 7), fallbackCur) : null;
   const out = [];
   bills.filter(function (b) { return b.isActive !== false; }).forEach(function (b) {
     if (matched[b.id]) return;
+    // A bill set up after this month was never due in it (B-11, Ruling 3).
+    const made = pfmtSetUpMonth(b);
+    if (made && month < made) return;
+    if (late && pfmtLatePaid(b, txns, month, today, fallbackCur, matchedNow)) return;
     const due  = pfmtBillDueDate(b, month);
     const days = pfmtDaysUntil(due, today);
     if (days <= leadDays) out.push({ bill: b, due: due, days: days });
@@ -7288,7 +7490,10 @@ function removeTransactionsWithUndo(legs, msg) {
 // disagree with either. Currencies are never added together.
 function netWorthSeries(months) {
   const curOf = x => x.currency || state.currency;
-  const ends = months.map(stmtMonthEnd);
+  // The month in progress is valued today, so its point equals Accounts (A-M3);
+  // every other month at its month end.
+  const today = localDateStr();
+  const ends = months.map(mk => mk === today.slice(0, 7) ? today : stmtMonthEnd(mk));
   const out = {};
   state.accounts.forEach(a => {
     const cur = curOf(a);
@@ -9365,6 +9570,23 @@ function countEvents(txns) {
   });
   return n;
 }
+// v2.8 (Finance Manager, the count ruling of 1 Jan 2027): a month's count is
+// "so far", the same rows Monthly Review counts; `later` is what the rows dated
+// after today add (whole − so far, so a pair is never counted twice). A future
+// month counts 0 with everything later; a past month is whole, nothing later.
+function monthCountSoFar(month, today) {
+  const m = month || state.filterMonth, all = getMonthTxns(m);
+  const n = countEvents(soFarRows(all, m, today));
+  return { n, later: countEvents(all) - n };
+}
+// The count's sub-line: "This month" for a past month, "so far · +1 later" for
+// the month in progress, "+3 scheduled" for a future month.
+function monthCountSub(month, c) {
+  const m = month || state.filterMonth, now = localYM();
+  if (m < now) return t('kpi_this_month');
+  if (m > now) return c.later ? tFill('count_sched', { n: c.later }) : t('so_far');
+  return t('so_far') + (c.later ? ' · ' + tFill('count_later', { n: c.later }) : '');
+}
 
 // A transfer is stored as a matched expense+income pair so that both account
 // balances move through the normal logic. But a transfer is neither earnings nor
@@ -9395,7 +9617,9 @@ function curStats(cur, txns, month) {
   // spent (pfmtAdjustKind): each is kept on a line of its own and folded into
   // net only, or net would drift from the balances by exactly them.
   let mktIn = 0, mktOut = 0, corIn = 0, corOut = 0;
-  const spentByCat = {}, backByCat = {};
+  // Prototype-free (F15): a category named "__proto__" or "constructor" is a
+  // key like any other, never a property of every object.
+  const spentByCat = Object.create(null), backByCat = Object.create(null);
   mine.forEach(t => {
     // A payback is money returned by someone else for something you already
     // paid — a friend settling their share. Counting it as income would inflate
@@ -9462,6 +9686,105 @@ function curStats(cur, txns, month) {
   };
 }
 
+// ── v2.8 honest figures (Finance Manager, Rulings 1 and 2, 30 Dec 2026) ──
+// A month in progress has one cut: the rows dated up to today, "so far". Rows
+// dated later are "scheduled" = the whole month − so far, in cents, so so far +
+// scheduled = the whole month = the Statement, exactly. Past months are whole
+// (every row is ≤ today); in a future month so far is nothing. Budgets, the
+// calendar's day boxes, the Statement, exports, Next 14 days and bill matching
+// stay whole month, and say so.
+function soFarRows(txns, month, today) {
+  const t0 = today || localDateStr();
+  return txns.filter(t => t.date.slice(0, 7) === month && t.date <= t0);
+}
+function monthStatsSoFar(cur, month, today) {
+  const m = month || state.filterMonth;
+  return curStats(cur, soFarRows(state.transactions, m, today), m);
+}
+// { spent, income } still to come this month (money, not cents). Spent is
+// negative only when a payback is entered ahead.
+function monthScheduled(cur, month, today) {
+  const m = month || state.filterMonth;
+  const whole = curStats(cur, getMonthTxns(m), m), part = monthStatsSoFar(cur, m, today);
+  const d = (a, b) => (Math.round(a * 100) - Math.round(b * 100)) / 100;
+  return { spent: d(whole.exp, part.exp), income: d(whole.inc, part.inc) };
+}
+// The day number a month is counted to: today's in the month in progress, the
+// whole month for a past month, 0 for a future one.
+function monthCutDay(month, today) {
+  const t0 = today || localDateStr(), now = t0.slice(0, 7);
+  return month === now ? Number(t0.slice(8, 10)) : month < now ? pfmtDaysInMonth(month) : 0;
+}
+// K2 (Ruling 2): everyday spending = Spent so far − its fixed part (rows that
+// tick a bill or come from a repeat); per day = ÷ the days so far.
+function monthEveryday(cur, month, today) {
+  const m = month || state.filterMonth, fb = state.currency, day = monthCutDay(m, today);
+  // The month's rows, read once (cr-1 SHOULD 4); each figure keeps only them anyway.
+  const rows = state.transactions.filter(t => t.date.slice(0, 7) === m);
+  const ids = pfmtFixedRowIds(state.bills || [], rows, m, fb);
+  const cats = Object.create(null);
+  rows.forEach(t => {
+    if (t.type === 'expense' && pfmtIsEarnOrSpend(t) && (t.currency || fb) === cur) cats[t.category] = true;
+  });
+  let fixed = 0;
+  Object.keys(cats).forEach(c => { fixed += Math.round(pfmtFixedSplit(rows, c, cur, m, day, fb, ids).fixed * 100); });
+  const spent = Math.round(monthStatsSoFar(cur, m, today).exp * 100), everyday = spent - fixed;
+  return { spent: spent / 100, fixed: fixed / 100, everyday: everyday / 100, days: day,
+           perDay: day > 0 ? Math.round(everyday / day) / 100 : 0 };
+}
+// K1 / A-M6: Kept as a share "of income received". The headline is the last
+// full month and the 3 full months to it (Σ income and Σ spent, then divided);
+// the month in progress is shown beside them, "so far", once it has income.
+function keptRate(inc, exp) {
+  const i = Math.round(inc * 100), e = Math.round(exp * 100);
+  if (!(i > 0)) return { inc: i / 100, exp: e / 100, kept: (i - e) / 100, rate: null, text: null, note: 'no income recorded' };
+  if (e > i * SAVINGS_RATE_MAX_MULTIPLE) return { inc: i / 100, exp: e / 100, kept: (i - e) / 100, rate: null, text: null, note: `spent ${Math.round(e / i)}× income`, times: Math.round(e / i) };
+  const rate = (i - e) / i * 100;
+  return { inc: i / 100, exp: e / 100, kept: (i - e) / 100, rate, text: pctText(rate), note: '' };
+}
+function keptSummary(cur, month, today) {
+  const t0 = today || localDateStr(), m = month || state.filterMonth, now = t0.slice(0, 7);
+  // With a future month in view, "last month" is the month in progress, and it
+  // counts so far like every figure of it (cr-1 SHOULD 3), never whole.
+  const whole = mk => mk === now ? monthStatsSoFar(cur, mk, t0) : curStats(cur, getMonthTxns(mk), mk);
+  const last = m < now ? m : pfmtPrevMonth(m);
+  const ls = whole(last), lk = keptRate(ls.inc, ls.exp);
+  let ri = 0, re = 0, mk = last;
+  for (let i = 0; i < 3; i++) { const x = whole(mk); ri += Math.round(x.inc * 100); re += Math.round(x.exp * 100); mk = pfmtPrevMonth(mk); }
+  const roll = keptRate(ri / 100, re / 100);
+  let soFar = null;
+  if (m === now) { const x = monthStatsSoFar(cur, m, t0); if (x.inc > 0) soFar = keptRate(x.inc, x.exp); }
+  const mon = new Date(+last.slice(0, 4), +last.slice(5, 7) - 1, 1).toLocaleDateString('en-SG', { month: 'short' });
+  const head = lk.text ? `${mon}: kept ${lk.text} (${fmtSigned(lk.kept, cur)})` : `${mon}: ${lk.note}`;
+  const headline = head + (roll.text ? ` · last 3 months ${roll.text}` : '') + (lk.text || roll.text ? ' of income received' : '');
+  return { month: m, last, lastMon: mon, lastKept: lk, rolling: roll, soFar, lastSoFar: last === now, headline };
+}
+// A-M4: the Monthly Review's "vs last month" chip. The same days (a month in
+// progress against last month to the same day; whole against whole), shown only
+// at 20% and S$20.00 (2,000 cents in its currency) or more, and never when last
+// month had nothing by that day.
+// The days the chip compares, and last month's figure it compares with: the
+// chip and its tooltip both read this, so the tooltip names the same figure
+// (cr-1 SHOULD 2: a whole November against the whole of October, never
+// October to the 30th).
+function reviewPrev(category, cur, month, today) {
+  const t0 = today || localDateStr(), now = t0.slice(0, 7);
+  const whole = month < now, day = whole ? pfmtDaysInMonth(month) : Number(t0.slice(8, 10));
+  const pm = pfmtPrevMonth(month), pday = whole ? pfmtDaysInMonth(pm) : Math.min(day, pfmtDaysInMonth(pm));
+  return { month: pm, day, pday, whole, amount: pfmtCategorySpentTo(state.transactions, category, cur, pm, pday, state.currency) };
+}
+function reviewChip(category, cur, month, today) {
+  const t0 = today || localDateStr(), now = t0.slice(0, 7);
+  if (month > now) return '';
+  const p = reviewPrev(category, cur, month, t0);
+  const a = Math.round(pfmtCategorySpentTo(state.transactions, category, cur, month, p.day, state.currency) * 100);
+  const b = Math.round(p.amount * 100);
+  if (!(b > 0)) return '';
+  const d = (a - b) / b * 100;
+  if (Math.abs(d) < PFMT_TREND_MIN_PCT || Math.abs(a - b) < PFMT_TREND_MIN_AMT * 100 || Math.round(d) === 0) return '';
+  return (d >= 0 ? '▲ ' : '▼ ') + Math.abs(d).toFixed(0) + '%';
+}
+
 // A savings rate stops meaning anything once spending dwarfs income: dividing
 // by a near-zero denominator produced "−47392.5%", which reads as a fault
 // rather than as the arithmetic it is. Past this multiple, state the multiple
@@ -9489,6 +9812,17 @@ function savingsRateDisplay(st) {
   return { text:'—', note:'', tone:'muted' };
 }
 
+// The Kept tile (A-M6): a past month shows its own rate; the month in progress
+// shows its rate so far once it has income, with the last full month and the
+// rolling 3 months beside it, "of income received".
+function keptDisplay(cur, st) {
+  const m = state.filterMonth;
+  if (m < localYM()) return savingsRateDisplay(st);
+  const k = keptSummary(cur, m), head = keptHeadlineText(k, cur);
+  const pick = k.soFar || k.lastKept, rate = pick.rate;
+  const tone = rate == null ? 'muted' : rate >= 20 ? 'good' : rate >= 10 ? 'warn' : 'bad';
+  return { text: pick.text || 'N/A', note: k.soFar || k.lastSoFar ? t('so_far') + ' · ' + head : head, tone };
+}
 const toneColor = t => t === 'good' ? 'var(--jade-t)'
                      : t === 'warn' ? 'var(--amber-t)'
                      : t === 'bad'  ? 'var(--coral-t)' : 'var(--muted)';
@@ -9496,15 +9830,48 @@ const toneColor = t => t === 'good' ? 'var(--jade-t)'
 // its bar: var(--coral) → var(--coral-t), readable on a light card.
 const textTone = c => String(c).replace(/var\(--(coral|jade-d|jade|sky|amber|indigo|violet)\)/, (m, k) => `var(--${k === 'jade-d' ? 'jade' : k}-t)`);
 
+// "so far" beside a figure of the month in progress (or a future month); '' for a past month.
+function soFarTag(month) {
+  return (month || state.filterMonth) >= localYM() ? ` <small class="so-far">${esc(t('so_far'))}</small>` : '';
+}
+// "+S$120.00 later this month", "+S$5,000.00 income later this month", "−S$20.00 later this month (payback)";
+// a future month says "scheduled". '' when nothing is to come.
+function laterText(later, cur, month) {
+  if (!later) return '';
+  const fut = (month || state.filterMonth) > localYM(), k = fut ? 'sched_' : 'later_', out = [];
+  if (later.spent > 0) out.push(tFill(k + 'spent', { amt: fmtWithCur(later.spent, cur) }));
+  if (later.spent < 0) out.push(tFill(k + 'payback', { amt: fmtWithCur(-later.spent, cur) }));
+  if (later.income > 0) out.push(tFill(k + 'income', { amt: fmtWithCur(later.income, cur) }));
+  return out.join(' · ');
+}
+function laterLine(later, cur, month) {
+  const s = laterText(later, cur, month);
+  return s ? `<div class="hero-later">${esc(s)}</div>` : '';
+}
+// The Kept headline in the page's language (keptSummary has the English one).
+function keptHeadlineText(k, cur) {
+  const zh = (state.language || 'en') === 'zh';
+  const mon = zh ? `${Number(k.last.slice(5, 7))}月` : k.lastMon;
+  const head = k.lastKept.text ? tFill('kept_head', { mon, rate: k.lastKept.text, amt: fmtSigned(k.lastKept.kept, cur) })
+             : k.lastKept.inc > 0 ? tFill('kept_times', { mon, n: k.lastKept.times }) : tFill('kept_none', { mon });
+  const roll = k.rolling.text ? ' · ' + tFill('kept_roll', { rate: k.rolling.text }) : '';
+  return head + roll + (k.lastKept.text || k.rolling.text ? ' ' + t('kept_of') : '');
+}
 function calcStats() {
   const txns = getMonthTxns();
   // The home currency first, then A→Z, as on every other page.
   const currencies = [...new Set(txns.map(t => t.currency || state.currency))].sort(byHomeCurrency);
   const byCur = {};
-  currencies.forEach(c => { byCur[c] = curStats(c, txns, state.filterMonth); });
+  // v2.8 (Ruling 1): the month in progress counts rows up to today; what later
+  // rows add is kept apart (later), and everyday per day leaves out fixed rows.
+  currencies.forEach(c => {
+    byCur[c] = monthStatsSoFar(c, state.filterMonth);
+    byCur[c].later = monthScheduled(c, state.filterMonth);
+    byCur[c].everyday = monthEveryday(c, state.filterMonth);
+  });
   return {
     txns, currencies, byCur,
-    count     : countEvents(txns),
+    count     : monthCountSoFar(state.filterMonth).n,
     overBudget: state.budgets.filter(b => isBudgetOver(b)).length
   };
 }
@@ -9747,25 +10114,90 @@ function shortMoney(v, cur) {
 // Budget pace: what the budgeted categories have cost so far, day by day,
 // against spending the month's budget evenly. Each day's figure is the same
 // "spent" the Budgets page shows (pfmtCategorySpentTo), counted to that day.
-function budgetPace(txns, budgets, cur, month, today, fallbackCur) {
+// Budget pace on the room left after fixed spending (Ruling 2, A-M7). For each
+// budget: reserve = min(limit, its fixed part so far + what is still to go out
+// this month in that category: rows dated after today, unpaid bills and repeat
+// runs to come, each counted once as Next 14 days counts them); room = limit −
+// reserve; everyday = spent so far − the fixed part. The pace line is Σ room ×
+// day ÷ days in the month, rounded to cents once, against Σ everyday (spent).
+// A budget with no room left reads Paid, Scheduled or Not paid yet, never a pace.
+// `bills` defaults to the book's own.
+// The budgets with no room left, under the pace chart: Paid, Scheduled or Not paid yet (R12), never a pace.
+function proPaceFixed(p, cur) {
+  const fixed = (p.rows || []).filter(r => r.status);
+  if (!fixed.length) return '';
+  const word = { paid: '✓ Paid', scheduled: 'Scheduled', unpaid: 'Not paid yet' };
+  return `<p class="pro-sub pro-pace-fixed">Fixed: ${fixed.map(r => `${esc(spendCatName(r.budget.category))} ${word[r.status]}`).join(' · ')}</p>`;
+}
+function budgetPace(txns, budgets, cur, month, today, fallbackCur, bills) {
+  const bl = bills || (typeof state !== 'undefined' && state.bills) || [];
   const mine = budgets.filter(b => (b.currency || fallbackCur) === cur);
   const cats = [...new Set(mine.map(b => b.category))];
   const total = Math.round(mine.reduce((sum, b) => sum + pfmtBudgetLimit(b, txns, month, fallbackCur), 0) * 100) / 100;
   const dim = pfmtDaysInMonth(month), thisMonth = today.slice(0, 7);
   const lastDay = thisMonth === month ? Number(today.slice(8, 10)) : thisMonth > month ? dim : 0;
-  const spentTo = d => Math.round(cats.reduce((sum, c) => sum + pfmtCategorySpentTo(txns, c, cur, month, d, fallbackCur), 0) * 100) / 100;
+  // One pass over the book (cr-1 SHOULD 4): the month's rows, and each budget
+  // category's own, in book order. Every sum below keeps only these rows anyway.
+  const monthRows = [], byCat = Object.create(null);
+  cats.forEach(c => { byCat[c] = []; });
+  txns.forEach(t => { if (t.date.slice(0, 7) === month) { monthRows.push(t); if (byCat[t.category]) byCat[t.category].push(t); } });
+  const ids = pfmtFixedRowIds(bl, monthRows, month, fallbackCur);
+  const c100 = v => Math.round(v * 100);
+  // What is still to go out, per category, in cents, and why (for the label).
+  const still = Object.create(null), why = Object.create(null);
+  const add = (cat, v, kind) => { if (v > 0) { still[cat] = (still[cat] || 0) + v; (why[cat] = why[cat] || {})[kind] = true; } };
+  if (thisMonth <= month) {
+    cats.forEach(c => add(c, c100(pfmtCategorySpentTo(byCat[c], c, cur, month, 31, fallbackCur)) - c100(pfmtCategorySpentTo(byCat[c], c, cur, month, lastDay, fallbackCur)), 'scheduled'));
+    // A bill already paid by a row dated later this month that can't tick it
+    // (another account) is in "scheduled" above: count it once (cr-1 NIT, P4b).
+    // Such a row covers the bill only when it names the bill (its description is
+    // the bill's name, or one contains the other: the name rule of Ruling 2),
+    // in the bill's category and currency, at the bill's amount (2% or S$1; any
+    // amount if it varies). The account is not checked, so the name is required
+    // for every bill (Accountant's MUST-1 on round 2; CEO, 31 Dec): a "Water" row
+    // never covers Electricity, nor "Netflix" the Internet.
+    const ahead = monthRows.filter(t => t.date > today && t.type === 'expense' && pfmtIsEarnOrSpend(t) && !ids[t.id] && (t.currency || fallbackCur) === cur);
+    const used = Object.create(null);
+    const nameOf = x => String(x || '').normalize('NFKC').toLowerCase().replace(/\s+/g, ' ').trim();
+    const names = (bill, t) => { const n = nameOf(bill), d = nameOf(t.description); return !!n && !!d && (n === d || n.includes(d) || d.includes(n)); };
+    const billName = id => ((bl.find(b => String(b.id) === String(id)) || {}).name);
+    if (thisMonth === month) upcomingItems(bl, txns, [], today, fallbackCur, dim - lastDay).forEach(i => {
+      if (!((i.kind === 'bill' || i.kind === 'repeat') && i.out && i.currency === cur && String(i.date).slice(0, 7) === month && cats.includes(i.category))) return;
+      if (i.kind === 'bill') {
+        const tol = i.varies ? Infinity : Math.max(1, Math.abs(i.amount) * 0.02);
+        const paid = ahead.find(t => !used[t.id] && t.category === i.category && Math.abs(t.amount - i.amount) <= tol && names(billName(i.billId), t));
+        if (paid) { used[paid.id] = true; (why[i.category] = why[i.category] || {}).scheduled = true; return; }
+      }
+      add(i.category, c100(i.amount), i.kind === 'bill' ? 'unpaid' : 'scheduled');
+    });
+  }
+  let room = 0, everyday = 0;
+  const seen = Object.create(null), rows = [];
+  mine.forEach(b => {
+    const limit = c100(pfmtBudgetLimit(b, txns, month, fallbackCur));
+    const sp = pfmtFixedSplit(byCat[b.category], b.category, cur, month, lastDay, fallbackCur, ids);
+    const st = still[b.category] || 0, reserve = Math.min(limit, c100(sp.fixed) + st), r = limit - reserve;
+    room += r;
+    if (!seen[b.category]) { seen[b.category] = true; everyday += c100(sp.everyday); }
+    const w = why[b.category] || {};
+    rows.push({ budget: b, limit: limit / 100, fixed: sp.fixed, still: st / 100, room: r / 100, everyday: sp.everyday,
+                status: r > 0 ? null : w.unpaid ? 'unpaid' : w.scheduled ? 'scheduled' : 'paid' });
+  });
   const days = [];
-  for (let d = 1; d <= lastDay; d++) days.push({ d, spent: spentTo(d) });
-  const spent = days.length ? days[days.length - 1].spent : 0;
-  const pace = Math.round(total * lastDay / dim * 100) / 100;
-  return { cur, total, dim, lastDay, days, spent, pace, diff: Math.round((pace - spent) * 100) / 100, budgets: mine.length };
+  for (let d = 1; d <= lastDay; d++) {
+    const ev = cats.reduce((sum, c) => sum + c100(pfmtFixedSplit(byCat[c], c, cur, month, d, fallbackCur, ids).everyday), 0);
+    days.push({ d, spent: ev / 100 });
+  }
+  const pace = Math.round(room * lastDay / dim) / 100, spent = everyday / 100;
+  return { cur, total, room: room / 100, dim, lastDay, days, spent, pace, diff: Math.round((pace - spent) * 100) / 100,
+           budgets: mine.length, rows };
 }
 
 // Movers: each category against the average of the 3 months before, counted to
 // the same day (the "running high" rule, both directions), biggest change first.
-function proMovers(txns, cur, month, today, fallbackCur) {
+function proMovers(txns, cur, month, today, fallbackCur, bills) {
   const day = today.slice(0, 7) === month ? Number(today.slice(8, 10)) : pfmtDaysInMonth(month);
-  return pfmtSpendTrends(txns, month, day, fallbackCur)
+  return pfmtSpendTrends(txns, month, day, fallbackCur, bills)
     .filter(x => x.currency === cur && x.pct !== 0 && Math.abs(x.now - x.usual) >= 1)
     .sort((a, b) => Math.abs(b.pct) - Math.abs(a.pct) || (a.category < b.category ? -1 : 1))
     .slice(0, 6);
@@ -9802,7 +10234,7 @@ function upcomingItems(bills, txns, notes, today, fallbackCur, horizon = 14) {
         const key = [t.description, t.amount, t.account, d].join('|');
         if (!seen.has(key)) {
           seen.add(key);
-          repeats.push({ t, item: { kind: 'repeat', name: t.description || t.category, amount: Number(t.amount) || 0,
+          repeats.push({ t, item: { kind: 'repeat', name: t.description || t.category, category: t.category, amount: Number(t.amount) || 0,
             currency: t.currency || fallbackCur, date: d, days: pfmtDaysUntil(d, today), out: t.type === 'expense', in: t.type === 'income' } });
         }
       }
@@ -9819,11 +10251,17 @@ function upcomingItems(bills, txns, notes, today, fallbackCur, horizon = 14) {
       (!bill.amountVaries || sameName(r.t.description, bill.name)) &&
       r.item.date.slice(0, 7) === due.slice(0, 7) && Math.abs(r.item.amount - amt) <= tol);
   };
-  [m0, nextMonthKey(m0)].forEach(m => pfmtBillsToRemind(bills, txns, m, today, horizon, fallbackCur).forEach(r => {
-    const twin = pairedRepeat(r.bill, r.due);
+  // In the first 7 days of a month, last month's unpaid bills are still late (Ruling 3): listed once, named with
+  // their month (lateFrom), and never counted in this month's bills.
+  const months = (pfmtLateWindow(pfmtPrevMonth(m0), today) ? [pfmtPrevMonth(m0)] : []).concat([m0, nextMonthKey(m0)]);
+  months.forEach(m => pfmtBillsToRemind(bills, txns, m, today, horizon, fallbackCur).forEach(r => {
+    const twin = m >= m0 && pairedRepeat(r.bill, r.due);
     if (twin) { claimed.add(twin); return; }
-    out.push({ kind: 'bill', billId: r.bill.id, name: r.bill.name, amount: Number(r.bill.amount) || 0, currency: r.bill.currency || fallbackCur,
-               date: r.due, days: r.days, out: true, varies: !!r.bill.amountVaries });
+    // A late bill from last month is named with its month: "Electricity · December".
+    const nm = m < m0 ? tFill('late_from_month', { name: r.bill.name, month: (typeof state !== 'undefined' && state.language === 'zh') ? `${Number(m.slice(5, 7))}月`
+                                                                                      : new Date(+m.slice(0, 4), +m.slice(5, 7) - 1, 1).toLocaleDateString('en-SG', { month: 'long' }) }) : r.bill.name;
+    out.push({ kind: 'bill', billId: r.bill.id, name: nm, category: r.bill.category, amount: Number(r.bill.amount) || 0, currency: r.bill.currency || fallbackCur,
+               date: r.due, days: r.days, out: true, varies: !!r.bill.amountVaries, lateFrom: m < m0 ? m : undefined });
   }));
   (notes || []).forEach(n => {
     if (n.doneAt || !n.dueDate) return;
@@ -9876,16 +10314,17 @@ function proLineChart(points, o) {
 }
 function proPaceChart(p, w) {
   const W = w || 360, H = 200, padL = 48, padR = 14, padT = 14, padB = 26;
-  const ticks = niceTicks(0, Math.max(p.total, p.spent, 1), 3), hi = ticks[ticks.length - 1];
+  const room = p.room != null ? p.room : p.total;   // v2.8: the even pace on the room left after fixed
+  const ticks = niceTicks(0, Math.max(room, p.spent, 1), 3), hi = ticks[ticks.length - 1];
   const x = d => padL + d / p.dim * (W - padL - padR), y = v => padT + (hi - v) / hi * (H - padT - padB);
   const f = n => n.toFixed(1);
   const grid = ticks.map(t => `<line x1="${padL}" x2="${W - padR}" y1="${f(y(t))}" y2="${f(y(t))}" class="pc-grid"/><text x="${padL - 8}" y="${f(y(t) + 4)}" text-anchor="end" class="pc-tick">${esc(shortMoney(t, p.cur))}</text>`).join('');
   const line = [{ d: 0, spent: 0 }, ...p.days].map(r => `${f(x(r.d))},${f(y(r.spent))}`).join(' ');
   const today = p.lastDay ? `<line x1="${f(x(p.lastDay))}" x2="${f(x(p.lastDay))}" y1="${padT}" y2="${f(y(0))}" class="pc-today"/>`
     + `<circle cx="${f(x(p.lastDay))}" cy="${f(y(p.pace))}" r="3.5" class="pc-pace-dot"><title>Even pace by day ${p.lastDay}: ${esc(fmtWithCur(p.pace, p.cur))}</title></circle>`
-    + `<circle cx="${f(x(p.lastDay))}" cy="${f(y(p.spent))}" r="4.5" class="pc-dot"><title>Spent by day ${p.lastDay}: ${esc(fmtWithCur(p.spent, p.cur))}</title></circle>` : '';
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${esc(`Spent in budgeted categories so far, ${fmtWithCur(p.spent, p.cur)}, against an even pace of ${fmtWithCur(p.pace, p.cur)} toward ${fmtWithCur(p.total, p.cur)}`)}" class="pro-chart">${grid}`
-    + `<line x1="${f(x(0))}" y1="${f(y(0))}" x2="${f(x(p.dim))}" y2="${f(y(p.total))}" class="pc-pace"/>`
+    + `<circle cx="${f(x(p.lastDay))}" cy="${f(y(p.spent))}" r="4.5" class="pc-dot"><title>Everyday spending by day ${p.lastDay}: ${esc(fmtWithCur(p.spent, p.cur))}</title></circle>` : '';
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${esc(`Everyday spending in budgeted categories so far, ${fmtWithCur(p.spent, p.cur)}, against an even pace of ${fmtWithCur(p.pace, p.cur)} toward ${fmtWithCur(room, p.cur)}`)}" class="pro-chart">${grid}`
+    + `<line x1="${f(x(0))}" y1="${f(y(0))}" x2="${f(x(p.dim))}" y2="${f(y(room))}" class="pc-pace"/>`
     + `<polyline points="${line}" class="pc-line"/>${today}`
     + `<text x="${padL}" y="${H - 6}" class="pc-x">1</text><text x="${f(x(p.dim))}" y="${H - 6}" text-anchor="end" class="pc-x">${p.dim}</text></svg>`;
 }
@@ -9937,7 +10376,7 @@ function renderProOverview() {
       <div class="pro-ph"><h2 class="pro-pt" id="pro-nw-h">Net worth</h2><div class="pro-ctl">${curSel}${seg}</div></div>
       <div class="pro-kpi"><span class="pro-big" id="pro-nw-now">${masked ? '••••' : esc(fmtSigned(last, cur))}</span>
         <span class="pro-chg ${chg >= 0 ? 'up' : 'down'}">${chg >= 0 ? '▲' : '▼'} ${masked ? '••••' : esc(fmtWithCur(Math.abs(chg), cur))}${pct !== null && !masked ? ` · ${Math.abs(pct).toFixed(1)}%` : ''}</span>
-        <span class="pro-sub">since ${esc(getMonthLabel(months[0]))} · month ends</span></div>
+        <span class="pro-sub">since ${esc(getMonthLabel(months[0]))} · month ends${months[months.length - 1] === localYM() ? ' · this month today' : ''}</span></div>
       ${proLineChart(nwPoints, { cur, masked, w: mainW, label: `${cur} net worth at each month end, ${getMonthLabel(months[0])} to ${getMonthLabel(months[months.length - 1])}${masked ? '' : `, from ${fmtSigned(first, cur)} to ${fmtSigned(last, cur)}`}` })}
     </section>`;
   const p = budgetPace(state.transactions, state.budgets, cur, month, today, state.currency);
@@ -9945,17 +10384,18 @@ function renderProOverview() {
       <div class="pro-ph"><h2 class="pro-pt" id="pro-pace-h">Budget pace · ${cur}</h2>${p.budgets && p.lastDay
         ? `<span class="pro-chip ${p.diff >= 0 ? 'ok' : 'warn'}" id="pro-pace-chip">${esc(fmtWithCur(Math.abs(p.diff), cur))} ${p.diff >= 0 ? 'under' : 'over'} pace</span>` : ''}</div>
       ${p.budgets ? (p.lastDay ? `${proPaceChart(p, sideW)}
-      <div class="pro-legend"><span><i class="lg-line"></i>Spent ${esc(fmtWithCur(p.spent, cur))}</span><span><i class="lg-dash"></i>Even pace to ${esc(fmtWithCur(p.total, cur))}</span></div>`
+      <div class="pro-legend"><span><i class="lg-line"></i>Everyday ${esc(fmtWithCur(p.spent, cur))}</span><span><i class="lg-dash"></i>Even pace on ${esc(fmtWithCur(p.room, cur))} of room after fixed</span></div>${proPaceFixed(p, cur)}`
         : `<p class="pro-empty">${esc(getMonthLabel(month))} hasn't started yet.</p>`)
         : `<p class="pro-empty">No ${cur} budgets yet. Add one on Budgets to see the month's pace.</p>`}
     </section>`;
-  const flowRows = monthsEndingAt(month, 6).map(mk => { const st = curStats(cur, getMonthTxns(mk), mk); return { mk, inc: st.inc, exp: st.exp, net: Math.round((st.inc - st.exp) * 100) / 100 }; });
+  // The month in progress is "so far" (Ruling 1); earlier months are whole either way.
+  const flowRows = monthsEndingAt(month, 6).map(mk => { const st = monthStatsSoFar(cur, mk); return { mk, inc: st.inc, exp: st.exp, net: Math.round((st.inc - st.exp) * 100) / 100 }; });
   const flow = `<section class="panel pro-panel pro-flow" aria-labelledby="pro-flow-h">
       <div class="pro-ph"><h2 class="pro-pt" id="pro-flow-h">Cash flow · ${cur} · 6 months</h2>
         <div class="pro-legend"><span><i class="lg-in"></i>Income</span><span><i class="lg-out"></i>Spending</span><span><i class="lg-net"></i>Income − spending</span></div></div>
       ${flowRows.some(r => r.inc || r.exp) ? proFlowChart(flowRows, cur, mainW) : `<p class="pro-empty">No ${cur} income or spending in these months.</p>`}
     </section>`;
-  const mv = proMovers(state.transactions, cur, month, today, state.currency);
+  const mv = proMovers(state.transactions, cur, month, today, state.currency, state.bills || []);
   const movers = `<section class="panel pro-panel pro-movers" aria-labelledby="pro-mv-h">
       <div class="pro-ph"><h2 class="pro-pt" id="pro-mv-h">Movers vs usual</h2><span class="pro-sub">to the same day</span></div>
       ${mv.length ? `<div class="pro-rows">${mv.map(x => `<div class="pro-row"><span class="pr-name">${catMark(x.category)} ${esc(spendCatName(x.category))}</span>`
@@ -10000,11 +10440,11 @@ function renderProStatus() {
   const el = document.getElementById('pro-status');
   if (!el) return;
   const pending = (state.outbox || []).length, online = navigator.onLine !== false;
-  const days = daysSinceLastBackup(), n = countEvents(getMonthTxns(state.filterMonth));
+  const days = daysSinceLastBackup(), m = state.filterMonth, cnt = monthCountSoFar(m), n = cnt.n, now = localYM();
   el.innerHTML = `<span class="ps-i"><span class="ps-dot ${!online ? 'off' : pending ? 'wait' : 'ok'}" aria-hidden="true"></span>${
       !online ? 'Offline · saved on this device' : pending ? `${pending} change${pending === 1 ? '' : 's'} waiting to sync` : state.userId ? 'All changes saved' : 'Not signed in'}</span>`
     + `<span class="ps-i">${days === null ? 'No backup yet' : days === 0 ? 'Backed up today' : `Last backup ${days} day${days === 1 ? '' : 's'} ago`}</span>`
-    + `<span class="ps-i">${n} transaction${n === 1 ? '' : 's'} in ${esc(getMonthLabel(state.filterMonth))}</span>`
+    + `<span class="ps-i">${n} transaction${n === 1 ? '' : 's'} in ${esc(getMonthLabel(m))}${m === now ? ' so far' : ''}${cnt.later ? ` · +${cnt.later} ${m > now ? 'scheduled' : 'later'}` : ''}</span>`
     + `<span class="ps-keys"><button type="button" class="ps-k" onclick="openCmdK()"><kbd>${IS_MAC ? '⌘K' : 'Ctrl K'}</kbd> Search</button>`
     + `<button type="button" class="ps-k" onclick="openShortcuts()"><kbd>?</kbd> Shortcuts</button></span>`;
 }
@@ -10244,19 +10684,31 @@ function dashboardInsights() {
   const month = state.filterMonth, today = localDateStr(), fb = state.currency, out = [];
   const spendCurs = [...new Set(getMonthTxns(month).filter(t => t.type === 'expense' && pfmtIsEarnOrSpend(t)).map(t => t.currency || fb))];
   const cur = spendCurs.includes(fb) || !spendCurs.length ? fb : spendCurs[0];
-  const monthName = getMonthLabel(month).split(' ')[0];
-  const sv = spendVsLastMonth(state.transactions, cur, month, today, fb);
-  if (sv && (sv.now || sv.prev)) {
-    const prevName = getMonthLabel(sv.prevMonth).split(' ')[0];
-    const lead = sv.whole ? `You spent <b>${esc(fmtWithCur(sv.now, cur))}</b> in ${monthName}` : `You've spent <b>${esc(fmtWithCur(sv.now, cur))}</b> so far`;
-    if (sv.pct === null) out.push({ tone: 'info', html: `${lead}; nothing in ${prevName} to compare it with.` });
-    else if (sv.pct === 0) out.push({ tone: 'info', html: `${lead}, the same as ${sv.whole ? prevName : 'by this day in ' + prevName}.` });
-    else out.push({ tone: sv.pct < 0 ? 'good' : sv.pct >= 20 ? 'warn' : 'info',
-      html: `${lead}, <b class="${sv.pct < 0 ? 'up' : 'down'}">${Math.abs(sv.pct).toFixed(1)}% ${sv.pct < 0 ? 'less' : 'more'}</b> than ${sv.whole ? prevName : 'by this day in ' + prevName} (${esc(fmtWithCur(sv.prev, cur))}).` });
+  const zh = state.language === 'zh', monthName = zh ? `${Number(month.slice(5, 7))}月` : getMonthLabel(month).split(' ')[0];
+  // The total line (v2.8, Finance Manager 30 Dec): Spent so far always; a
+  // comparison only when it is news (G3 a real usual, G4 20% and 50, G5 fixed
+  // and one-payment rows left out of a month in progress). The Wall reads the
+  // same pfmtTotalVsUsual.
+  // The fixed rows by month, worked out once and shared by the total line and
+  // the running-high lines below (cr-1 SHOULD 4); a past month needs none.
+  const fixedBy = today.slice(0, 7) === month ? pfmtFixedByMonth(state.bills || [], state.transactions, month, fb) : null;
+  const tv = today.slice(0, 7) >= month ? pfmtTotalVsUsual(state.transactions, month, monthCutDay(month, today), cur, fb, state.bills || [], fixedBy) : null;
+  const later = laterText(monthScheduled(cur, month, today), cur, month);
+  if ((tv && tv.now) || later) {
+    const now = tv ? tv.now : 0, whole = tv ? tv.whole : false;
+    // In the page's language as a whole line, since its later words are (1 Jan 2027); the strip's other lines stay English.
+    const lead = whole ? tFill('ins_spent_in', { amt: esc(fmtWithCur(now, cur)), mon: monthName }) : tFill('ins_spent_so_far', { amt: esc(fmtWithCur(now, cur)) });
+    const tail = later ? ` · ${esc(later)}` : '';
+    if (!tv || !tv.speak) out.push({ tone: 'info', html: `${lead}${tail}${t('ins_end')}` });
+    else {
+      const up = tv.pct > 0, w = { cls: up ? 'down' : 'up', pct: Math.abs(tv.pct), dir: t(up ? 'dir_above' : 'dir_below'),
+                                   now: esc(fmtWithCur(tv.cmp, cur)), usual: esc(fmtWithCur(tv.usual, cur)) };
+      out.push({ tone: up ? 'warn' : 'good', html: `${lead}${tail}${t('ins_join')}${tFill(whole ? 'insight_whole' : 'insight_dtd', w)}${t('ins_end')}` });
+    }
   }
   if (today.slice(0, 7) >= month) {
     const day = today.slice(0, 7) === month ? Number(today.slice(8, 10)) : pfmtDaysInMonth(month);
-    const high = pfmtSpendTrends(state.transactions, month, day, fb).filter(x => x.high);
+    const high = pfmtSpendTrends(state.transactions, month, day, fb, state.bills || [], fixedBy).filter(x => x.high);
     if (high.length) {
       const x = high[0];
       out.push({ tone: 'warn', html: `<b>${esc(spendCatName(x.category))}</b> is running <b class="down">${x.pct}% above usual</b> (${esc(fmtWithCur(x.now, x.currency))} against ${esc(fmtWithCur(x.usual, x.currency))} by now)${high.length > 1 ? `, and ${high.length - 1} more categor${high.length === 2 ? 'y' : 'ies'}` : ''}.`,
@@ -10270,7 +10722,9 @@ function dashboardInsights() {
     const up = upcomingItems(state.bills || [], state.transactions, state.notes || [], today, fb, 14), due = upcomingDue(up);
     const first = up.find(i => i.out && i.amount > 0);
     if (first) out.push({ tone: first.days < 0 ? 'bad' : 'info',
-      html: `<b>${Object.entries(due).map(([c, v]) => esc(fmtWithCur(v, c))).join(' + ')}</b> due in the next 14 days. ${esc(first.name)} ${first.days < 0 ? `is ${-first.days} day${first.days === -1 ? '' : 's'} late` : first.days === 0 ? 'is due today' : `is due in ${first.days} day${first.days === 1 ? '' : 's'}`}.`,
+      // The name goes in last, so a bill named "{n}" stays as typed.
+      html: `${tFill('ins_due14', { amt: Object.entries(due).map(([c, v]) => esc(fmtWithCur(v, c))).join(' + ') })}${zh ? '' : ' '}${first.days === 0 ? tFill('ins_due_today', { name: esc(first.name) })
+        : tFill(first.days < 0 ? 'ins_late' : 'ins_due_in', { n: Math.abs(first.days), d: Math.abs(first.days) === 1 ? 'day' : 'days', name: esc(first.name) })}`,
       action: { label: 'Bills', run: () => showView('bills') } });
   }
   return out;
@@ -10330,13 +10784,16 @@ function renderDashboard() {
   if (!isMulti) {
     // One currency: the original layout, with income/expense in the side column.
     const cur = currencies[0];
-    const st  = s.byCur[cur] || curStats(cur, monthTxns, state.filterMonth);
+    const st  = s.byCur[cur] || monthStatsSoFar(cur, state.filterMonth);
     if (heroSide) heroSide.style.display = '';
-    heroBal.innerHTML = `<span class="hero-single-net${st.net < 0 ? ' is-neg' : ''}">${fmtSigned(st.net, cur)}</span>${xNote(cur, st)}`;
+    heroBal.innerHTML = `<span class="hero-single-net${st.net < 0 ? ' is-neg' : ''}">${fmtSigned(st.net, cur)}</span>${soFarTag()}${xNote(cur, st)}${laterLine(st.later, cur)}`;
     heroInc.textContent = '+' + fmtWithCur(st.inc, cur);
     heroExp.textContent = '−' + fmtWithCur(st.exp, cur);
-    avgEl.textContent   = fmtWithCur(st.avgDaily, cur);
-    const sr = savingsRateDisplay(st);
+    const ev = st.everyday || monthEveryday(cur, state.filterMonth);
+    avgEl.textContent   = ev.days > 0 && ev.everyday > 0 ? fmtWithCur(ev.perDay, cur) : '—';
+    const avgSub = document.getElementById('kpi-avg-sub');
+    if (avgSub) avgSub.textContent = ev.fixed > 0 ? tFill('kpi_everyday_fixed', { amt: fmtWithCur(ev.fixed, cur) }) : t('kpi_based_expenses');
+    const sr = keptDisplay(cur, st);
     srEl.innerHTML = esc(sr.text) + (sr.note
       ? `<div style="font-size:11px;font-weight:500;color:var(--muted);margin-top:2px;">${esc(sr.note)}</div>` : '');
     srEl.style.color = toneColor(sr.tone);
@@ -10350,28 +10807,34 @@ function renderDashboard() {
       const st = s.byCur[c];
       return `<div class="hero-cur-card">
         <div class="hero-cur-code">${c}</div>
-        <div class="hero-cur-net${st.net < 0 ? ' is-neg' : ''}">${fmtSigned(st.net,c)}</div>
+        <div class="hero-cur-net${st.net < 0 ? ' is-neg' : ''}">${fmtSigned(st.net,c)}${soFarTag()}</div>
         ${st.inc || st.exp ? `<div class="hero-cur-flow">
           ${st.inc ? `<span class="hero-flow-in">+${fmtWithCur(st.inc,c)} <small>${t('hero_income')}</small></span>` : ''}${st.inc && st.exp ? '<span class="hero-flow-sep">·</span>' : ''}${st.exp ? `<span class="hero-flow-out">−${fmtWithCur(st.exp,c)} <small>${t('hero_spent')}</small></span>` : ''}
         </div>` : ''}
-        ${xNote(c, st)}
+        ${xNote(c, st)}${laterLine(st.later, c)}
       </div>`;
     }).join('') + `</div>`;
 
-    avgEl.innerHTML = currencies.map(c =>
-      `<div class="kpi-multi"><span class="km-c">${c}</span><span class="km-v">${fmtWithCur(s.byCur[c].avgDaily,c)}</span></div>`).join('');
+    avgEl.innerHTML = currencies.map(c => { const ev = s.byCur[c].everyday;
+      return `<div class="kpi-multi"><span class="km-c">${c}</span><span class="km-v">${ev && ev.days > 0 && ev.everyday > 0 ? fmtWithCur(ev.perDay, c) : '—'}</span></div>`; }).join('');
     srEl.innerHTML = currencies.map(c => {
-      const d = savingsRateDisplay(s.byCur[c]);
+      const d = keptDisplay(c, s.byCur[c]);
       return `<div class="kpi-multi"><span class="km-c">${c}</span><span class="km-v" style="color:${toneColor(d.tone)};">${esc(d.text)}${
         d.note ? `<span class="km-n">${esc(d.note)}</span>` : ''}</span></div>`;
     }).join('');
     srEl.style.color = '';
   }
 
-  document.getElementById('kpi-txn-count').textContent = countEvents(monthTxns);
+  // So far, as Monthly Review counts; rows dated later are named under it (count ruling, 1 Jan 2027).
+  const cnt = monthCountSoFar(state.filterMonth);
+  document.getElementById('kpi-txn-count').textContent = cnt.n;
+  const cntSub = document.getElementById('kpi-txn-sub');
+  // Each part stays on one line ("稍后还有 4 笔", never "…4 / 笔"); a narrow tile wraps at the dot.
+  if (cntSub) cntSub.innerHTML = monthCountSub(state.filterMonth, cnt).split(' · ').map(p => `<span class="kpi-seg">${esc(p)}</span>`).join(' · ');
   document.getElementById('kpi-budgets-over').textContent = s.overBudget;
 
-  const recent = monthTxns.slice(0,8);
+  // Recent: rows up to today (a bill entered ahead is "later", not recent; R8).
+  const recent = soFarRows(monthTxns, state.filterMonth).slice(0,8);
   document.getElementById('recent-txns').innerHTML = recent.length
     ? txnListByDate(recent)
     : `<div class="empty"><div class="icon">📭</div><p>${t('empty_no_txns_month')} ${getMonthLabel(state.filterMonth)}.<br>${t('empty_add_first')}</p></div>`;
@@ -10380,19 +10843,20 @@ function renderDashboard() {
   // Net of paybacks, like the budget cards and the Monthly Review breakdown —
   // counting gross here showed Food & Drink at S$1,000 on the dashboard while
   // the budget for that same category, on the same month, read S$200.
+  // v2.8: so far, as the Expenses tile (Ruling 1, the legacy Spend by Category).
   const expByCur = {}, gross = {}, backs = {};
-  monthTxns.forEach(t => {
+  soFarRows(monthTxns, state.filterMonth).forEach(t => {
     if ((t.type !== 'expense' && t.type !== 'payback') || !pfmtIsEarnOrSpend(t)) return;
     // Neutral here too, so this breakdown keeps adding up to the Expenses tile.
     if (t.type === 'payback' && !paybackOffsets(t)) return;
     const c = t.currency || state.currency, m = t.type === 'payback' ? backs : gross;
-    (m[c] = m[c] || {})[t.category] = (m[c][t.category] || 0) + t.amount;
+    (m[c] = m[c] || Object.create(null))[t.category] = (m[c][t.category] || 0) + t.amount;
   });
   // The same rule as the tile (pfmtNetSpent): a category a payback fully
   // repaid cost nothing this month, so it earns no bar.
   Object.keys(gross).forEach(c => Object.keys(gross[c]).forEach(cat => {
     const v = pfmtNetSpent(gross[c][cat], (backs[c] || {})[cat]).spent;
-    if (v > 0) (expByCur[c] = expByCur[c] || {})[cat] = v;
+    if (v > 0) (expByCur[c] = expByCur[c] || Object.create(null))[cat] = v;
   }));
   if (!Object.keys(expByCur).length) {
     document.getElementById('category-chart').innerHTML = `<div class="empty"><div class="icon">📊</div><p>${t('empty_add_expenses_chart')}</p></div>`;
@@ -11913,10 +12377,14 @@ function calMonthModel(month, txns) {
 // The month line for one currency. Spent is the Dashboard's figure (curStats().exp). The line shows only when paybacks
 // really took something off; it always adds up as printed: days − took off + rounding = Spent, where rounding is a cent
 // or two that only amounts with more than 2 decimals (old rows, an edit that kept 250.4567) can leave.
+// v2.8 (Ruling 1): the line leads with Spent so far and what later rows add (soFarC + laterC = spentC); the
+// reconciliation stays whole month, as the day boxes are, and is labelled so.
 function calMonthLine(model, cur, txns) {
-  const spentC = calCents(curStats(cur, txns || getMonthTxns(model.month), model.month).exp);
+  const rows = txns || getMonthTxns(model.month);
+  const spentC = calCents(curStats(cur, rows, model.month).exp);
+  const soFarC = calCents(curStats(cur, soFarRows(rows, model.month), model.month).exp);
   const daysC = model.totals[cur] || 0, tookC = (model.took && model.took[cur]) || 0;
-  return { spentC, daysC, tookC, roundC: spentC - (daysC - tookC), show: tookC >= 1 };
+  return { spentC, soFarC, laterC: spentC - soFarC, daysC, tookC, roundC: spentC - (daysC - tookC), show: tookC >= 1 };
 }
 
 const CAL_DATE_WORDS = {
@@ -12048,7 +12516,7 @@ function renderCalendar() {
   const y = Number(month.slice(0, 4)), m = Number(month.slice(5, 7)), nd = pfmtDaysInMonth(month), first = calWeekday(y, m, 1);
   const pad = v => String(v).padStart(2, '0');
   const tabDay = shown || (month === today.slice(0, 7) ? today : month + '-01');
-  let anyIn = false, anyFx = false;
+  let anyIn = false, anyFx = false, anyLater = false;
   let grid = `<div class="cal-wk" role="row">${W.wk.map((w, i) => `<span role="columnheader" aria-label="${W.wkLong[i]}">${w}</span>`).join('')}</div>`;
   for (let r = 0, rowsN = Math.ceil((first + nd) / 7); r < rowsN; r++) {
     grid += '<div class="cal-row" role="row">';
@@ -12060,26 +12528,29 @@ function renderCalendar() {
       const inMark = Object.keys(b).some(k => b[k].inC > 0 || b[k].backC > 0);
       const fxMark = Object.keys(b).some(k => k !== cur && b[k].spentC > 0);
       anyIn = anyIn || inMark; anyFx = anyFx || fxMark;
-      const step = calStep(s, T, n), isToday = ds === today;
+      const step = calStep(s, T, n), isToday = ds === today, isLater = ds > today && s > 0;
+      anyLater = anyLater || isLater;
       const said = [calDayLong(ds)];
-      if (s) said.push(tFill('cal_l_spent', { amt: calMoney(s, cur) })); else if (!fxMark) said.push(t('cal_l_nothing'));
+      if (s) said.push(tFill(isLater ? 'cal_l_later' : 'cal_l_spent', { amt: calMoney(s, cur) })); else if (!fxMark) said.push(t('cal_l_nothing'));
       if (inMark) said.push(t('cal_l_in'));
       if (fxMark) said.push(t('cal_l_fx'));
       if (isToday) said.push(t('cal_l_today'));
-      grid += `<div class="cal-cell" role="gridcell" aria-selected="${ds === shown}"><button type="button" class="cal-day${step ? ' s' + step : ''}${isToday ? ' is-today' : ''}" data-date="${ds}" data-cal-f="day${ds}" tabindex="${ds === tabDay ? 0 : -1}"${isToday ? ' aria-current="date"' : ''} aria-label="${esc(said.join(sep))}"><span class="cd-num" aria-hidden="true">${d}</span>${inMark || fxMark ? `<span class="cd-marks" aria-hidden="true">${inMark ? '<i class="cd-in"></i>' : ''}${fxMark ? '<i class="cd-fx"></i>' : ''}</span>` : ''}${s ? `<span class="cd-amt" aria-hidden="true"><span class="cd-short">${calShort(s)}</span><span class="cd-full">${calFull(s)}</span></span>` : ''}</button></div>`;
+      grid += `<div class="cal-cell" role="gridcell" aria-selected="${ds === shown}"><button type="button" class="cal-day${step ? ' s' + step : ''}${isToday ? ' is-today' : ''}${isLater ? ' is-later' : ''}" data-date="${ds}" data-cal-f="day${ds}" tabindex="${ds === tabDay ? 0 : -1}"${isToday ? ' aria-current="date"' : ''} aria-label="${esc(said.join(sep))}"><span class="cd-num" aria-hidden="true">${d}</span>${inMark || fxMark ? `<span class="cd-marks" aria-hidden="true">${inMark ? '<i class="cd-in"></i>' : ''}${fxMark ? '<i class="cd-fx"></i>' : ''}</span>` : ''}${s ? `<span class="cd-amt" aria-hidden="true"><span class="cd-short">${calShort(s)}</span><span class="cd-full">${calFull(s)}</span></span>` : ''}</button></div>`;
     }
     grid += '</div>';
   }
   const mName = calMonthName(month);
   const signed = c => (c > 0 ? '+' : '\u2212') + calMoney(Math.abs(c), cur);   // R18: + and −, never a signed zero
   const recon = line.show
-    ? `<div class="cal-recon"><span>${esc(tFill('cal_days_add', { a: calMoney(T, cur) }))}</span> · <span>${esc(tFill('cal_took_off', { b: calMoney(line.tookC, cur) }))}</span>${line.roundC ? ` · <span>${esc(tFill('cal_rounding', { amt: signed(line.roundC) }))}</span>` : ''}</div>` : '';
+    ? `<div class="cal-recon">${line.laterC ? `<span>${esc(t('whole_month_lbl'))}</span> ` : ''}<span>${esc(tFill('cal_days_add', { a: calMoney(T, cur) }))}</span> · <span>${esc(tFill('cal_took_off', { b: calMoney(line.tookC, cur) }))}</span>${line.roundC ? ` · <span>${esc(tFill('cal_rounding', { amt: signed(line.roundC) }))}</span>` : ''}${line.laterC ? ` · <span>= ${esc(calMoney(line.spentC, cur))}</span>` : ''}</div>` : '';
   const empty = !T ? `<div class="cal-empty">${esc(tFill('cal_nothing_in', { month: mName }))}</div>` : '';
+  // So far, and what later rows add (v2.8); a past month reads as before.
+  const cut = month >= localYM(), laterW = line.laterC ? laterText({ spent: line.laterC / 100, income: 0 }, cur, month) : '';
   const chips = model.curs.length > 1 ? `<div class="cal-curs" role="group" aria-label="${esc(t('cal_currency'))}">${model.curs.map(c => `<button type="button" data-cur="${esc(c)}" data-cal-f="cur${esc(c)}" aria-pressed="${c === cur}">${esc(c)}</button>`).join('')}</div>` : '';
   const sym = (CUR_SYM[cur] || cur).trim();
-  const panel = `<div class="cal-head"><div class="cal-sum"><div class="cal-spent"><span class="cal-spent-l">${esc(t('cal_spent'))}</span><span class="cal-spent-v">${esc(calMoney(line.spentC, cur))}</span></div></div>${chips}${recon}${empty}</div>
+  const panel = `<div class="cal-head"><div class="cal-sum"><div class="cal-spent"><span class="cal-spent-l">${esc(t('cal_spent'))}${cut ? ' ' + esc(t('so_far')) : ''}</span><span class="cal-spent-v">${esc(calMoney(cut ? line.soFarC : line.spentC, cur))}</span></div>${laterW ? `<div class="cal-later">${esc(laterW)}</div>` : ''}</div>${chips}${recon}${empty}</div>
     <div class="cal-grid" role="grid" aria-label="${esc(tFill('cal_grid', { month: mName }))}">${grid}</div>
-    <div class="cal-legend">${T ? `<div class="cal-lg-line"><span class="cal-lg-item"><span class="cal-lg-steps" aria-hidden="true"><i></i><i></i><i></i><i></i></span>${esc(t('cal_legend'))}</span></div>` : ''}<div class="cal-lg-line">${anyIn ? `<span class="cal-lg-item"><i class="cd-in" aria-hidden="true"></i>${esc(t('cal_money_in'))}</span>` : ''}${anyFx ? `<span class="cal-lg-item"><i class="cd-fx" aria-hidden="true"></i>${esc(t('cal_fx'))}</span>` : ''}${T ? `<span class="cal-lg-item">${esc(tFill('cal_rounded', { cur: sym }))}</span>` : ''}</div></div>
+    <div class="cal-legend">${T ? `<div class="cal-lg-line"><span class="cal-lg-item"><span class="cal-lg-steps" aria-hidden="true"><i></i><i></i><i></i><i></i></span>${esc(t('cal_legend'))}</span></div>` : ''}<div class="cal-lg-line">${anyIn ? `<span class="cal-lg-item"><i class="cd-in" aria-hidden="true"></i>${esc(t('cal_money_in'))}</span>` : ''}${anyFx ? `<span class="cal-lg-item"><i class="cd-fx" aria-hidden="true"></i>${esc(t('cal_fx'))}</span>` : ''}${anyLater ? `<span class="cal-lg-item"><i class="cd-later" aria-hidden="true"></i>${esc(t('cal_lg_later'))}</span>` : ''}${T ? `<span class="cal-lg-item">${esc(tFill('cal_rounded', { cur: sym }))}</span>` : ''}</div></div>
     <div class="cal-swipe" aria-hidden="true">${esc(t('cal_swipe'))}</div>`;
 
   if (!box.querySelector('.cal-layout')) {
@@ -12518,6 +12989,16 @@ function toggleBudgetRollover(id, checked) {
 // still has, added up, so one budget's overspend never eats another's room:
 // Food S$700 of S$500 and Transport S$100 of S$300 leave S$200, with S$200
 // over shown on its own. Rollover counts, as on the cards beside it.
+// Budgets count the whole month (Ruling 1): money booked for later this month
+// uses up the room. The note says how much of the figure that is.
+function budgetSchedNote(cur) {
+  const m = state.filterMonth, day = monthCutDay(m);
+  if (m < localYM()) return '';
+  const cats = [...new Set(state.budgets.filter(b => (b.currency || state.currency) === cur).map(b => b.category))];
+  const c = cats.reduce((sum, cat) => sum + Math.round(pfmtCategorySpentTo(state.transactions, cat, cur, m, 31, state.currency) * 100)
+    - Math.round(pfmtCategorySpentTo(state.transactions, cat, cur, m, day, state.currency) * 100), 0);
+  return ` · ${esc(t('whole_month'))}${c > 0 ? t('list_comma') + esc(tFill('incl_scheduled', { amt: fmtWithCur(c / 100, cur) })) : ''}`;
+}
 function budgetOverviewByCur(budgets) {
   const out = {};
   const r2 = v => Math.round(v * 100) / 100;
@@ -12639,7 +13120,7 @@ function renderBudgets() {
       <div style="background:var(--surface);border-radius:99px;height:8px;overflow:hidden;margin-bottom:3px;">
         <div style="background:${oc};width:${Math.min(pct,100).toFixed(1)}%;height:100%;border-radius:99px;transition:width .4s;"></div>
       </div>
-      <div style="font-size:10px;color:${oc};font-weight:700;">${pct.toFixed(1)}% ${t('budget_used')}</div>
+      <div style="font-size:10px;color:${oc};font-weight:700;">${pct.toFixed(1)}% ${t('budget_used')}${budgetSchedNote(cur)}</div>
     </div>`;
   }).join('');
 
@@ -13155,7 +13636,9 @@ function renderAnalytics() {
   // payback only comes off its own month's spending (pfmtNetSpent), so netting
   // October's S$60 back against September's Food made all time read less than
   // Monthly In & Out and Year in review added up.
-  const statsByCur = allTimeStats(allTxns, currencies);
+  // v2.8 (Ruling 1): all-time totals and the biggest row count rows up to today.
+  const today8 = localDateStr(), soFarAll = allTxns.filter(t => t.date <= today8);
+  const statsByCur = allTimeStats(soFarAll, currencies);
 
   const curStatRows = (pick, color, prefix='') => currencies.map(cur => {
     const val = pick(statsByCur[cur], cur);
@@ -13195,7 +13678,7 @@ function renderAnalytics() {
   }).join('');
 
   // Largest expense — never compare raw amounts across different currencies (RM400 is not "bigger" than S$300)
-  const exps = allTxns.filter(t=>t.type==='expense' && pfmtIsEarnOrSpend(t));
+  const exps = soFarAll.filter(t=>t.type==='expense' && pfmtIsEarnOrSpend(t));
   const largestByCur = {};
   exps.forEach(t => {
     const c = t.currency || state.currency;
@@ -13241,6 +13724,20 @@ function reviewMonthToday() {
 // the figures reconcile, reads as an arithmetic fault rather than as rounding.
 // Largest remainder: floor everything, then hand each leftover point to the row
 // with the biggest discarded fraction.
+// Shares of a whole in tenths of a percent, by largest remainder, so they add
+// up to exactly 100.0 (Finance Manager point 5, 30 Dec 2026). Ties: the larger
+// amount first, then the stored category name with plain <. items: [{ cents,
+// name }]; returns tenths (integers summing to 1000, or all 0 with no total).
+function tenthPercents(items) {
+  const total = items.reduce((a, x) => a + x.cents, 0);
+  if (!(total > 0)) return items.map(() => 0);
+  const exact = items.map(x => x.cents * 1000 / total), out = exact.map(Math.floor);
+  const spare = 1000 - out.reduce((a, b) => a + b, 0);
+  exact.map((v, i) => ({ r: v - out[i], i }))
+    .sort((a, b) => b.r - a.r || items[b.i].cents - items[a.i].cents || (items[a.i].name < items[b.i].name ? -1 : items[a.i].name > items[b.i].name ? 1 : 0))
+    .slice(0, Math.max(0, spare)).forEach(x => { out[x.i]++; });
+  return out;
+}
 function wholePercents(values, total) {
   if (!(total > 0)) return values.map(() => 0);
   const exact  = values.map(v => v / total * 100);
@@ -13261,7 +13758,7 @@ function renderReviewTrends(mk) {
   const today = localDateStr();
   if (!mk || mk > today.slice(0, 7)) { el.innerHTML = ''; return; }
   const lastDay = mk === today.slice(0, 7) ? Number(today.slice(8, 10)) : pfmtDaysInMonth(mk);
-  const all = pfmtSpendTrends(state.transactions, mk, lastDay, state.currency);
+  const all = pfmtSpendTrends(state.transactions, mk, lastDay, state.currency, state.bills || []);
   if (!all.length) { el.innerHTML = ''; return; }
   const high = all.filter(x => x.high);
   // Clearer (owner, 2026-11-28: "make it clearly"): grouped by currency, since
@@ -13307,9 +13804,12 @@ function yearReview(txns, accounts, year, today, fallbackCur) {
   const lastMonth = String(year) === today.slice(0, 4) ? Number(today.slice(5, 7)) : 12;
   const months = [];
   for (let i = 1; i <= lastMonth; i++) months.push(`${year}-${String(i).padStart(2, '0')}`);
-  const inYear = txns.filter(t => t.date.slice(0, 4) === String(year) && t.date.slice(0, 7) <= months[months.length - 1]);
+  // The year in progress counts rows up to today (Ruling 1): a bill entered
+  // ahead is "later", not spent yet.
+  const cut = String(year) === today.slice(0, 4) ? today : `${year}-12-31`;
+  const inYear = txns.filter(t => t.date.slice(0, 4) === String(year) && t.date.slice(0, 7) <= months[months.length - 1] && t.date <= cut);
   const byCur = {};
-  const cur = c => byCur[c] = byCur[c] || { income: 0, spent: 0, months: months.map(() => 0), cats: {} };
+  const cur = c => byCur[c] = byCur[c] || { income: 0, spent: 0, months: months.map(() => 0), cats: Object.create(null) };
   inYear.forEach(t => {
     if (!pfmtIsEarnOrSpend(t)) return;
     if (t.type === 'income') cur(t.currency || fallbackCur).income += t.amount;
@@ -13329,6 +13829,13 @@ function yearReview(txns, accounts, year, today, fallbackCur) {
     r.kept = r.income > 0 ? Math.round((r.income - r.spent) / r.income * 1000) / 10 : null;
     r.cats = Object.entries(r.cats).map(([category, v]) => ({ category, amount: Math.round(v * 100) / 100 }))
       .filter(x => x.amount > 0).sort((a, b) => b.amount - a.amount || a.category.localeCompare(b.category));
+    // What the rows dated after today add to this month's spending (whole − so far).
+    if (cut === today) {
+      const mk = today.slice(0, 7), all = txns.filter(t => t.date.slice(0, 7) === mk);
+      const cats = [...new Set(all.filter(t => t.type === 'expense' && pfmtIsEarnOrSpend(t) && (t.currency || fallbackCur) === c).map(t => t.category))];
+      const wholeC = cats.reduce((sum, cat) => sum + Math.round(pfmtBudgetSpent(all, cat, c, mk, fallbackCur) * 100), 0);
+      r.later = (wholeC - Math.round((r.months[months.indexOf(mk)] || 0) * 100)) / 100;
+    } else r.later = 0;
   });
   const end = String(year) === today.slice(0, 4) ? today : `${year}-12-31`, start = `${year - 1}-12-31`;
   accounts.forEach(a => {
@@ -13386,8 +13893,9 @@ function renderYearReview() {
     const catsHTML = top.length ? `<div class="yr-sub-h">Where it went</div>` + top.map(k => `<div class="yr-cat"><span class="yr-cat-n">${catMark(k.category)} ${esc(spendCatName(k.category))}</span><span class="yr-cat-t"><i style="width:${Math.max(2, Math.round(k.amount / maxC * 1000) / 10)}%"></i></span><span class="yr-cat-v">${fmtWithCur(k.amount, c)}</span></div>`).join('') : '';
     return `<section class="yr-cur"><h3 class="yr-cur-h">${c}</h3><div class="yr-tiles">`
       + tile('Income', fmtWithCur(x.income, c), 'money in', 'pos')
-      + tile('Spent', fmtWithCur(x.spent, c), 'after paybacks', 'neg')
-      + tile('Kept', kept.text, kept.note || (x.kept === null ? 'no income' : 'of income'))
+      // v2.8 (Ruling 1): the year in progress counts rows up to today; what later rows add is named.
+      + tile('Spent', fmtWithCur(x.spent, c), x.later ? `${esc(t('yr_after_paybacks'))} · ${esc(t('so_far'))} · ${esc(laterText({ spent: x.later, income: 0 }, c))}` : esc(t('yr_after_paybacks')), 'neg')
+      + tile('Kept', kept.text, kept.note || (x.kept === null ? 'no income' : 'of income received'))
       + worth + `</div>${monthsHTML}${catsHTML}</section>`;
   }).join('');
 }
@@ -13400,7 +13908,9 @@ function renderMonthlyReview() {
   const todayBtn = document.getElementById('review-today-btn');
   if (todayBtn) todayBtn.style.display = mk === localYM() ? 'none' : 'inline-flex';
 
-  const reviewTxns = getMonthTxns(mk);
+  // v2.8 (Ruling 1): the month in progress is reviewed "so far"; rows dated
+  // after today are named apart (reviewLater) and never change a past month.
+  const reviewAll  = getMonthTxns(mk), reviewTxns = soFarRows(reviewAll, mk);
   const summaryEl  = document.getElementById('analytics-chart');
   const currencies = [...new Set(reviewTxns.map(t => t.currency || state.currency))].sort();
 
@@ -13431,7 +13941,9 @@ function renderMonthlyReview() {
         + (hasM ? `<td class="mid" data-l="${mH}">${signed(s.market, cur)}</td>` : '')
         + (hasC ? `<td class="mid" data-l="${cH}">${signed(s.corr, cur)}</td>` : '')
         + `<td class="neg" data-l="Spent">${s.exp ? fmtWithCur(s.exp, cur) : '–'}</td><td class="net ${s.net >= 0 ? 'pos' : 'neg'}" data-l="Net">${fmtSigned(Math.round(s.net * 100) / 100, cur)}</td></tr>`).join('')
-      + `</tbody></table></div><div class="rv-count">${countEvents(reviewTxns)} transactions this month${hasX ? ' · Exchanged is money moved between your currencies, which counts in net but is neither income nor spending.' : ''}</div>`;
+      + `</tbody></table></div><div class="rv-count">${countEvents(reviewTxns)} transactions this month${hasX ? ' · Exchanged is money moved between your currencies, which counts in net but is neither income nor spending.' : ''}</div>`
+      // What rows dated after today add (v2.8): named apart, so the table above is "so far".
+      + (() => { const later = [...new Set(reviewAll.map(t => t.currency || state.currency))].sort().map(c => laterText(monthScheduled(c, mk), c, mk)).filter(Boolean); return later.length ? `<div class="rv-count rv-later">${esc(later.join(' · '))}</div>` : ''; })();
   }
 
   // Every category with spending this month gets a row, a payback that brought
@@ -13460,14 +13972,14 @@ function renderMonthlyReview() {
   Object.keys(_reviewCentre).forEach(k => delete _reviewCentre[k]);
 
   summaryEl.innerHTML = `<div class="review-cols">${expCurs.map(cur => {
-    const cs = [...catsByCur[cur]].map(cat => [cat, getBudgetSpent(cat, cur, mk)])
+    const cs = [...catsByCur[cur]].map(cat => [cat, pfmtBudgetSpent(reviewTxns, cat, cur, mk, state.currency)])
       .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
     const total = Math.round(cs.reduce((s, [, v]) => s + v, 0) * 100) / 100;
-    // Exact shares size the slices; the printed labels use largest-remainder
-    // rounding so the Share column adds up to 100.
-    const pctLabels = wholePercents(cs.map(([, v]) => v), total);
-    // A real but tiny spend that rounds to 0% reads as nothing at all.
-    const share = i => (pctLabels[i] === 0 && cs[i][1] > 0 ? '&lt;1' : pctLabels[i]) + '%';
+    // Exact shares size the slices; the printed labels are tenths by largest
+    // remainder, so the Share column adds up to exactly 100.0.
+    const tenths = tenthPercents(cs.map(([cat, v]) => ({ cents: Math.round(v * 100), name: cat })));
+    // A real but tiny spend that rounds to 0.0% reads as nothing at all.
+    const share = i => (tenths[i] === 0 && cs[i][1] > 0 ? '&lt;0.1' : (tenths[i] / 10).toFixed(1)) + '%';
     const R = 54, C = 2 * Math.PI * R;
     const gap = cs.filter(([, v]) => v > 0).length > 1 ? 1.8 : 0;
     let off = 0;
@@ -13485,12 +13997,12 @@ function renderMonthlyReview() {
       const key = cur + '|' + cat;
       // Same spend-minus-payback figure, one month earlier — a real trend
       // comparison, not just "biggest slice of this month's pie".
-      const prevAmt = getBudgetSpent(cat, cur, prevMk);
-      const delta = prevAmt > 0 ? ((amt - prevAmt) / prevAmt * 100) : null;
-      // Rounds to 0% when spend barely moved — flagging that as a red "▲ 0%"
-      // increase would read as an alarm for something that didn't happen.
-      const deltaHTML = (delta === null || Math.round(delta) === 0) ? '' :
-        `<span class="review-cat-delta ${delta >= 0 ? 'up' : 'down'}" title="${getMonthLabel(prevMk)}: ${fmtWithCur(prevAmt, cur)}">${delta >= 0 ? '▲' : '▼'} ${Math.abs(delta).toFixed(0)}%</span>`;
+      // v2.8 (A-M4): the same days of last month, and only at 20% and S$20.00
+      // or more (reviewChip); nothing when last month had nothing by that day.
+      const chip = reviewChip(cat, cur, mk);
+      const prevAmt = reviewPrev(cat, cur, mk).amount;
+      const deltaHTML = !chip ? '' :
+        `<span class="review-cat-delta ${chip[0] === '▲' ? 'up' : 'down'}" title="${getMonthLabel(prevMk)}${mk === localYM() ? ' to the same day' : ''}: ${fmtWithCur(prevAmt, cur)}">${chip}</span>`;
 
       const budget = state.budgets.find(b => b.category === cat && (b.currency || state.currency) === cur);
       let budHTML;
@@ -13633,8 +14145,11 @@ function isCrossCurrencyLeg(t) {
 }
 
 // The months to tally: the statement asks for just one; left out, it is the
-// trailing range the Analytics page shows.
-function monthlyInOut(only) {
+// trailing range the Analytics page shows. `cut` (a date, optional): only rows
+// dated on or before it count, so the month in progress is "so far" (Finance
+// Manager, ruling 1 on cr-1 MUST 1). Only Monthly In & Out and its row detail
+// pass it; the Statement and the In & Out download stay whole month.
+function monthlyInOut(only, cut) {
   const months = only || summaryMonthKeys();
   const byCur = {};
   // spent/back are tallied per (currency, month, category) rather than netted
@@ -13653,6 +14168,7 @@ function monthlyInOut(only) {
     // moving inside one book, not in or out of it.
     if (!cross && !isFlow(t)) return;
     if (t.type !== 'income' && t.type !== 'expense' && t.type !== 'payback' && t.type !== 'asset') return;
+    if (cut && t.date > cut) return;
     const mk = t.date.slice(0, 7);
     if (!months.includes(mk)) return;
     const cur = t.currency || state.currency;
@@ -13720,9 +14236,9 @@ function toggleMonthDetail(key) {
 // Where one month's money in one currency actually came from and went, line by
 // line — the same rules monthlyInOut() applies, itemised so every figure in the
 // row above it can be traced to transactions.
-function monthFlowData(cur, mk) {
+function monthFlowData(cur, mk, cut) {
   const txns = state.transactions.filter(t =>
-    (t.currency || state.currency) === cur && t.date.slice(0, 7) === mk);
+    (t.currency || state.currency) === cur && t.date.slice(0, 7) === mk && !(cut && t.date > cut));
   const add = (m, k, v) => { m[k] = (m[k] || 0) + v; };
   const incByCat = {}, spentByCat = {}, backByCat = {};
   const exchanges = [], refunds = [], adjusts = [];
@@ -13764,8 +14280,11 @@ function monthFlowData(cur, mk) {
   return { incByCat, spentByCat, backByCat, exchanges, refunds, adjusts, moved, movedN };
 }
 
-function monthFlowDetail(cur, mk) {
-  const { incByCat, spentByCat, backByCat, exchanges, refunds, adjusts, moved, movedN } = monthFlowData(cur, mk);
+function monthFlowDetail(cur, mk, cut) {
+  const { incByCat, spentByCat, backByCat, exchanges, refunds, adjusts, moved, movedN } = monthFlowData(cur, mk, cut);
+  // The month in progress: what is dated later this month, under the lines, and
+  // the Statement (always whole month) says so on its button.
+  const inProgress = mk === localYM(), later = cut && inProgress ? laterText(monthScheduled(cur, mk, cut), cur, mk) : '';
   const money = v => fmtWithCur(v, cur);
   const line = (label, amt, cls, note = '') =>
     `<div class="msum-line"><span>${label}${note ? ` <em>${note}</em>` : ''}</span><span class="${cls}">${amt}</span></div>`;
@@ -13798,14 +14317,29 @@ function monthFlowDetail(cur, mk) {
     ${sec('Income', incHTML)}${sec('Spending', spendHTML)}
     ${sec('Currency exchange', exHTML)}${sec('Refunds &amp; claims', refHTML)}
     ${sec(esc(t('msum_adj_title')), adjHTML)}
-  </div>${movedHTML}
-  <button class="btn btn-ghost btn-sm msum-stmt-btn" onclick="openStatement('${mk}')">${lineIcon('notes', 14)} Statement for ${getMonthLabel(mk)}</button>`;
+  </div>${movedHTML}${later ? `<div class="msum-foot msum-later">${esc(later)}</div>` : ''}
+  <button class="btn btn-ghost btn-sm msum-stmt-btn" onclick="openStatement('${mk}')">${lineIcon('notes', 14)} ${esc(tFill('stmt_for', { month: state.language === 'zh' ? `${Number(mk.slice(0, 4))}年${Number(mk.slice(5, 7))}月` : getMonthLabel(mk) }))}${inProgress ? ` · ${esc(t('whole_month'))}` : ''}</button>`;
 }
 
 function renderMonthlySummary() {
   const el = document.getElementById('monthly-summary');
   if (!el) return;
-  const { months, byCur } = monthlyInOut();
+  // The month in progress counts up to today, like Home and the trend bar
+  // (Finance Manager, ruling 1 on cr-1 MUST 1); what is dated later shows under its row.
+  const today = localDateStr();
+  const { months, byCur } = monthlyInOut(undefined, today);
+  // The month in progress with nothing dated up to today but rows to come (1 Jan,
+  // a salary dated the 25th): its row still shows, with "—" and the later line,
+  // so row + later = the Statement holds (CEO, 31 Dec).
+  const m0 = today.slice(0, 7);
+  if (months.includes(m0)) {
+    new Set(state.transactions.filter(t => t.date.slice(0, 7) === m0 && t.date > today).map(t => t.currency || state.currency)).forEach(cur => {
+      const s = monthScheduled(cur, m0, today);
+      if (!s.spent && !s.income) return;
+      byCur[cur] = byCur[cur] || {};
+      byCur[cur][m0] = byCur[cur][m0] || { inc: 0, exp: 0, xIn: 0, xOut: 0, back: 0, mktIn: 0, mktOut: 0, corIn: 0, corOut: 0 };
+    });
+  }
   // Home currency first, then the rest alphabetically: the same order as the
   // Monthly Review and the statement.
   const currencies = Object.keys(byCur).sort((a, b) => (b === state.currency) - (a === state.currency) || a.localeCompare(b));
@@ -13879,8 +14413,9 @@ function renderMonthlySummary() {
       const tip  = [`Income ${money(inc)}`, back ? `Refunds & claims ${money(back)}` : '', xIn ? `Exchanged in ${money(xIn)}` : '',
                     `Spending ${money(exp)}`, xOut ? `Exchanged out ${money(xOut)}` : '',
                     mkt ? `${t('col_market')} ${moneySigned(mkt)}` : '', cor ? `${t('col_corr')} ${moneySigned(cor)}` : ''].filter(Boolean).join(' · ');
+      const later = mk === today.slice(0, 7) ? laterText(monthScheduled(cur, mk, today), cur, mk) : '';
       return `<tr class="msum-row${open ? ' open' : ''}" role="button" tabindex="0" aria-expanded="${open}" onclick="toggleMonthDetail('${key}')" title="Show where this month's ${cur} came from and went">
-        <td><span class="msum-caret">${open ? '▾' : '▸'}</span> ${label(mk)}</td>
+        <td><span class="msum-caret">${open ? '▾' : '▸'}</span> ${label(mk)}${soFarTag(mk)}${later ? `<div class="msum-later">${esc(later)}</div>` : ''}</td>
         <td class="msum-flow"><div class="msum-bars" title="${esc(tip)}"><div>${seg(inc, 'inc')}${seg(back, 'back')}${seg(xIn, 'xch')}${seg(mktIn + corIn, 'adj')}</div><div>${seg(exp, 'exp')}${seg(xOut, 'xch')}${seg(mktOut + corOut, 'adj')}</div></div></td>
         ${amt(inc, 'msum-in')}
         ${amt(exp, 'msum-out')}
@@ -13890,7 +14425,7 @@ function renderMonthlySummary() {
         ${hasM ? adjCell(mkt) : ''}
         ${hasC ? adjCell(cor) : ''}
         ${netCell(net)}
-      </tr>${open ? `<tr class="msum-open"><td colspan="${cols}">${monthFlowDetail(cur, mk)}</td></tr>` : ''}`;
+      </tr>${open ? `<tr class="msum-open"><td colspan="${cols}">${monthFlowDetail(cur, mk, today)}</td></tr>` : ''}`;
     }).join('');
 
     const kpi = (name, value, cls) => `<div class="msum-kpi"><span>${name}</span><b class="${cls}">${value}</b></div>`;
@@ -14126,7 +14661,7 @@ function renderStatement() {
       </div>
       <div class="stmt-title">
         <div class="k">Monthly statement</div>
-        <div class="m">${label}</div>
+        <div class="m">${label}${mk === localYM() ? ` <small class="stmt-whole">· whole month</small>` : ''}</div>
         <div>Period ${fmtDate(mk + '-01')} – ${fmtDate(end)}</div>
         <div>Generated ${stamp}</div>
       </div>
@@ -14551,7 +15086,10 @@ function downloadInOut(format) {
   const st = buildStatement(from, to);
   if (!st.sections.length) { showToast('Nothing to export for this range', 'warning'); return; }
   downloadStatementFile(st, 'Money in and out', `pfmt_money_in_out_${from}_to_${to}`, format);
-  showToast(`Money in and out for ${getMonthLabel(from)} – ${getMonthLabel(to)} downloaded`, 'success');
+  const ml = mk => state.language === 'zh' ? `${Number(mk.slice(0, 4))}年${Number(mk.slice(5, 7))}月` : getMonthLabel(mk);
+  const whole = to >= localYM() ? t('toast_inout_whole') : '';
+  // One month is named once (designer-zh3, 1 Jan 2027).
+  showToast(from === to ? tFill('toast_inout_one', { month: ml(to), whole }) : tFill('toast_inout', { from: ml(from), to: ml(to), whole }), 'success');
 }
 
 function showTrendDetail(mk, cur, amt, el, prev, partial) {
@@ -14580,9 +15118,11 @@ function showTrendDetail(mk, cur, amt, el, prev, partial) {
 // not cash moving between your own accounts.
 function trendTotals(months, metric) {
   const byMonthCur = {};
+  // v2.8 (Ruling 1, K8): the month in progress is "so far": rows dated after today are left out.
+  const today = localDateStr();
   if (metric !== 'expense') {
     state.transactions.forEach(t => {
-      if (!pfmtIsEarnOrSpend(t) || t.type !== metric) return;
+      if (!pfmtIsEarnOrSpend(t) || t.type !== metric || t.date > today) return;
       const mk = t.date.slice(0, 7);
       if (!months.includes(mk)) return;
       const cur = t.currency || state.currency;
@@ -14596,9 +15136,9 @@ function trendTotals(months, metric) {
   // afterward would still be wrong whenever the payback and the spend it
   // covers sit in different categories. See curStats' matching comment.
   const spentByCat = {}, backByCat = {};
-  const bucket = (map, cur, mk) => ((map[cur] = map[cur] || {})[mk] = map[cur][mk] || {});
+  const bucket = (map, cur, mk) => ((map[cur] = map[cur] || {})[mk] = map[cur][mk] || Object.create(null));
   state.transactions.forEach(t => {
-    if (!pfmtIsEarnOrSpend(t)) return;
+    if (!pfmtIsEarnOrSpend(t) || t.date > today) return;
     const mk = t.date.slice(0, 7);
     if (!months.includes(mk)) return;
     const cur = t.currency || state.currency;
@@ -15269,18 +15809,22 @@ function buildSummary() {
   // separately, this block ignored paybacks and cross-currency exchange, so the
   // model was told an income, expense and savings rate that contradicted the
   // figures on screen and then advised against its own version of them.
+  // v2.8 (Ruling 1): the month in progress is "so far", with what later rows add named apart.
+  const soFarTx = soFarRows(monthTxns, state.filterMonth);
   const perCur = curs.map(cur => {
-    const st   = curStats(cur, monthTxns, state.filterMonth);
+    const st   = curStats(cur, soFarTx, state.filterMonth);
     const rate = st.savingsRate === null ? 'N/A' : pctText(st.savingsRate);
-    const cats = {};
-    [...new Set(monthTxns.filter(t => (t.currency||state.currency)===cur && t.type==='expense' && pfmtIsEarnOrSpend(t)).map(t => t.category))]
-      .forEach(c => { cats[c] = pfmtBudgetSpent(monthTxns, c, cur, state.filterMonth, state.currency); });
+    const later = laterText(monthScheduled(cur, state.filterMonth), cur);
+    const cats = Object.create(null);
+    [...new Set(soFarTx.filter(t => (t.currency||state.currency)===cur && t.type==='expense' && pfmtIsEarnOrSpend(t)).map(t => t.category))]
+      .forEach(c => { cats[c] = pfmtBudgetSpent(soFarTx, c, cur, state.filterMonth, state.currency); });
     const topCats = Object.entries(cats).filter(([,a])=>a>0).sort((a,b)=>b[1]-a[1]).slice(0,5)
       .map(([c,a])=>`${c} ${fmtWithCur(a,cur)}`).join(', ') || 'none';
     const exch = st.hasExchange
       ? ` Exchanged in ${fmtWithCur(st.xIn,cur)}, exchanged out ${fmtWithCur(st.xOut,cur)} (transfers between currencies, not earnings or spending).`
       : '';
-    return `${cur}: Net ${fmtSigned(st.net,cur)}, Income ${fmtWithCur(st.inc,cur)}, Expenses ${fmtWithCur(st.exp,cur)} (already net of any paybacks), Savings rate ${rate}, Daily avg so far ${fmtWithCur(st.avgDaily,cur)}.${exch} Top categories: ${topCats}`;
+    const ev = monthEveryday(cur, state.filterMonth);
+    return `${cur}: Net so far ${fmtSigned(st.net,cur)}, Income so far ${fmtWithCur(st.inc,cur)}, Expenses so far ${fmtWithCur(st.exp,cur)} (already net of any paybacks)${later ? ' (' + later + ')' : ''}, Kept ${rate} of income received, Everyday spending per day so far ${fmtWithCur(ev.perDay,cur)} (bills and repeats left out).${exch} Top categories: ${topCats}`;
   }).join(' | ') || 'no transactions this month';
   const multiNote = curs.length > 1 ? ' IMPORTANT: amounts are in multiple currencies — never add different currencies together; advise per currency.' : '';
 
@@ -17550,18 +18094,23 @@ function renderWall() {
   state.transactions.forEach(t => { if (t.date === today && t.type === 'expense' && pfmtIsEarnOrSpend(t)) { const c = t.currency || home; todayOut[c] = (todayOut[c] || 0) + t.amount; } });
   const todayCurs = curs(Object.keys(todayOut));
   const tileToday = `<div class="wt"><div class="wt-l">Spent today</div>${todayCurs.length ? todayCurs.map((c, i) => `<span class="wt-v${i ? ' sm' : ''}">${money(todayOut[c], c)}</span>`).join('') : `<span class="wt-v">${money(0, home)}</span>`}<span class="wt-s">${state.transactions.filter(t => t.date === today).length} entries today</span></div>`;
-  // This month against the same days last month
+  // This month so far, against its usual by this day (v2.8: the insight's own total line, pfmtTotalVsUsual)
   const nowCum = cumulativeSpend(m0, home, day), lastCum = cumulativeSpend(m1, home, pfmtDaysInMonth(m1));
-  const nowSpent = nowCum.length ? nowCum[nowCum.length - 1] : 0, lastSame = lastCum[Math.min(day, lastCum.length) - 1] || 0;
-  const diff = lastSame > 0 ? Math.round((nowSpent / lastSame - 1) * 100) : null;
-  const tileMonth = `<div class="wt"><div class="wt-l">Spent this month · ${home}</div><span class="wt-v">${money(nowSpent, home)}</span><span class="wt-s">${diff === null ? 'nothing by this day last month' : `${diff > 0 ? '▲' : diff < 0 ? '▼' : ''} ${Math.abs(diff)}% vs the same days last month`}</span></div>`;
+  const nowSpent = nowCum.length ? nowCum[nowCum.length - 1] : 0;
+  const fixedBy = pfmtFixedByMonth(state.bills || [], state.transactions, m0, home);   // once, for both lines (cr-1 SHOULD 4)
+  const tv = pfmtTotalVsUsual(state.transactions, m0, day, home, home, state.bills || [], fixedBy);
+  const wallLater = laterText(monthScheduled(home, m0, today), home, m0);
+  const vsLine = tv.speak ? `${tv.pct > 0 ? '▲' : '▼'} ${Math.abs(tv.pct)}% vs usual by this day (day-to-day)` : 'so far';
+  const tileMonth = `<div class="wt"><div class="wt-l">Spent this month · ${home}</div><span class="wt-v">${money(nowSpent, home)}</span><span class="wt-s">${esc(vsLine)}${wallLater && !_wallMasked ? ` · ${esc(wallLater)}` : ''}</span></div>`;
   // Budgets
   const alerts = pfmtBudgetAlerts(state.budgets, state.transactions, m0, home);
   const over = alerts.filter(a => a.level === 'over'), near = alerts.filter(a => a.level === 'near');
   const tileBudgets = `<div class="wt"><div class="wt-l">Budgets</div><span class="wt-v ${over.length ? 'neg' : ''}">${over.length} over</span><span class="wt-s">${near.length} near the line · ${state.budgets.length} set</span>`
     + (over.length ? `<div class="wt-list" style="margin-top:8px">${over.slice(0, 3).map(a => `<div><span>${esc(spendCatName(a.budget.category))}</span><span class="num">${Math.round(a.pct)}%</span></div>`).join('')}</div>` : '') + `</div>`;
   // Bills due within a week (or late)
-  const bills = pfmtBillsToRemind(state.bills || [], state.transactions, m0, today, 7, home);
+  // In the first 7 days, last month's unpaid bills are still late (Ruling 3).
+  const bills = (pfmtLateWindow(m1, today) ? pfmtBillsToRemind(state.bills || [], state.transactions, m1, today, 7, home).filter(b => b.days < 0) : [])
+    .concat(pfmtBillsToRemind(state.bills || [], state.transactions, m0, today, 7, home));
   const tileBills = `<div class="wt"><div class="wt-l">Bills this week</div><span class="wt-v">${bills.length ? bills.length + ' due' : 'All clear'}</span>`
     + (bills.length ? `<div class="wt-list" style="margin-top:8px">${bills.slice(0, 4).map(b => `<div><span>${esc(b.bill.name)}</span><span class="num">${b.days < 0 ? 'late' : b.days === 0 ? 'today' : fmtDate(b.due)}</span></div>`).join('')}</div>` : '<span class="wt-s">Nothing due in the next 7 days</span>') + `</div>`;
   // The month's curve against last month's
@@ -17573,10 +18122,11 @@ function renderWall() {
     + (nowCum.length ? `<polyline fill="none" stroke="var(--sky)" stroke-width="3" stroke-linejoin="round" points="${pts(nowCum)}"/><circle cx="${((nowCum.length - 1) / (dim - 1) * 600).toFixed(1)}" cy="${(150 - nowSpent / max * 138).toFixed(1)}" r="5" fill="var(--sky)"/>` : '')
     + `</svg><div class="wt-legend"><span><i style="background:var(--sky)"></i>This month, ${money(nowSpent, home)}</span><span><i style="background:var(--muted)"></i>Last month, ${money(lastCum[lastCum.length - 1] || 0, home)}</span></div></div>`;
   // Running high
-  const high = pfmtSpendTrends(state.transactions, m0, day, home).filter(x => x.high).slice(0, 4);
+  const high = pfmtSpendTrends(state.transactions, m0, day, home, state.bills || [], fixedBy).filter(x => x.high).slice(0, 4);
   const tileHigh = `<div class="wt"><div class="wt-l">Running high</div>${high.length ? `<div class="wt-list">${high.map(x => `<div><span>${esc(spendCatName(x.category))}</span><span class="num neg">▲ ${x.pct}%</span></div>`).join('')}</div>` : '<span class="wt-v sm">Nothing</span><span class="wt-s">Every category near its usual</span>'}</div>`;
   // Latest entries
-  const latest = state.transactions.slice().sort((a, b) => b.date.localeCompare(a.date) || String(b.created || '').localeCompare(String(a.created || ''))).filter(t => !t.transferGroup || t.type === 'expense').slice(0, 8);
+  // Latest = rows up to today (R8): a bill entered ahead is "later", not latest.
+  const latest = state.transactions.filter(t => t.date <= today).sort((a, b) => b.date.localeCompare(a.date) || String(b.created || '').localeCompare(String(a.created || ''))).filter(t => !t.transferGroup || t.type === 'expense').slice(0, 8);
   const tileFeed = `<div class="wt"><div class="wt-l">Latest</div><div class="wt-list">${latest.map(t => `<div><span>${catMark(t.category)} ${esc(t.description || catName(t))}</span><span class="num ${t.type === 'expense' && !t.transferGroup ? '' : 'pos'}">${t.transferGroup ? '⇄ ' : t.type === 'expense' ? '−' : '+'}${money(t.amount, t.currency || home)}</span></div>`).join('') || '<span class="wt-s">Nothing yet</span>'}</div></div>`;
   grid.innerHTML = tileWorth + tileToday + tileMonth + tileChart + tileBudgets + tileBills + tileHigh + tileFeed;
 }

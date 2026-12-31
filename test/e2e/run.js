@@ -22,7 +22,7 @@
  *                                          changes nothing
  *       node test/e2e/run.js --shots DIR (also save screenshots of key screens)
  *       node test/e2e/run.js --fit       (only the phone-fit audit, at every size, with a full report)
- *       node test/e2e/run.js --fit-shots DIR [--widths=320,390] [--themes=dark,light]
+ *       node test/e2e/run.js --fit-shots DIR [--widths=320,390] [--themes=dark,light] [--screens=dashboard,toast] [--lang=zh]
  *       node test/e2e/run.js --page-shots DIR [--themes=command,dark] [--pages=dashboard,accounts] [--sizes=1100x800,390x844] [--lang=zh] [--full] [--rich] [--open=WINDOW]
  *                                         (screenshots of every screen, scrolled top to bottom;
  *                                          --open=set-<group> opens a Settings tab, so use it
@@ -37,6 +37,9 @@
  *       node test/e2e/run.js --make-fixtures [--rev=4161637]
  *                                         (writes fixtures/old-book-<rev>.json for the gate)
  *       Any mode takes --rev=REV to test the app as it was at a commit.
+ *       Any mode takes --now=2027-01-01T00:01 to run every page as if the phone's
+ *                                         clock read that Singapore time (it still ticks);
+ *                                         the calendar runs keep their own fixed clock
  *       node test/e2e/run.js --pdf DIR [--backup ~/PFMT_Backups/<date> --user <id prefix>]
  *                                         (the monthly statement saved as PDF, as Print → Save as PDF
  *                                          makes it; with --backup, every month of a real book,
@@ -188,7 +191,8 @@ async function launch(chrome) {
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'pfmt-chrome-'));
   // The three --disable-…background… flags stop Chrome slowing the timers of
   // a page that isn't the front tab, which the audit's waits depend on.
-  const proc = spawn(chrome, ['--headless=new', '--disable-gpu', '--hide-scrollbars', '--remote-debugging-port=0',
+  // --mute-audio: test browsers make no sound on the team Mac (owner rule, 2026-12-31).
+  const proc = spawn(chrome, ['--headless=new', '--mute-audio', '--disable-gpu', '--hide-scrollbars', '--remote-debugging-port=0',
     '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows',
     `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check',
     ...(process.env.CI ? ['--no-sandbox'] : []), 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
@@ -235,7 +239,9 @@ async function openPage(dt, url, { width, height, mobile }, before) {
   await dt.sendWithin(30000, 'Page.enable', {}, sessionId);
   await dt.sendWithin(30000, 'Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile }, sessionId);
   // before(sessionId): set up the page before it loads (the calendar's fixed clock and time zone).
+  // Without one, --now= fixes every page's clock (Singapore time), so a gate can run as on another day.
   if (before) await before(sessionId);
+  else if (FIXED_NOW !== null) await calSetup({ now: FIXED_NOW })(dt, sessionId);
   await dt.sendWithin(30000, 'Page.navigate', { url }, sessionId);
   const evaluate = async (expression, ms = 30000) =>
     (await dt.sendWithin(ms, 'Runtime.evaluate', { expression, returnByValue: true }, sessionId)).result.value;
@@ -460,15 +466,19 @@ async function runOfflineFixes(dt, rev) {
 }
 
 // Phone fit: fit.js's audit at the common phone sizes, a phone on its side, a
-// tablet, and once in Chinese. Returns each problem with the sizes it shows at.
-// The everyday run covers the extremes: the smallest phone, a common one in
-// Chinese, and a phone on its side. --fit covers them all.
-const FIT_QUICK = ['320', '360 zh', '390', '390 command', '390 pro', '390 nebula', '844×390'];
+// tablet, and in Chinese. Returns each problem with the sizes it shows at.
+// The everyday run covers EN and 中文 at 390, 360 and 320 (320 中文 cut the Kept
+// tile's note until 1 Jan 2027), three looks at 390 and a phone on its side.
+// --fit covers them all.
+const FIT_QUICK = ['320', '320 zh', '360', '360 zh', '390', '390 zh', '390 command', '390 pro', '390 nebula', '844×390'];
 const FIT_SIZES = [
   { name: '320', query: '', size: { width: 320, height: 568, mobile: true } },
   { name: '360', query: '', size: { width: 360, height: 740, mobile: true } },
   { name: '360 zh', query: '&lang=zh', size: { width: 360, height: 740, mobile: true } },
   { name: '375', query: '', size: { width: 375, height: 667, mobile: true } },
+  // 中文 at the common phone and the smallest one (--fit, or --sizes="390 zh,320 zh"; not in the everyday run)
+  { name: '390 zh', query: '&lang=zh', size: { width: 390, height: 844, mobile: true } },
+  { name: '320 zh', query: '&lang=zh', size: { width: 320, height: 568, mobile: true } },
   { name: '390', query: '', size: { width: 390, height: 844, mobile: true } },
   { name: '390 command', query: '', theme: 'command', size: { width: 390, height: 844, mobile: true } },
   { name: '390 pro', query: '', theme: 'pro', size: { width: 390, height: 844, mobile: true } },
@@ -502,9 +512,11 @@ async function runFit(dt, url, quick, mode = '', sizes = null) {
 
 async function fitShots(dt, url, out, widths, themes) {
   const page0 = await runChecks(dt, url + '?view=fit&theme=dark', { width: 390, height: 844, mobile: true });
-  for (const width of widths) for (const theme of themes) for (const screen of page0.screens) {
+  const pickScreens = (process.argv.find(a => a.startsWith('--screens=')) || '').slice(10).split(',').filter(Boolean);
+  const lang = process.argv.includes('--lang=zh') ? '&lang=zh' : '';
+  for (const width of widths) for (const theme of themes) for (const screen of page0.screens.filter(s => !pickScreens.length || pickScreens.includes(s))) {
     const size = { width, height: width > 600 ? 390 : Math.round(width * 2.16), mobile: true };
-    const page = await openPage(dt, `${url}?view=fit&screen=${screen}&theme=${theme}`, size);
+    const page = await openPage(dt, `${url}?view=fit&screen=${screen}&theme=${theme}${lang}`, size);
     await sleep(1200);
     const [sh, ch] = await page.evaluate('(() => { const s = window.__fitScroller ? __fitScroller() : document.scrollingElement; return [s.scrollHeight, s.clientHeight]; })()') || [0, 0];
     const stops = [0];
@@ -512,7 +524,7 @@ async function fitShots(dt, url, out, widths, themes) {
     for (let i = 0; i < stops.length; i++) {
       if (i) { await page.evaluate(`__fitScroller().scrollTop = ${stops[i]}`); await sleep(150); }
       const { data } = await dt.send('Page.captureScreenshot', { format: 'png' }, page.sessionId);
-      fs.writeFileSync(path.join(out, `${width}-${theme}-${screen}-${i + 1}.png`), Buffer.from(data, 'base64'));
+      fs.writeFileSync(path.join(out, `${width}-${theme}${lang ? '-zh' : ''}-${screen}-${i + 1}.png`), Buffer.from(data, 'base64'));
     }
     await dt.send('Target.closeTarget', { targetId: page.targetId });
   }
@@ -542,6 +554,16 @@ async function runFuzz(url, first, seeds, steps, verbose) {
 // §4) before the page loads, and still ticks; the time zone is Singapore or,
 // for CAL-07, Los Angeles at the same instant.
 const CAL_NOW = Date.UTC(2026, 11, 23, 2, 0, 0);
+// --now=YYYY-MM-DDTHH:MM (Singapore time; a trailing Z or ±hh:mm is read as given): the clock
+// every other page starts from. The first of a month and the turn of the year move "so far",
+// "later this month" and the year in review, so a gate can check those days on any day.
+const FIXED_NOW = (() => {
+  const a = (process.argv.find(x => x.startsWith('--now=')) || '').slice(6);
+  if (!a) return null;
+  const ms = Date.parse(/(Z|[+-]\d\d:\d\d)$/.test(a) ? a : a + '+08:00');
+  if (!Number.isFinite(ms)) { console.error(`--now=${a}: not a date and time (use 2027-01-01T00:01)`); process.exit(2); }
+  return ms;
+})();
 const calClock = now => `(() => { const FIX = ${now}, RD = Date, T0 = RD.now();
   class D extends RD { constructor(...a) { if (a.length) super(...a); else super(FIX + (RD.now() - T0)); } static now() { return FIX + (RD.now() - T0); } }
   window.Date = D; })();`;
@@ -726,6 +748,7 @@ async function main() {
   const url = buildPage(dir, argOf('--backup'), argOf('--user'), { rev, fixture: !!fixesArg });
   chromePath = chrome;
   browser = await launch(chrome);
+  if (FIXED_NOW !== null) console.log(`clock: every page starts at ${new Date(FIXED_NOW + 8 * 3600e3).toISOString().slice(0, 16).replace('T', ' ')} Singapore time (--now)`);
 
   const runs = [
     { name: 'desktop (1440px, dark)', query: '?theme=dark', size: { width: 1440, height: 1200, mobile: false } },

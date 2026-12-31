@@ -188,7 +188,9 @@
         ok(b && b.classList.contains(st), `CAL-02: ${ds} is ${st.replace('s', 'step ')}`, b && b.className);
         ok(b && txt($('.cd-short', b)) === short && txt($('.cd-full', b)) === full, `CAL-02: ${ds} shows ${short} on a phone and ${full} on a laptop`, b && `${txt($('.cd-short', b))} / ${txt($('.cd-full', b))}`);
         ok(b && shownAmt(b) === (b.clientWidth >= 64 ? full : short), `CAL-02: ${ds}: the ${b && b.clientWidth >= 64 ? 'whole number' : 'short form'} shows in a ${b && b.clientWidth} px box`, shownAmt(b));
-        ok(b && b.getAttribute('aria-label').includes(ZH ? `支出 ${amt}` : `spent ${amt}`), `CAL-02: ${ds}'s label says the exact amount (${amt})`, b && b.getAttribute('aria-label'));
+        // v2.8: a day after today (the phone's own date: 22 Dec in Los Angeles) is spoken "scheduled".
+        const later = ds > (LA ? '2026-12-22' : '2026-12-23');
+        ok(b && b.getAttribute('aria-label').includes(later ? (ZH ? `已排定 ${amt}` : `scheduled ${amt}`) : (ZH ? `支出 ${amt}` : `spent ${amt}`)), `CAL-02: ${ds}'s label says the exact amount (${amt})${later ? ', scheduled' : ''}`, b && b.getAttribute('aria-label'));
       });
       const withAmt = $$('#txn-cal .cal-day').filter(b => $('.cd-amt', b)).map(b => b.dataset.date);
       ok(withAmt.join() === Object.keys(want).join(), 'CAL-02: every other day has no figure', withAmt.join());
@@ -202,10 +204,18 @@
       const steps = $$('#txn-cal .cal-day').filter(b => /\bs\d\b/.test(b.className)).map(b => b.className.match(/\bs(\d)\b/)[1]).join('');
       ok(steps === '43113', LA ? 'CAL-07: steps 4/3/1/1/3 with 22 days so far (A = S$94.20)' : 'CAL-02: steps 4/3/1/1/3 (A = S$90.11)', steps);
       // CAL-03: the month line
-      ok(txt($('#txn-cal .cal-spent')) === (ZH ? '支出S$2,015.00' : 'SpentS$2,015.00'), 'CAL-03: "Spent S$2,015.00"', txt($('#txn-cal .cal-spent')));
-      ok(txt($('#txn-cal .cal-recon')) === (ZH ? '每日合计 S$2,072.50 · 还款抵扣 S$57.50' : 'Days add up to S$2,072.50 · paybacks took off S$57.50'), 'CAL-03: the squaring line', txt($('#txn-cal .cal-recon')));
+      // v2.8 (Finance Manager Ruling 1): the month in progress leads with Spent so far; the Concert on 28 Dec is later this
+      // month; the squaring line stays whole month, as the day boxes are, and says so.
+      // In Los Angeles it is still 22 Dec, so the S$20.00 of 23 Dec is later too: S$1,875.00 so far, +S$140.00 later.
+      const SOFAR = LA ? 'S$1,875.00' : 'S$1,895.00', LATER = LA ? 'S$140.00' : 'S$120.00';
+      ok(txt($('#txn-cal .cal-spent')) === (ZH ? '支出 截至今天' : 'Spent so far') + SOFAR, `CAL-03 (v2.8): "Spent so far ${SOFAR}"`, txt($('#txn-cal .cal-spent')));
+      ok(txt($('#txn-cal .cal-later')) === (ZH ? `本月稍后还有 +${LATER}` : `+${LATER} later this month`), `v2.8: "+${LATER} later this month"`, txt($('#txn-cal .cal-later')));
+      ok(txt($('#txn-cal .cal-recon')) === (ZH ? '整月： 每日合计 S$2,072.50 · 还款抵扣 S$57.50 · = S$2,015.00' : 'Whole month: Days add up to S$2,072.50 · paybacks took off S$57.50 · = S$2,015.00'), 'CAL-03 (v2.8): the squaring line, whole month, = S$2,015.00', txt($('#txn-cal .cal-recon')));
+      ok(day('2026-12-28').classList.contains('is-later') && day('2026-12-28').getAttribute('aria-label').includes(ZH ? '已排定 S$120.00' : 'scheduled S$120.00') && !day(LA ? '2026-12-22' : '2026-12-23').classList.contains('is-later'),
+         'v2.8: the 28 Dec box is dashed and spoken "scheduled S$120.00"; today\'s is not', day('2026-12-28').getAttribute('aria-label'));
       showView('dashboard', document.querySelectorAll('.nav-item')[0]);
-      ok(txt($('#hero-expense')) === 'S$2,015.00' || txt($('.balance-hero')).includes('S$2,015.00'), 'CAL-03: the Dashboard tile on the same screen state reads S$2,015.00', txt($('#hero-expense')));
+      // Two currencies: the Dashboard shows a card each (the side column is hidden), as in v2.7.
+      ok(txt($('.balance-hero')).includes('−' + SOFAR) && !txt($('.balance-hero')).includes('S$2,015.00'), `CAL-03 (v2.8): the Dashboard on the same screen state reads ${SOFAR} so far`, txt($('.balance-hero')));
       if (!LA) {
         openWall();
         const tile = await until(() => $$('#wall-grid .wt').find(w => /Spent today/.test(txt(w))));
@@ -312,9 +322,13 @@
       $('#save-txn-btn').click();
       ok(await until(() => !$('#txn-modal').classList.contains('open')), 'CAL-05: Save closes the form');
       ok(await until(() => day('2026-12-05') && day('2026-12-05').getAttribute('aria-label').includes('S$112.50')), 'CAL-05: 5 Dec now S$112.50', day('2026-12-05').getAttribute('aria-label'));
-      ok(txt($('#txn-cal .cal-spent-v')) === 'S$2,025.00', 'CAL-05: the month S$2,025.00', txt($('#txn-cal .cal-spent-v')));
+      // v2.8: so far = the whole month − the rows after today (Singapore: the Concert S$120.00; Los Angeles, still 22 Dec:
+      // the Concert and what is on 23 Dec). Whole months as the Accountant's C1-C4: 2,025.00, 2,011.80, 2,025.00, 2,015.00.
+      const SF = LA ? { c1: 'S$1,885.00', c2: 'S$1,885.00', c3: 'S$1,885.00', c4: 'S$1,875.00', c1c: 188500 } : { c1: 'S$1,905.00', c2: 'S$1,891.80', c3: 'S$1,905.00', c4: 'S$1,895.00', c1c: 190500 };
+      ok(txt($('#txn-cal .cal-spent-v')) === SF.c1, `CAL-05 (v2.8): the month so far ${SF.c1} (whole S$2,025.00 − the rows after today)`, txt($('#txn-cal .cal-spent-v')));
       ok(txt($('.cal-dsum', card())) === (ZH ? '支出 S$112.50' : 'Spent S$112.50') && vis(card()), 'CAL-05: the open day list shows it at once', txt($('.cal-dsum', card())));
-      ok(Math.round(curStats('SGD', getMonthTxns('2026-12'), '2026-12').exp * 100) === 202500, 'CAL-05: the Dashboard figure is the same S$2,025.00');
+      ok(Math.round(monthStatsSoFar('SGD', '2026-12').exp * 100) === SF.c1c && Math.round(curStats('SGD', getMonthTxns('2026-12'), '2026-12').exp * 100) === 202500,
+         `CAL-05 (v2.8): the Dashboard figure is the same ${SF.c1} so far, of a whole month of S$2,025.00`);
       // In order, with no reload (spec CAL-05 as corrected; Accountant C1-C4): the S$100.00 dinner stays through the delete and Undo.
       if (PHONE) closeCalSheet(false);
       day('2026-12-23').click();
@@ -324,12 +338,12 @@
       ok(await until(() => $('#confirm-modal').classList.contains('open')), 'CAL-05: Delete asks first, over the day list');
       $('#confirm-ok-btn').click();
       ok(await until(() => day('2026-12-23') && day('2026-12-23').getAttribute('aria-label').includes('S$6.80')), 'CAL-05: after the delete 23 Dec is S$6.80', day('2026-12-23') && day('2026-12-23').getAttribute('aria-label'));
-      ok(txt($('#txn-cal .cal-spent-v')) === 'S$2,011.80', 'CAL-05 C2: the month S$2,011.80 (S$2,025.00 − S$13.20; the edit kept)', txt($('#txn-cal .cal-spent-v')));
+      ok(txt($('#txn-cal .cal-spent-v')) === SF.c2, `CAL-05 C2 (v2.8): the month so far ${SF.c2} (whole S$2,011.80 = S$2,025.00 − S$13.20; the edit kept)`, txt($('#txn-cal .cal-spent-v')));
       const undo = await until(() => $('#toast.show .toast-undo-btn'));
       ok(undo, 'CAL-05: the Undo button shows');
       if (undo) undo.click();
       ok(await until(() => day('2026-12-23') && day('2026-12-23').getAttribute('aria-label').includes('S$20.00')), 'CAL-05: after Undo 23 Dec is back to S$20.00');
-      ok(txt($('#txn-cal .cal-spent-v')) === 'S$2,025.00', 'CAL-05 C3: …and the month back to S$2,025.00 (Undo restores only the lunch)', txt($('#txn-cal .cal-spent-v')));
+      ok(txt($('#txn-cal .cal-spent-v')) === SF.c3, `CAL-05 C3 (v2.8): …and the month so far back to ${SF.c3} (whole S$2,025.00; Undo restores only the lunch)`, txt($('#txn-cal .cal-spent-v')));
       // C4: Dinner back to S$90.00 through the form again
       if (PHONE) closeCalSheet(false);
       day('2026-12-05').click();
@@ -339,8 +353,8 @@
       await until(() => $('#txn-modal').classList.contains('open'));
       const amt2 = $('#txn-amount'); amt2.value = '90'; amt2.dispatchEvent(new Event('input', { bubbles: true }));
       $('#save-txn-btn').click();
-      ok(await until(() => !$('#txn-modal').classList.contains('open') && day('2026-12-05').getAttribute('aria-label').includes('S$102.50') && txt($('#txn-cal .cal-spent-v')) === 'S$2,015.00'),
-         'CAL-05 C4: Dinner back to S$90.00: 5 Dec S$102.50, the month S$2,015.00', `${day('2026-12-05').getAttribute('aria-label')} ${txt($('#txn-cal .cal-spent-v'))}`);
+      ok(await until(() => !$('#txn-modal').classList.contains('open') && day('2026-12-05').getAttribute('aria-label').includes('S$102.50') && txt($('#txn-cal .cal-spent-v')) === SF.c4),
+         `CAL-05 C4 (v2.8): Dinner back to S$90.00: 5 Dec S$102.50, the month so far ${SF.c4} (whole S$2,015.00)`, `${day('2026-12-05').getAttribute('aria-label')} ${txt($('#txn-cal .cal-spent-v'))}`);
       // + Add for this day: the Add form, dated that day.
       if (PHONE) closeCalSheet(false);
       day('2026-12-14').click();
@@ -372,7 +386,7 @@
       const page = document.body.innerText;
       ok(!/S\$2,040\.00|S\$2,097\.50|RM2,015/.test(page), 'CAL-06: no mixed or converted total anywhere');
       $('#txn-cal .cal-curs button[data-cur="SGD"]').click();
-      ok(await until(() => txt($('#txn-cal .cal-spent-v')) === 'S$2,015.00'), 'CAL-06: SGD again');
+      ok(await until(() => txt($('#txn-cal .cal-spent-v')) === (LA ? 'S$1,875.00' : 'S$1,895.00')), 'CAL-06 (v2.8): SGD again, so far');
     });
 
     // ── CAL-07: the time zone (with &tz=la the ring check above is on 22 Dec) ──
@@ -523,7 +537,7 @@
       $('#txn-cal .cal-curs button[data-cur="MYR"]').click();
       ok(await until(() => txt($('#txn-cal .cal-spent-v')) === 'RM25.00'), 'S2: a tap on MYR still switches (one handler on the calendar)');
       setCalCur('x\'"><b id="s2-markup">');
-      ok(txt($('#txn-cal .cal-spent-v')) === 'S$2,015.00' && !document.getElementById('s2-markup'), 'S2: an unknown currency value falls back to the home currency and makes no markup');
+      ok(txt($('#txn-cal .cal-spent-v')) === (LA ? 'S$1,875.00' : 'S$1,895.00') && !document.getElementById('s2-markup'), 'S2: an unknown currency value falls back to the home currency and makes no markup');
     });
 
     // ── S3: markup typed into a description, a note and a category never becomes markup in the calendar ──

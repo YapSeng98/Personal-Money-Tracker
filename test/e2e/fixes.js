@@ -1083,7 +1083,9 @@
       // a real bill is worse than counting one twice. Each case on its own,
       // "today" being the 3rd of this month.
       const D3 = M0 + '-03', on = d => M0 + '-' + String(d).padStart(2, '0'), last = d => prevMonthKey(M0) + '-' + String(d).padStart(2, '0');
-      const bill = (name, amount, category, account, day, varies) => ({ id: 'qa-bill-' + (++qn), name, amount, currency: 'SGD', category, account, dueDay: day, amountVaries: !!varies, isActive: true, notes: '' });
+      // Set up this month (v2.8, Ruling 3): on the 3rd a bill also set up last month would be late from last month,
+      // which these pairing cases are not about (test/v28.test.js covers it).
+      const bill = (name, amount, category, account, day, varies) => ({ id: 'qa-bill-' + (++qn), name, amount, currency: 'SGD', category, account, dueDay: day, amountVaries: !!varies, isActive: true, notes: '', createdAt: M0 + '-01' });
       const repeat = (description, amount, category, account, day) => ({ id: 'qa-t-' + (++qn), date: last(day), type: 'expense', category, amount, currency: 'SGD', account,
         description, notes: '', isRecurring: true, recurringFrequency: 'monthly', nextRunDate: on(day) });
       const up = (bills, txns) => { const it = upcomingItems(bills, txns, [], D3, 'SGD', 14); return { it, names: it.map(i => `${i.kind} ${i.name} ${i.date}`), due: upcomingDue(it).SGD || 0 }; };

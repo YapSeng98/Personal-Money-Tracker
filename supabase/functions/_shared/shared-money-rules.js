@@ -109,11 +109,14 @@ function pfmtBudgetSpent(txns, category, currency, month, fallbackCur) {
 }
 // The same figure counted only up to a day of the month (that day included),
 // so a month in progress can be set beside the same days of earlier months.
-function pfmtCategorySpentTo(txns, category, currency, month, lastDay, fallbackCur) {
+// `skip` (optional) leaves some spending rows out: the v2.8 guards (G5) take
+// fixed rows and one-payment rows out of a same-day comparison. Paybacks stay.
+function pfmtCategorySpentTo(txns, category, currency, month, lastDay, fallbackCur, skip) {
   const cur  = currency || fallbackCur;
   const mine = txns.filter(function (t) {
     return t.date.slice(0, 7) === month && t.category === category &&
-           (t.currency || fallbackCur) === cur && Number(t.date.slice(8, 10)) <= lastDay;
+           (t.currency || fallbackCur) === cur && Number(t.date.slice(8, 10)) <= lastDay &&
+           !(skip && t.type === 'expense' && skip(t));
   });
   const spent = mine.filter(function (t) { return t.type === 'expense' && pfmtIsEarnOrSpend(t); })
                     .reduce(function (s, t) { return s + t.amount; }, 0);
@@ -136,22 +139,106 @@ function pfmtCategorySpentTo(txns, category, currency, month, lastDay, fallbackC
 // flagged. Flagged only when both 20% and 20 (in its own currency) above.
 const PFMT_TREND_MIN_PCT = 20;
 const PFMT_TREND_MIN_AMT = 20;
-function pfmtSpendTrends(txns, month, lastDay, fallbackCur) {
+// The total line (all spending in a currency) speaks only from 50 (G4).
+const PFMT_TOTAL_MIN_AMT = 50;
+
+// "Fixed" is stored evidence only (Finance Manager, Ruling 2, 30 Dec 2026): a
+// spending row is fixed when it ticks a bill (pfmtMatchBills, or the bill link
+// a row carries, billId) or a repeat made it (recurringSource, or the repeat's
+// own isRecurring row). Nothing is guessed from the category or the amount, and
+// nothing is stored: bill matching is recomputed, as everywhere. Returns the
+// fixed rows' ids for one month.
+function pfmtFixedRowIds(bills, txns, month, fallbackCur) {
+  const ids = Object.create(null);
+  const matched = pfmtMatchBills(bills || [], txns, month, fallbackCur);
+  Object.keys(matched).forEach(function (k) { if (matched[k]) ids[matched[k].id] = true; });
+  txns.forEach(function (t) {
+    if (t.date.slice(0, 7) !== month || t.type !== 'expense' || !pfmtIsEarnOrSpend(t)) return;
+    if (t.recurringSource || t.isRecurring || t.billId) ids[t.id] = true;
+  });
+  return ids;
+}
+// One category's spending to a day, split into its fixed part and its everyday
+// part (K3): fixed = min(spent, the fixed rows), everyday = the rest, so a
+// payback comes off everyday first and fixed + everyday = spent to the cent.
+function pfmtFixedSplit(txns, category, currency, month, lastDay, fallbackCur, fixedIds) {
+  const cur = currency || fallbackCur;
+  const spent = Math.round(pfmtCategorySpentTo(txns, category, cur, month, lastDay, fallbackCur) * 100);
+  let rows = 0;
+  txns.forEach(function (t) {
+    if (fixedIds[t.id] && t.date.slice(0, 7) === month && t.category === category &&
+        (t.currency || fallbackCur) === cur && Number(t.date.slice(8, 10)) <= lastDay) rows += Math.round(t.amount * 100);
+  });
+  const fixed = Math.min(spent, rows);
+  return { spent: spent / 100, fixed: fixed / 100, everyday: (spent - fixed) / 100 };
+}
+// G5 for a month in progress (Ruling 1 point 1 and A-M5): a same-day comparison
+// leaves out, on both sides, the fixed rows and every row of at least half the
+// category's usual whole month (the average of the 3 whole months before), so
+// rent paid on the 1st this month and the 3rd last month is never "running
+// high". A category with no usual keeps its rows: they are real new spending.
+// `rowsOf` (optional): a month's rows (pfmtMonthRows), so each sum reads one
+// month's rows instead of the whole book (cr-1 SHOULD 4); the figures are the same.
+function pfmtG5Skip(txns, category, cur, month, fallbackCur, fixedBy, rowsOf) {
+  const of = rowsOf || function () { return txns; };
+  let m = month, sum = 0;
+  for (let i = 0; i < 3; i++) { m = pfmtPrevMonth(m); sum += Math.round(pfmtCategorySpentTo(of(m, category), category, cur, m, 31, fallbackCur) * 100); }
+  const usual = sum / 3;
+  return function (t) {
+    const ids = fixedBy[t.date.slice(0, 7)];
+    return !!(ids && ids[t.id]) || (usual > 0 && Math.round(t.amount * 100) * 2 >= usual);
+  };
+}
+// A month and the 3 before it, each with its own rows in book order, read in
+// one pass over the book (cr-1 SHOULD 4: every per-category sum then reads only
+// its month's and category's rows, not the whole book; every figure is the
+// same, since each sum keeps only those rows anyway). rowsOf(m) gives a
+// month's rows, rowsOf(m, category) that category's rows in it.
+function pfmtMonthRows(txns, month) {
+  const by = Object.create(null), byCat = Object.create(null);
+  let m = month;
+  for (let i = 0; i < 4; i++) { by[m] = []; byCat[m] = Object.create(null); m = pfmtPrevMonth(m); }
+  txns.forEach(function (t) {
+    const mk = t.date.slice(0, 7), list = by[mk];
+    if (!list) return;
+    list.push(t);
+    (byCat[mk][t.category] = byCat[mk][t.category] || []).push(t);
+  });
+  return function (mk, category) {
+    if (category === undefined) return by[mk] || [];
+    return (byCat[mk] && byCat[mk][category]) || [];
+  };
+}
+function pfmtFixedByMonth(bills, txns, month, fallbackCur, rowsOf) {
+  const of = rowsOf || pfmtMonthRows(txns, month);
+  const by = Object.create(null);
+  let m = month;
+  for (let i = 0; i < 4; i++) { by[m] = pfmtFixedRowIds(bills, of(m), m, fallbackCur); m = pfmtPrevMonth(m); }
+  return by;
+}
+// `bills` (optional) lets the fixed rows be found; without it only repeats are fixed.
+// `fixedBy` (optional): pfmtFixedByMonth for this month, worked out once by the
+// caller and shared with pfmtTotalVsUsual (cr-1 SHOULD 4).
+function pfmtSpendTrends(txns, month, lastDay, fallbackCur, bills, fixedBy) {
   const whole = lastDay >= pfmtDaysInMonth(month);
   const keys = {};
   txns.forEach(function (t) {
     if (t.type === 'expense' && pfmtIsEarnOrSpend(t)) keys[(t.currency || fallbackCur) + '|' + t.category] = true;
   });
+  const of = pfmtMonthRows(txns, month);
+  const fixed = whole ? null : (fixedBy || pfmtFixedByMonth(bills, txns, month, fallbackCur, of));
   const out = [];
   Object.keys(keys).forEach(function (k) {
     const cur = k.slice(0, k.indexOf('|')), cat = k.slice(k.indexOf('|') + 1);
-    const now = pfmtCategorySpentTo(txns, cat, cur, month, lastDay, fallbackCur);
+    // Whole months compare whole with whole; a month in progress leaves out what G5 names.
+    const skip = whole ? null : pfmtG5Skip(txns, cat, cur, month, fallbackCur, fixed, of);
+    const now = pfmtCategorySpentTo(of(month, cat), cat, cur, month, lastDay, fallbackCur, skip);
     const past = [];
     let m = month;
     for (let i = 0; i < 3; i++) {
       m = pfmtPrevMonth(m);
       const dim = pfmtDaysInMonth(m);
-      past.push(pfmtCategorySpentTo(txns, cat, cur, m, whole ? dim : Math.min(lastDay, dim), fallbackCur));
+      past.push(pfmtCategorySpentTo(of(m, cat), cat, cur, m, whole ? dim : Math.min(lastDay, dim), fallbackCur, skip));
     }
     if (past.filter(function (v) { return v > 0; }).length < 2) return;
     const usual = Math.round((past[0] + past[1] + past[2]) / 3 * 100) / 100;
@@ -161,6 +248,41 @@ function pfmtSpendTrends(txns, month, lastDay, fallbackCur) {
                high: pct >= PFMT_TREND_MIN_PCT && now - usual >= PFMT_TREND_MIN_AMT });
   });
   return out.sort(function (a, b) { return b.pct - a.pct || (a.category < b.category ? -1 : 1); });
+}
+
+// The total line: one currency's spending to a day against its usual by that
+// day (the average of the 3 months before, each to the same day; whole months
+// against whole). G3: a usual needs spending in at least 2 of those months.
+// G4: news only at 20% and 50 or more. G5 as the category lines, on both sides.
+// `now` is the full Spent to that day (the line always states it); `cmp` is
+// what was compared. The insight and the Wall both read this one function.
+function pfmtTotalVsUsual(txns, month, lastDay, cur, fallbackCur, bills, fixedBy) {
+  const whole = lastDay >= pfmtDaysInMonth(month);
+  const months = [month];
+  for (let i = 0; i < 3; i++) months.push(pfmtPrevMonth(months[i]));
+  const of = pfmtMonthRows(txns, month);
+  const cats = Object.create(null);
+  months.forEach(function (mk) {
+    of(mk).forEach(function (t) {
+      if (t.type === 'expense' && pfmtIsEarnOrSpend(t) && (t.currency || fallbackCur) === cur) cats[t.category] = true;
+    });
+  });
+  const fixed = whole ? null : (fixedBy || pfmtFixedByMonth(bills, txns, month, fallbackCur, of));
+  const dayOf = function (mk) { const d = pfmtDaysInMonth(mk); return whole ? d : Math.min(lastDay, d); };
+  let full = 0, cmp = 0;
+  const past = [0, 0, 0];
+  Object.keys(cats).forEach(function (cat) {
+    const skip = whole ? null : pfmtG5Skip(txns, cat, cur, month, fallbackCur, fixed, of);
+    full += Math.round(pfmtCategorySpentTo(of(month, cat), cat, cur, month, dayOf(month), fallbackCur) * 100);
+    cmp += Math.round(pfmtCategorySpentTo(of(month, cat), cat, cur, month, dayOf(month), fallbackCur, skip) * 100);
+    for (let i = 1; i <= 3; i++) past[i - 1] += Math.round(pfmtCategorySpentTo(of(months[i], cat), cat, cur, months[i], dayOf(months[i]), fallbackCur, skip) * 100);
+  });
+  const real = past.filter(function (v) { return v > 0; }).length >= 2;
+  const usual = Math.round((past[0] + past[1] + past[2]) / 3);
+  const pct = real && usual > 0 ? Math.round((cmp / usual - 1) * 100) : null;
+  const speak = pct !== null && Math.abs(pct) >= PFMT_TREND_MIN_PCT && Math.abs(cmp - usual) >= PFMT_TOTAL_MIN_AMT * 100;
+  return { cur: cur, month: month, day: dayOf(month), whole: whole, now: full / 100, cmp: cmp / 100,
+           usual: usual / 100, past: past.map(function (v) { return v / 100; }), pct: pct, speak: speak };
 }
 
 // Last month's unspent room, for budgets with rollover switched on. Capped at
@@ -299,18 +421,25 @@ function pfmtMatchBills(bills, txns, month, fallbackCur) {
 
 // 'paid' | 'overdue' | 'due' | 'upcoming' | 'missed' | 'notyet'.
 // A month that has already ended and never got a matching transaction reads as
-// 'missed' when you page back to it; the month in progress always starts clean,
-// because nothing about a bill is carried forward. A month before the bill was
+// 'missed' when you page back to it, except in the first 7 days of the next
+// month (PFMT_LATE_WINDOW_DAYS), when last month's unpaid bill is still
+// 'overdue' (Ruling 3, 30 Dec 2026): a bill due on its month's last day can
+// only be late in the next month, and it gets that one week to be paid. Nothing
+// else about a bill is carried forward. A month before the bill was
 // set up, with no payment for it, is 'notyet' (B-11): a phone bill added in
 // December was never missed in June. A matching payment still wins: created_at
 // can be later than the real start (an import or a restore), and the book is
 // the evidence.
+const PFMT_LATE_WINDOW_DAYS = 7;
+function pfmtLateWindow(month, today) {
+  return month === pfmtPrevMonth(today.slice(0, 7)) && Number(today.slice(8, 10)) <= PFMT_LATE_WINDOW_DAYS;
+}
 function pfmtBillStatus(bill, matched, month, today) {
   if (matched) return 'paid';
   const made = pfmtSetUpMonth(bill);
   if (made && month < made) return 'notyet';
   const thisMonth = today.slice(0, 7);
-  if (month < thisMonth) return 'missed';
+  if (month < thisMonth) return pfmtLateWindow(month, today) ? 'overdue' : 'missed';
   if (month > thisMonth) return 'upcoming';
   return pfmtBillDueDate(bill, month) < today ? 'overdue' : 'due';
 }
@@ -322,11 +451,48 @@ function pfmtDaysUntil(dateStr, today) {
 
 // Unpaid bills close enough to due to be worth a message, soonest first.
 // Anything already late is included, however late it is.
+// Last month's late bill, in days 1–7 (Ruling 3), clears once the book has a
+// matching payment for it (Finance Manager, ruling 2 on cr-1 SHOULD 1). Which
+// bill that payment ticks does not change. A payment matches when all five hold:
+//   1. the bill's currency and category, and its account if it has one;
+//   2. a real spending row: not a transfer leg, market move or correction, and
+//      not added by a repeat;
+//   3. a fixed bill: the matcher's own amount tolerance, max(1, 2%); a bill whose
+//      amount varies: a name match (the description is the bill's name, or one
+//      contains the other);
+//   4. dated the 1st–7th of this month, and nearer last month's due date than
+//      this month's, in whole days (a tie is this month's);
+//   5. it ticks no other bill this month.
+function pfmtLatePaid(bill, txns, month, today, fallbackCur, matchedNow) {
+  const thisMonth = today.slice(0, 7), cur = bill.currency || fallbackCur;
+  const dueLast = pfmtBillDueDate(bill, month), dueThis = pfmtBillDueDate(bill, thisMonth);
+  const norm = function (x) { return String(x || '').normalize('NFKC').toLowerCase().replace(/\s+/g, ' ').trim(); };
+  const ticksOther = function (t) {
+    return Object.keys(matchedNow).some(function (id) { return id !== String(bill.id) && matchedNow[id] && matchedNow[id].id === t.id; });
+  };
+  return txns.some(function (t) {
+    if (t.type !== 'expense' || !pfmtIsEarnOrSpend(t) || t.recurringSource) return false;
+    if ((t.currency || fallbackCur) !== cur || t.category !== bill.category || (bill.account && t.account !== bill.account)) return false;
+    if (t.date.slice(0, 7) !== thisMonth || Number(t.date.slice(8, 10)) > PFMT_LATE_WINDOW_DAYS) return false;
+    if (bill.amountVaries) {
+      const n = norm(bill.name), d = norm(t.description);
+      if (!n || !d || !(n === d || n.indexOf(d) >= 0 || d.indexOf(n) >= 0)) return false;
+    } else if (!(Math.abs(t.amount - bill.amount) <= Math.max(1, Math.abs(bill.amount) * 0.02))) return false;
+    if (!(Math.abs(pfmtDaysUntil(t.date, dueLast)) < Math.abs(pfmtDaysUntil(dueThis, t.date)))) return false;
+    return !ticksOther(t);
+  });
+}
 function pfmtBillsToRemind(bills, txns, month, today, leadDays, fallbackCur) {
   const matched = pfmtMatchBills(bills, txns, month, fallbackCur);
+  const late = pfmtLateWindow(month, today);
+  const matchedNow = late ? pfmtMatchBills(bills, txns, today.slice(0, 7), fallbackCur) : null;
   const out = [];
   bills.filter(function (b) { return b.isActive !== false; }).forEach(function (b) {
     if (matched[b.id]) return;
+    // A bill set up after this month was never due in it (B-11, Ruling 3).
+    const made = pfmtSetUpMonth(b);
+    if (made && month < made) return;
+    if (late && pfmtLatePaid(b, txns, month, today, fallbackCur, matchedNow)) return;
     const due  = pfmtBillDueDate(b, month);
     const days = pfmtDaysUntil(due, today);
     if (days <= leadDays) out.push({ bill: b, due: due, days: days });
@@ -362,5 +528,11 @@ export {
   pfmtMatchBills,
   pfmtBillStatus,
   pfmtDaysUntil,
-  pfmtBillsToRemind
+  pfmtBillsToRemind,
+  PFMT_TOTAL_MIN_AMT,
+  pfmtFixedRowIds,
+  pfmtFixedSplit,
+  pfmtTotalVsUsual,
+  PFMT_LATE_WINDOW_DAYS,
+  pfmtLateWindow
 };

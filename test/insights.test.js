@@ -42,6 +42,7 @@ function extract(name) {
 }
 const NAMES = ['PFMT_CLAIMS_CATEGORY', 'pfmtIsFlow', 'PFMT_MARKET_CATEGORY', 'PFMT_CORRECTION_CATEGORY', 'pfmtAdjustKind', 'pfmtIsEarnOrSpend', 'pfmtPaybackOffsets', 'pfmtNetSpent', 'pfmtPrevMonth', 'pfmtDaysInMonth', 'pfmtBudgetSpent',
   'pfmtCategorySpentTo', 'PFMT_TREND_MIN_PCT', 'PFMT_TREND_MIN_AMT', 'pfmtSpendTrends', 'budgetSuggestions',
+  'pfmtSetUpMonth', 'pfmtMatchBills', 'pfmtFixedRowIds', 'pfmtG5Skip', 'pfmtMonthRows', 'pfmtFixedByMonth',
   'txnBalanceEffect', 'effectiveBal', 'balanceOn', 'yearReview'];
 const state = { currency: 'SGD', transactions: [], accounts: [] };
 const API = new Function('state', NAMES.map(extract).join('\n') + `; return {${NAMES.join(',')}};`)(state);
@@ -106,11 +107,12 @@ function book() {
 }
 
 // ── the long way ──
-function spentTo(txns, cat, cur, mk, lastDay) {
+// `skip` (v2.8, G5) leaves some spending rows out of a same-day comparison; paybacks stay.
+function spentTo(txns, cat, cur, mk, lastDay, skip) {
   let s = 0, b = 0;
   txns.forEach(t => {
     if (t.date.slice(0, 7) !== mk || t.category !== cat || (t.currency || 'SGD') !== cur || +t.date.slice(8, 10) > lastDay) return;
-    if (t.type === 'expense' && !t.transferGroup) s += t.amount;
+    if (t.type === 'expense' && !t.transferGroup && !(skip && skip(t))) s += t.amount;
     if (t.type === 'payback' && t.category !== 'Claims') b += t.amount;
   });
   // B-39: never below zero; the extra is a refund, not negative spending.
@@ -146,10 +148,19 @@ for (let run = 0; run < RUNS; run++) {
     const keys = new Set(B.txns.filter(t => t.type === 'expense' && !t.transferGroup).map(t => t.currency + '|' + t.category));
     keys.forEach(k => {
       const [cur, cat] = k.split('|');
-      const now = spentTo(B.txns, cat, cur, mk, lastDay);
+      // v2.8 G5 (FM 30 Dec): a month in progress leaves out, on both sides, repeat rows (fixed; these books have no
+      // bills) and every row of at least half the category's usual whole month (the 3 whole months before, averaged).
+      let skip = null;
+      if (!whole) {
+        let m3 = mk, sum = 0;
+        for (let i = 0; i < 3; i++) { m3 = prevM(m3); sum += Math.round(spentTo(B.txns, cat, cur, m3, 31) * 100); }
+        const usualWhole = sum / 3;
+        skip = t => !!(t.recurringSource || t.isRecurring) || (usualWhole > 0 && Math.round(t.amount * 100) * 2 >= usualWhole);
+      }
+      const now = spentTo(B.txns, cat, cur, mk, lastDay, skip);
       const past = [];
       let m = mk;
-      for (let i = 0; i < 3; i++) { m = prevM(m); past.push(spentTo(B.txns, cat, cur, m, whole ? dim(m) : Math.min(lastDay, dim(m)))); }
+      for (let i = 0; i < 3; i++) { m = prevM(m); past.push(spentTo(B.txns, cat, cur, m, whole ? dim(m) : Math.min(lastDay, dim(m)), skip)); }
       if (past.filter(v => v > 0).length < 2) return;
       const usual = r2((past[0] + past[1] + past[2]) / 3);
       const pct = Math.round((now / usual - 1) * 100);
@@ -182,10 +193,12 @@ for (let run = 0; run < RUNS; run++) {
     const last = year === 2026 ? 11 : 12;
     const months = Array.from({ length: last }, (_, i) => `${year}-${String(i + 1).padStart(2, '0')}`);
     ok(r.months.length === last && r.end === (year === 2026 ? today : '2025-12-31'), 'year: a year in progress runs to today; a past year to 31 Dec');
+    // v2.8 (Ruling 1): the year in progress counts rows dated up to today; a row entered ahead is "later".
+    const upTo = B.txns.filter(t => t.date <= r.end);
     B.curs.forEach(cur => {
       const x = r.byCur[cur];
-      const income = r2(B.txns.filter(t => t.type === 'income' && !t.transferGroup && t.currency === cur && months.includes(t.date.slice(0, 7))).reduce((s, t) => s + t.amount, 0));
-      const perMonth = months.map(mk => r2(B.cats.reduce((s, c) => s + spentTo(B.txns, c, cur, mk, 31), 0)));
+      const income = r2(upTo.filter(t => t.type === 'income' && !t.transferGroup && t.currency === cur && months.includes(t.date.slice(0, 7))).reduce((s, t) => s + t.amount, 0));
+      const perMonth = months.map(mk => r2(B.cats.reduce((s, c) => s + spentTo(upTo, c, cur, mk, 31), 0)));
       const spent = r2(perMonth.reduce((a, b) => a + b, 0));
       ok(x && near(x.income, income), 'year: income is every income row of the year (transfers left out)', `${cur} ${year}: ${x && x.income} vs ${income}`);
       ok(x && near(x.spent, spent) && x.months.every((v, i) => near(v, perMonth[i])), 'year: spending month by month, net of paybacks the way budgets count it', `${cur} ${year}: ${x && x.spent} vs ${spent}`);

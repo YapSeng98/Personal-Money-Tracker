@@ -638,7 +638,9 @@ old-data gate run before every push: it loads books saved by earlier versions
 (`test/e2e/fixtures/old-book-<commit>.json`, one per release from 4161637 to
 7cf5f64) and checks they show the same figures, except where a fix was meant to
 change them. `--rev=<commit>` runs the app as it was at that commit, and
-`--make-fixtures` writes a new old book.
+`--make-fixtures` writes a new old book. Any mode takes `--now=2027-01-01T00:01`
+to run every page as if the phone's clock read that Singapore time, so the first
+of a month and the turn of the year can be checked on any day.
 
 **Each person sees only their own data.** `test/live/two-accounts.mjs` runs
 against the live project with two throwaway test accounts (never a real one)

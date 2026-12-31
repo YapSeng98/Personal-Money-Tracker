@@ -23,6 +23,10 @@
     state.transactions.unshift(long,
       tx(M0 + '-04', 'income', 'Salary', 123456.78, 'USDT', 'Binance Spot Wallet', 'Crypto payout'),
       tx(M0 + '-05', 'expense', 'Transfer', 300, 'SGD', 'DBS Checking', 'To an account that was deleted', { transferGroup: 'tg_broken' }));
+    // Booked ahead on the month's last day, so every screen's "+S$… later this month" line is
+    // measured on every day but the last (the rows above are later only on the 1st to the 4th).
+    const lastDay = `${M0}-${String(pfmtDaysInMonth(M0)).padStart(2, '0')}`;
+    if (lastDay > localDateStr()) state.transactions.push(tx(lastDay, 'expense', 'Health', 12345.67, 'SGD', 'DBS Checking', 'Dental implant, booked ahead'));
     state.bills = [
       { id: 'b1', name: 'Netflix', amount: 19.98, currency: 'SGD', category: 'Entertainment', account: 'DBS Checking', dueDay: 5, amountVaries: false, isActive: true, notes: '' },
       { id: 'b2', name: 'Town Council Service & Conservancy Charges', amount: 1234.5, currency: 'SGD', category: 'Bills', account: 'OCBC 360 Joint Account with Mum', dueDay: 28, amountVaries: true, isActive: true, notes: '' },
@@ -75,6 +79,8 @@
     const txnType = type => { openTxnModal(); setType(type, $('#tab-' + type)); };
     const SCREENS = {
       'dashboard': () => showView('dashboard'),
+      // Home on the month in progress (the book opens on last month): "so far" tags and "later this month" lines (v2.8).
+      'dashboard-this-month': () => { state.filterMonth = M0; showView('dashboard'); },
       // Notes first, so the transaction list and every later screen also carry long notes.
       'notes': () => {
         const notes = ['Dinner with the team, split four ways; Mei and Arjun still owe their share #split',
@@ -191,6 +197,12 @@
       'statement': () => openStatement(M1),
       'import-start': () => { showView('transactions'); openImport(); },
       'import-file': async () => { showView('transactions'); openImport(); await loadImportFile({ name: 'DBS statement with a long file name.csv', text: async () => csv }); },
+      // v2.8 中文 lines (designer-zh3): Home's bills line with a late bill that has a long name (due on the 1st, so it is late
+      // on every day but the 1st, when last month's is), and the In & Out download message over 12 months, the file save stubbed.
+      'dashboard-bill-late': () => { state.bills.push({ id: 'fit-late', name: 'Town Council Service & Conservancy Charges', amount: 88.8, currency: 'SGD', category: 'Bills',
+        account: 'DBS Checking', dueDay: 1, amountVaries: false, isActive: true, notes: '', createdAt: '2020-01-01' }); state.filterMonth = M0; showView('dashboard'); },
+      'toast-inout': () => { showView('transactions'); const real = downloadBlob, keep = state.trendMonths; downloadBlob = () => {}; state.trendMonths = 12;
+        try { downloadInOut('csv'); } finally { downloadBlob = real; state.trendMonths = keep; } },
       'toast': () => { showView('transactions'); undoToast('Deleted “Annual family health insurance premium” (S$12,345.67)', () => {}, () => {}, 60000); },
       'sign-in': () => login('login'),
       'register': () => login('register'),
@@ -206,11 +218,13 @@
       $('#login-overlay').style.display = 'none';
       const toast = $('#toast'); if (toast) toast.classList.remove('show');
       $('#update-bar').hidden = true;
+      state.bills = state.bills.filter(b => b.id !== 'fit-late');
       if (state.transactions.some(t => /^fit-(rep|owe)-/.test(String(t.id)))) state.transactions = state.transactions.filter(t => !/^fit-(rep|owe)-/.test(String(t.id)));
       state.savedSearches = []; state.repeatDismissed = []; state.notes = [];
       if (typeof setSettingsGroup === 'function') setSettingsGroup('account');
       if (typeof cancelPlanEdit === 'function' && _planEditing) cancelPlanEdit();
       if ($('#filter-period').value || $('#filter-min').value) clearFilters();
+      state.filterMonth = M1;
       stopWall();
       $$('.main, .modal-backdrop, .modal').forEach(el => { el.scrollTop = 0; el.scrollLeft = 0; });
     };
@@ -335,6 +349,8 @@
             const lines = new Set([...w.getClientRects()].filter(r => r.width > 0.5).map(r => Math.round(r.top)));
             if (lines.size > 1) { add('word split across lines', el, `“${m[0]}” in a ${Math.round(el.getBoundingClientRect().width)}px box`); break; }
           }
+          // The "so far" tag beside a figure moves as one: 截至今天 was split 截至 / 今天 under the S$ figure at 390 (QA, 1 Jan 2027).
+          if (el.closest('.so-far') && new Set(rects.map(r => Math.round(r.top))).size > 1) add('word split across lines', el, `the tag “${n.nodeValue.trim()}” in a ${Math.round(el.getBoundingClientRect().width)}px box`);
         }
         const size = parseFloat(own.fontSize);
         if (size < 10) add('text under 10px', el, size + 'px');

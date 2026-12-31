@@ -32,6 +32,7 @@ const SUITES = [
   'wave1.test.js',               // Easy to use wave 1 and D-34: the version, What's new, the Updated card, and the bump check
   'release1.test.js',            // Release 1: two tabs share one device copy, edits send only what changed, own caches only, plain-text confirms
   'calendar.test.js',            // the month calendar: day Spent, the month line, steps, box text, dates, time zone, storage
+  'v28.test.js',                 // v2.8 honest figures: so far + scheduled, Net so far, fixed and everyday, pace, G5, chip, Kept, shares, S6
   'pfmt-notify.test.mjs',        // the alerts Edge Function, under a stubbed Deno
   'pfmt-telegram.test.mjs'       // quick add from Telegram: reading a message, the webhook, undo, setup
 ];

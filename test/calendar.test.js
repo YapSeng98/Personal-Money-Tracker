@@ -57,7 +57,7 @@ function extract(name) {
 
 const NEEDED = ['PFMT_CLAIMS_CATEGORY', 'pfmtIsFlow', 'PFMT_MARKET_CATEGORY', 'PFMT_CORRECTION_CATEGORY', 'pfmtAdjustKind', 'pfmtIsEarnOrSpend',
   'pfmtPaybackOffsets', 'pfmtNetSpent', 'paybackOffsets', 'isFlow', 'legsByGroup', 'transferPartner', 'isCrossCurrencyLeg', 'isAssetGroup',
-  'localYM', 'localDateStr', 'daysInMonth', 'daysSoFarIn', 'pfmtDaysInMonth', 'sortTxnsDesc', 'getMonthTxns', 'curStats', 'CUR_SYM', 'fmtWithCur'];
+  'localYM', 'localDateStr', 'daysInMonth', 'daysSoFarIn', 'pfmtDaysInMonth', 'sortTxnsDesc', 'getMonthTxns', 'curStats', 'CUR_SYM', 'fmtWithCur', 'soFarRows'];
 const CAL = ['isDaySpending', 'calCents', 'calWeekday', 'calAddMonth', 'calStepDate', 'calShort', 'calFull', 'calStep', 'calMonthModel', 'calMonthLine',
   'CAL_DATE_WORDS', 'calZh', 'calMonthName', 'calDayTitle', 'calDayLong', 'TRANSLATIONS', 't', 'tFill'];
 const missing = [];

@@ -45,8 +45,9 @@ function extract(name) {
   throw new Error(`could not find ${name} in index.html`);
 }
 const RULES = HTML.slice(HTML.indexOf('/* ═══════════════ PFMT SHARED MONEY RULES — v1 — BEGIN'), HTML.indexOf('/* ═══════════════ PFMT SHARED MONEY RULES — v1 — END'));
-const NAMES = ['CUR_SYM', 'nextMonthKey', 'monthsEndingAt', 'shortMoney', 'budgetPace', 'proMovers', 'addDaysStr', 'recurDate', 'recurNextAfter', 'upcomingItems', 'upcomingDue', 'spendVsLastMonth', 'goalPace'];
-const API = new Function(RULES + NAMES.map(extract).join('\n') + `; return {${NAMES.join(',')}, pfmtDaysInMonth, pfmtPrevMonth};`)();
+// TRANSLATIONS, t and tFill: Next 14 days names last month's late bill in the page's language (v2.8 round 2).
+const NAMES = ['CUR_SYM', 'nextMonthKey', 'monthsEndingAt', 'shortMoney', 'budgetPace', 'proMovers', 'addDaysStr', 'recurDate', 'recurNextAfter', 'upcomingItems', 'upcomingDue', 'spendVsLastMonth', 'goalPace', 'TRANSLATIONS', 't', 'tFill'];
+const API = new Function('state', RULES + NAMES.map(extract).join('\n') + `; return {${NAMES.join(',')}, pfmtDaysInMonth, pfmtPrevMonth};`)({ language: 'en' });
 const { budgetPace, proMovers, upcomingItems, upcomingDue, monthsEndingAt, shortMoney, spendVsLastMonth, goalPace, pfmtDaysInMonth, pfmtPrevMonth } = API;
 
 let seed = Number(process.env.SEED) || 20261129;
@@ -84,18 +85,28 @@ for (let run = 0; run < 40; run++) {
   const dim = pfmtDaysInMonth(month);
   const lastDay = today.slice(0, 7) === month ? +today.slice(8) : today.slice(0, 7) > month ? dim : 0;
   const total = r2(mine.reduce((s, b) => s + b.amount, 0));
-  const spentTo = d => r2(cats.reduce((s, c) => {
+  const spentToCat = (c, d) => {
     const rows = txns.filter(t => t.date.slice(0, 7) === month && t.category === c && (t.currency || 'SGD') === cur && +t.date.slice(8) <= d);
     const out = rows.filter(t => t.type === 'expense' && !t.transferGroup).reduce((a, t) => a + t.amount, 0);
     const back = rows.filter(t => t.type === 'payback' && t.category !== 'Claims').reduce((a, t) => a + t.amount, 0);
-    return s + (r2(Math.max(0, out - back)));
-  }, 0));
+    return r2(Math.max(0, out - back));
+  };
+  const spentTo = d => r2(cats.reduce((s, c) => s + spentToCat(c, d), 0));
   const want = Array.from({ length: lastDay }, (_, i) => spentTo(i + 1));
   const got = p.days.map(d => d.spent);
   ok(JSON.stringify(got) === JSON.stringify(want), 'pace: each day is what the budgeted categories cost up to it', `run ${run}: ${got.slice(0, 5)} vs ${want.slice(0, 5)}`);
   ok(p.total === total && p.dim === dim && p.lastDay === lastDay, 'pace: the budget, the month length and the days so far', `run ${run}: ${p.total}/${total} ${p.lastDay}/${lastDay}`);
-  const pace = r2(total * lastDay / dim), spent = lastDay ? want[want.length - 1] : 0;
-  ok(p.pace === pace && p.spent === spent && p.diff === r2(pace - spent), 'pace: the even pace to today, and how far under or over it', `run ${run}`);
+  // v2.8 (Ruling 2): the pace runs on the room left after fixed spending and what is still to go out this month.
+  // These books have no bills or repeats, so nothing is fixed; in the month in progress the rows dated after
+  // today are still to go out, and they take up each budget's room first (never more than its limit).
+  const c100 = v => Math.round(v * 100);
+  const room = mine.reduce((s, b) => {
+    const whole = cats.includes(b.category) && today.slice(0, 7) <= month
+      ? c100(spentToCat(b.category, 31)) - c100(spentToCat(b.category, lastDay)) : 0;
+    return s + c100(b.amount) - Math.min(c100(b.amount), Math.max(0, whole));
+  }, 0);
+  const pace = Math.round(room * lastDay / dim) / 100, spent = lastDay ? want[want.length - 1] : 0;
+  ok(p.pace === pace && p.spent === spent && p.diff === r2(pace - spent), 'pace: the even pace on the room left, to today, and how far under or over it', `run ${run}: ${p.pace}/${pace} ${p.spent}/${spent}`);
 }
 
 // ── Movers ──
@@ -103,18 +114,26 @@ for (let run = 0; run < 30; run++) {
   const txns = randomBook(400), cur = pick(CURS), month = '2026-11', today = pick(['2026-11-10', '2026-11-30', '2026-12-05']);
   const got = proMovers(txns, cur, month, today, 'SGD');
   const day = today.slice(0, 7) === month ? +today.slice(8) : 30;
-  const spent = (c, mk, d) => {
+  const spent = (c, mk, d, skip) => {
     const rows = txns.filter(t => t.date.slice(0, 7) === mk && t.category === c && (t.currency || 'SGD') === cur && +t.date.slice(8) <= d);
-    const out = rows.filter(t => t.type === 'expense' && !t.transferGroup).reduce((a, t) => a + t.amount, 0);
+    const out = rows.filter(t => t.type === 'expense' && !t.transferGroup && !(skip && skip(t))).reduce((a, t) => a + t.amount, 0);
     const back = rows.filter(t => t.type === 'payback' && t.category !== 'Claims').reduce((a, t) => a + t.amount, 0);
     return r2(Math.max(0, out - back));
   };
   const want = [];
   CATS.forEach(c => {
     if (!txns.some(t => t.type === 'expense' && !t.transferGroup && t.category === c && (t.currency || 'SGD') === cur)) return;
-    const now = spent(c, month, day);
+    // v2.8 G5: a month in progress leaves out, on both sides, every row of at least half the category's usual
+    // whole month (3 whole months before, averaged); these books have no bills or repeats to count as fixed.
+    let skip = null;
+    if (day < 30) {
+      let m3 = month, sum = 0;
+      for (let i = 0; i < 3; i++) { m3 = pfmtPrevMonth(m3); sum += Math.round(spent(c, m3, 31) * 100); }
+      skip = t => sum > 0 && Math.round(t.amount * 100) * 2 >= sum / 3;
+    }
+    const now = spent(c, month, day, skip);
     let m = month; const past = [];
-    for (let i = 0; i < 3; i++) { m = pfmtPrevMonth(m); past.push(spent(c, m, day >= 30 ? pfmtDaysInMonth(m) : Math.min(day, pfmtDaysInMonth(m)))); }
+    for (let i = 0; i < 3; i++) { m = pfmtPrevMonth(m); past.push(spent(c, m, day >= 30 ? pfmtDaysInMonth(m) : Math.min(day, pfmtDaysInMonth(m)), skip)); }
     if (past.filter(v => v > 0).length < 2) return;
     const usual = r2((past[0] + past[1] + past[2]) / 3);
     if (!(usual > 0)) return;

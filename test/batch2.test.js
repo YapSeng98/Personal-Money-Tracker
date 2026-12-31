@@ -36,7 +36,7 @@ const NAMES = [
   // shared money rules
   'PFMT_CLAIMS_CATEGORY', 'pfmtIsFlow', 'PFMT_MARKET_CATEGORY', 'PFMT_CORRECTION_CATEGORY', 'pfmtAdjustKind', 'pfmtIsEarnOrSpend',
   'pfmtPaybackOffsets', 'pfmtNetSpent', 'pfmtCategoryLabel', 'spendCatName', 'pfmtPrevMonth', 'pfmtSetUpMonth', 'pfmtDaysInMonth', 'pfmtBudgetSpent',
-  'pfmtCategorySpentTo', 'pfmtBudgetRollover', 'pfmtBudgetLimit', 'pfmtBillDueDate', 'pfmtMatchBills', 'pfmtBillStatus', 'pfmtDaysUntil', 'pfmtBillsToRemind',
+  'pfmtCategorySpentTo', 'pfmtBudgetRollover', 'pfmtBudgetLimit', 'pfmtBillDueDate', 'pfmtMatchBills', 'pfmtBillStatus', 'pfmtDaysUntil', 'pfmtBillsToRemind', 'pfmtLatePaid', 'PFMT_LATE_WINDOW_DAYS', 'pfmtLateWindow',
   'TRANSLATIONS', 't', 'tFill',
   // the page
   'CUR_SYM', 'fmtWithCur', 'fmtSigned', 'CUR_DECIMALS', 'curDecimals', 'roundAmount', 'calcAmount', 'amountSaved', 'fillAmountBox',
@@ -156,7 +156,9 @@ group('B-08 — Next 14 days: each repeat date, and a bill-and-repeat pair once'
     isRecurring: true, recurringFrequency: 'weekly', nextRunDate: '2026-12-14' });
   const netflixRow = txn({ description: 'Netflix', category: 'Bills', amount: 19.98, date: '2026-11-15',
     isRecurring: true, recurringFrequency: 'monthly', nextRunDate: '2026-12-15' });
-  const netflixBill = { id: 'nb', name: 'Netflix', amount: 19.98, currency: 'SGD', category: 'Bills', dueDay: 15 };
+  // Set up in December (v2.8, Ruling 3): on 7 Dec a bill also set up for November would be late from November,
+  // which these December pairing checks are not about (test/v28.test.js covers it).
+  const netflixBill = { id: 'nb', name: 'Netflix', amount: 19.98, currency: 'SGD', category: 'Bills', dueDay: 15, createdAt: '2026-12-01' };
   const up = API.upcomingItems([netflixBill], [groceries, netflixRow], [], today, 'SGD', 14);
   const list = up.map(i => `${i.kind} ${i.name} ${i.date}`);
   ok(JSON.stringify(list) === JSON.stringify(['repeat Grocery delivery 2026-12-14', 'repeat Netflix 2026-12-15', 'repeat Grocery delivery 2026-12-21']),
@@ -170,13 +172,13 @@ group('B-08 — Next 14 days: each repeat date, and a bill-and-repeat pair once'
   ok(API.upcomingItems([pricier], [netflixRow], [], today, 'SGD', 14).length === 2, 'S$25.98 against S$19.98 (beyond 2%, at least S$1): both listed');
   const close = { ...netflixBill, amount: 20.50 };
   ok(API.upcomingItems([close], [netflixRow], [], today, 'SGD', 14).length === 1, 'S$20.50 against S$19.98 (within S$1): counted once');
-  const power = { id: 'pw', name: 'Electricity', amount: 120, currency: 'SGD', category: 'Bills', dueDay: 12, amountVaries: true };
+  const power = { id: 'pw', name: 'Electricity', amount: 120, currency: 'SGD', category: 'Bills', dueDay: 12, amountVaries: true, createdAt: '2026-12-01' };
   const both = API.upcomingItems([power, netflixBill], [netflixRow], [], today, 'SGD', 14);
   ok(both.some(i => i.kind === 'bill' && i.name === 'Electricity') && !both.some(i => i.kind === 'bill' && i.name === 'Netflix'),
      'a varying electricity bill never vanishes behind the Netflix repeat in the same category', JSON.stringify(both.map(i => i.kind + ' ' + i.name)));
   // Finance's case: a varying S$120 Electricity bill on DBS (due 20 Dec) and a
   // S$100 Internet repeat on Citi (18 Dec), both Bills: S$220, not S$100.
-  const elec = { id: 'el', name: 'Electricity', amount: 120, currency: 'SGD', category: 'Bills', account: 'DBS', dueDay: 20, amountVaries: true };
+  const elec = { id: 'el', name: 'Electricity', amount: 120, currency: 'SGD', category: 'Bills', account: 'DBS', dueDay: 20, amountVaries: true, createdAt: '2026-12-01' };
   const internet = txn({ description: 'Internet', category: 'Bills', amount: 100, account: 'Citi', date: '2026-11-18', isRecurring: true, recurringFrequency: 'monthly', nextRunDate: '2026-12-18' });
   const fin = API.upcomingItems([elec], [internet], [], today, 'SGD', 14);
   ok(fin.length === 2 && API.upcomingDue(fin).SGD === 220, 'Electricity S$120 (DBS) and Internet S$100 (Citi): both listed, S$220 (was S$100)', JSON.stringify(fin.map(i => i.kind + ' ' + i.name)));
@@ -244,7 +246,8 @@ group('B-09 — Analytics all time equals the months added up');
   state.transactions.push(txn({ category: 'Food & Drink', amount: 30, currency: 'MYR', account: 'MBB', date: '2026-10-02' }));
   const two = API.allTimeStats(state.transactions, ['SGD', 'MYR']);
   ok(two.SGD.exp === 100 && two.MYR.exp === 30 && two.MYR.savingsRate === null, 'each currency on its own');
-  ok(/const statsByCur = allTimeStats\(allTxns, currencies\);/.test(HTML), 'renderAnalytics uses it');
+  // v2.8 (Ruling 1): all time counts rows up to today.
+  ok(/soFarAll = allTxns\.filter\(t => t\.date <= today8\);\s*const statsByCur = allTimeStats\(soFarAll, currencies\);/.test(HTML), 'renderAnalytics uses it, on the rows up to today');
   state.transactions = []; state.accounts = [];
 }
 

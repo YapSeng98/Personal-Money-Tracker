@@ -38,7 +38,8 @@
 // The money maths, copied verbatim from index.html — see that file's
 // "PFMT SHARED MONEY RULES" block, and tools/sync-shared-rules.js.
 import {
-  pfmtPrevMonth, pfmtBudgetAlerts, pfmtBillsToRemind, pfmtSpendTrends, pfmtCategoryLabel
+  pfmtPrevMonth, pfmtBudgetAlerts, pfmtBillsToRemind, pfmtSpendTrends, pfmtCategoryLabel,
+  pfmtCategorySpentTo, pfmtLateWindow
 } from '../_shared/shared-money-rules.js';
 // A category as the app shows it: an expense under Investment reads
 // "Investment costs" (B-37). Budgets and running-high are spending.
@@ -252,10 +253,12 @@ async function runForUser(pref: Pref, chat: string, mode: string, today: string,
   const from = pfmtPrevMonth(pfmtPrevMonth(pfmtPrevMonth(month))) + '-01';
   const [txnRows, budgetRows, billRows] = await Promise.all([
     // recurring_source: a row added by Repeat never pays a bill (pfmtMatchBills).
+    // is_recurring: the repeat's own row; with recurring_source it marks a row
+    // "fixed", which the running-high guard leaves out (v2.8, G5).
     // notes: the shared rules tell an old balance correction ("Balance updated
     // to …") from real spending by its note, as the page does (B-36).
     dbGetAll(`transactions?user_id=eq.${pref.user_id}&date=gte.${from}` +
-             `&select=id,type,amount,description,category,account,date,currency,transfer_group,recurring_source,notes&order=date.desc,id.asc`),
+             `&select=id,type,amount,description,category,account,date,currency,transfer_group,recurring_source,is_recurring,notes&order=date.desc,id.asc`),
     dbGet(`budgets?user_id=eq.${pref.user_id}&select=id,category,amount,alert_amount,currency,rollover,created_at`),
     dbGet(`bills?user_id=eq.${pref.user_id}&select=id,name,amount,currency,category,account,due_day,amount_varies,is_active,created_at`)
   ]);
@@ -266,7 +269,7 @@ async function runForUser(pref: Pref, chat: string, mode: string, today: string,
     id: t.id, type: t.type, amount: +(t.amount as number),
     description: t.description, category: t.category, account: t.account,
     date: t.date as string, currency: t.currency, transferGroup: t.transfer_group || '',
-    recurringSource: t.recurring_source || '', notes: t.notes || ''
+    recurringSource: t.recurring_source || '', isRecurring: !!t.is_recurring, notes: t.notes || ''
   }));
   // When a budget or bill was set up, as the day it was in Singapore: the
   // shared rules give no roll over from, and no "missed" bill in, a month
@@ -315,9 +318,16 @@ async function runForUser(pref: Pref, chat: string, mode: string, today: string,
     const alerts = pfmtBudgetAlerts(budgets, txns, month, fallbackCur)
       // Over budget before merely past the alert amount, within each currency.
       .sort((x, y) => (x.level === 'over' ? 0 : 1) - (y.level === 'over' ? 0 : 1));
+    // A budget counts the whole month (Ruling 1): money booked for later this
+    // month uses up its room. The line says how much of the figure that is.
+    const later = (a: typeof alerts[number], cur: string) => {
+      const soFar = pfmtCategorySpentTo(txns, a.budget.category, cur, month, Number(today.slice(8, 10)), fallbackCur);
+      const c = Math.round(a.spent * 100) - Math.round(soFar * 100);
+      return month === today.slice(0, 7) && c > 0 ? ` (${money(c / 100, cur)} of it scheduled)` : '';
+    };
     const budgetLine = (a: typeof alerts[number], cur: string) => a.level === 'over'
-      ? `🔴 <b>${esc(spendLabel(a.budget.category))}</b> is over budget — ${money(a.spent, cur)} of ${money(a.limit, cur)} (${money(a.spent - a.limit, cur)} over)`
-      : `🟠 <b>${esc(spendLabel(a.budget.category))}</b> has passed ${money(a.at, cur)} — ${money(a.spent, cur)} of ${money(a.limit, cur)}, ${money(a.limit - a.spent, cur)} left`;
+      ? `🔴 <b>${esc(spendLabel(a.budget.category))}</b> is over budget — ${money(a.spent, cur)} of ${money(a.limit, cur)} (${money(a.spent - a.limit, cur)} over)${later(a, cur)}`
+      : `🟠 <b>${esc(spendLabel(a.budget.category))}</b> has passed ${money(a.at, cur)} — ${money(a.spent, cur)} of ${money(a.limit, cur)}, ${money(a.limit - a.spent, cur)} left${later(a, cur)}`;
     const isJustSpent = (a: typeof alerts[number]) =>
       a.budget.category === scope.category &&
       (a.budget.currency || fallbackCur) === (scope.currency || fallbackCur);
@@ -347,8 +357,14 @@ async function runForUser(pref: Pref, chat: string, mode: string, today: string,
     // on the 29th is the same one the 1st would send, and goes out once.
     type Remind = { bill: { id: string; name: string; amount: number; currency: string; amountVaries: boolean }; due: string; days: number };
     const remind = (m: string) => pfmtBillsToRemind(bills, txns, m, today, lead, fallbackCur) as Remind[];
-    const next = nextMonth(month);
+    const next = nextMonth(month), prev = pfmtPrevMonth(month);
+    // Ruling 3 (S6): in the first 7 days of a month, last month's bills still
+    // unpaid are late, not lost. A bill due on its month's last day can only be
+    // late in the next month. One overdue line each: the key carries the bill's
+    // own month, so it is never sent twice. Paused bills and months before the
+    // bill was set up are left out (pfmtBillsToRemind); from the 8th it is Missed.
     const due  = [
+      ...(pfmtLateWindow(prev, today) ? remind(prev).filter(d => d.days < 0).map(d => ({ ...d, month: prev })) : []),
       ...remind(month).map(d => ({ ...d, month })),
       ...remind(next).filter(d => d.days >= 0).map(d => ({ ...d, month: next }))
     ].sort((a, b) => a.days - b.days);
@@ -378,7 +394,10 @@ async function runForUser(pref: Pref, chat: string, mode: string, today: string,
   if (pref.notify_budget && scope.kind !== 'expense') {
     const day = Number(today.slice(8, 10));
     if (day >= 7) {
-      for (const x of pfmtSpendTrends(txns, month, day, fallbackCur).filter((x: { high: boolean }) => x.high)) {
+      // The bills let the shared rule find the fixed rows (bill-ticked or from a
+      // repeat), which G5 leaves out of a month in progress, with any single row
+      // of half the category's usual month: rent on the 1st is never "running high".
+      for (const x of pfmtSpendTrends(txns, month, day, fallbackCur, bills).filter((x: { high: boolean }) => x.high)) {
         const key = `${month}|${x.currency}|${x.category}`;
         if (scope.kind === 'cron') {
           if (!await claim(pref.user_id, 'trend', key)) { already.push(`${spendLabel(x.category)} running high`); continue; }
