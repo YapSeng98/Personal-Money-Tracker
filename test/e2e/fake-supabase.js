@@ -326,7 +326,9 @@
       storage,
       auth,
       functions: { invoke: async () => ({ data: null, error: null }) },
-      rpc: async () => ({ data: null, error: null })
+      // window.__sb.onRpc(name, args): answers a database function call ({ data, error });
+      // every call is kept in window.__sb.rpcCalls. With no onRpc, every call answers nothing.
+      rpc: async (name, args) => { (sb.rpcCalls = sb.rpcCalls || []).push({ name, args }); return sb.onRpc ? sb.onRpc(name, args) : { data: null, error: null }; }
     })
   };
 })();

@@ -122,9 +122,19 @@ group('D-34: one version, one place, and the list is sound');
   // v2.7 · Month calendar (calendar-spec.md §9, PM 2026-12-29): the top entry, dated on or after v2.6; the CEO sets the push day.
   { const i7 = W.findIndex(e => e.v === '2.7');
     ok(i7 >= 0 && W[i7 + 1] && W[i7 + 1].v === '2.6' && W[i7].date >= W[i7 + 1].date, 'v2.7 (the month calendar) comes after v2.6, dated YYYY-MM-DD and not before it', W.map(e => e.v + ' ' + e.date).join(', ')); }
-  // v2.8 · Honest figures (Finance Manager, 30 Dec 2026): the top entry, dated on or after v2.7; the CEO sets the push day.
-  ok(V.v === '2.8' && /^\d{4}-\d{2}-\d{2}$/.test(V.date) && V.date >= W[1].date && W[1].v === '2.7', 'the top entry is v2.8 (honest figures), dated YYYY-MM-DD and not before v2.7', `${V.v} ${V.date} after ${W[1].v} ${W[1].date}`);
-  ok(V.en.length === 5 && V.zh.length === 5 && /later this month/.test(V.en[0]) && /Net this month/.test(V.en[1]) && V.zh[1].includes('本月净额'), 'v2.8 has five lines in each language, naming "later this month" and "Net this month"', V.en.join(' | '));
+  // v2.9 · Quick add from Apple Watch or iPhone (31 Dec 2026): the top entry, dated on or after v2.8; the CEO sets the push day.
+  const V8 = W[1];
+  ok(V.v === '2.9' && /^\d{4}-\d{2}-\d{2}$/.test(V.date) && V.date >= V8.date && V8.v === '2.8', 'the top entry is v2.9 (quick add from Apple Watch or iPhone), dated YYYY-MM-DD and not before v2.8', `${V.v} ${V.date} after ${V8.v} ${V8.date}`);
+  ok(V.en.length === 5 && V.zh.length === 5 && /Apple Watch/.test(V.en[0]) && /Settings › Apple Watch & Shortcuts/.test(V.en[0]) && V.zh[0].includes('Apple Watch 与快捷指令') && /咖啡五块八/.test(V.en[3]),
+     'v2.9 has five lines in each language, naming the Settings tab and the 中文 amounts', V.en.join(' | '));
+  // iCloud can copy a Shortcut, and its key, to the owner's other Apple devices: never "only that device stops" (cr-2 SHOULD-1).
+  ok(!/only that device/.test(HTML) && !/只有那台/.test(HTML) && /revoke all keys/.test(V.en[1]) && V.zh[1].includes('请停用所有密钥')
+     && HTML.includes("wa_foot:'Each device gets its own key. iCloud can copy your Shortcuts to your other Apple devices, so if you lose any device, revoke all keys.'")
+     && HTML.includes("wa_foot:'每台设备各有一个密钥。iCloud 可能会把快捷指令同步到你的其他 Apple 设备，所以丢失任何一台设备时，请停用所有密钥。'"),
+     'the watch tab and What\'s new v2.9 say iCloud can copy Shortcuts: lose any device, revoke all keys (EN and 中文)', V.en[1]);
+  // v2.8 · Honest figures (Finance Manager, 30 Dec 2026), now the entry under it, dated on or after v2.7.
+  ok(/^\d{4}-\d{2}-\d{2}$/.test(V8.date) && V8.date >= W[2].date && W[2].v === '2.7', 'v2.8 (honest figures) follows v2.7, dated YYYY-MM-DD and not before it', `${V8.v} ${V8.date} after ${W[2].v} ${W[2].date}`);
+  ok(V8.en.length === 5 && V8.zh.length === 5 && /later this month/.test(V8.en[0]) && /Net this month/.test(V8.en[1]) && V8.zh[1].includes('本月净额'), 'v2.8 has five lines in each language, naming "later this month" and "Net this month"', V8.en.join(' | '));
   ok(new Set(W.map(e => e.v)).size === W.length, 'no version appears twice', W.map(e => e.v).join(' '));
   { const v7 = W.find(e => e.v === '2.7');
     ok(v7 && v7.en.length === 5 && v7.en[0].startsWith('Transactions has a Calendar') && v7.zh[2].includes('主页') && /Esc/.test(v7.en[4]), 'v2.7 keeps the five lines of calendar-spec.md §9', v7 && v7.en.join(' | ')); }

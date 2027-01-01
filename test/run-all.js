@@ -34,7 +34,11 @@ const SUITES = [
   'calendar.test.js',            // the month calendar: day Spent, the month line, steps, box text, dates, time zone, storage
   'v28.test.js',                 // v2.8 honest figures: so far + scheduled, Net so far, fixed and everyday, pace, G5, chip, Kept, shares, S6
   'pfmt-notify.test.mjs',        // the alerts Edge Function, under a stubbed Deno
-  'pfmt-telegram.test.mjs'       // quick add from Telegram: reading a message, the webhook, undo, setup
+  'pfmt-telegram.test.mjs',      // quick add from Telegram: reading a message, the webhook, undo, setup
+  'quick-add.test.mjs',          // the quick add shared by Telegram and the watch: 中文 amounts, clean-up, 1,000 messages that must agree
+  'telegram-old-vs-new.test.mjs', // Telegram v2.8 against today on the same messages: every difference an intended one
+  'pfmt-watch-add.test.mjs',     // quick add from an Apple Watch or iPhone Shortcut: every card, the questions, undo, limits (stand-in + migration 021 in PGlite)
+  'deno-check.test.mjs'          // every Edge Function type-checks as Supabase deploys it (deno check; a skip with a note without deno)
 ];
 
 let bad = 0;

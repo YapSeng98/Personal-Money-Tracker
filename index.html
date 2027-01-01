@@ -1266,6 +1266,45 @@ html[data-skin="command"] .hero-cur-net{text-shadow:0 0 22px rgba(120,190,255,.3
 .set-tab{font:inherit;font-size:13px;font-weight:600;padding:8px 14px;min-height:38px;border-radius:10px;border:1.5px solid var(--border);background:var(--card);color:var(--ink2);cursor:pointer;}
 .set-tab.active{background:var(--indigo-s);border-color:var(--indigo);color:var(--ink);}
 .set-tab:focus-visible{outline:2px solid var(--indigo);outline-offset:2px;}
+/* Apple Watch & Shortcuts (quick add by Shortcut, v2.9) */
+.wa-h{display:flex;align-items:center;gap:10px;}
+.wa-h .wa-ic{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:10px;background:var(--indigo-s);color:var(--indigo-t);flex-shrink:0;}
+.wa-intro{margin:0 0 14px;line-height:1.55;}
+.wa-empty{text-align:center;padding:18px 12px;border:1.5px dashed var(--border);border-radius:12px;margin-bottom:12px;}
+.wa-empty b{display:block;font-size:15px;margin-bottom:4px;color:var(--ink);}
+.wa-empty p{font-size:13px;color:var(--muted);margin:0 0 12px;line-height:1.5;}
+.wa-btn{min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:6px;}
+.wa-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;}
+.wa-form,.wa-key{border:1.5px solid var(--border);border-radius:12px;padding:14px;margin-bottom:14px;background:var(--card);}
+.wa-key{border-color:var(--indigo);background:var(--indigo-s);}
+.wa-form-h,.wa-key-h{font-size:12px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--indigo-t);margin-bottom:10px;}
+.wa-fl{display:block;font-size:12px;font-weight:600;color:var(--muted);margin:10px 0 6px;}
+.wa-seg{display:flex;gap:6px;flex-wrap:wrap;}
+.wa-seg button{font:inherit;font-size:13px;font-weight:600;min-height:44px;padding:8px 14px;border-radius:10px;border:1.5px solid var(--border);background:var(--card);color:var(--ink2);cursor:pointer;display:inline-flex;align-items:center;gap:6px;}
+.wa-seg button[aria-pressed="true"]{background:var(--indigo-s);border-color:var(--indigo);color:var(--ink);}
+.wa-err{font-size:12px;color:var(--coral-t);margin-top:8px;min-height:0;}
+.wa-key-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+.wa-key-v{flex:1 1 220px;min-width:0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px;line-height:1.5;padding:10px 12px;border-radius:10px;background:var(--card);color:var(--ink);word-break:break-all;user-select:all;}
+.wa-warn{display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:1.5;margin:10px 0 6px;color:var(--ink);}
+.wa-warn .line-ico{flex-shrink:0;margin-top:2px;color:var(--amber-t);}
+.wa-dev{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--border);}
+.wa-dev:first-of-type{border-top:0;}
+.wa-dev-ic{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:10px;border:1px solid var(--border);color:var(--ink2);flex-shrink:0;}
+.wa-dev-t{flex:1;min-width:0;}
+.wa-dev-n{font-size:14px;font-weight:600;color:var(--ink);overflow-wrap:anywhere;}
+#wa-panel .wa-revoke,#wa-panel .wa-revoke:hover{color:var(--coral-t);border-color:var(--coral-t);}
+.wa-note{font-size:13px;line-height:1.5;padding:10px 12px;border-radius:10px;background:var(--sky-s);color:var(--ink);margin-bottom:12px;}
+.wa-note.warn{background:var(--amber-s);}
+.wa-devs-h{font-size:13px;font-weight:700;color:var(--ink);margin:4px 0 2px;}
+.wa-devs-h span{color:var(--muted);font-weight:600;margin-left:4px;}
+.wa-steps{margin:0 0 10px;padding-left:20px;font-size:13px;line-height:1.6;color:var(--ink);}
+.wa-steps li{margin-bottom:4px;}
+.wa-url{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0;}
+.wa-url code{flex:1 1 220px;min-width:0;font-size:12px;padding:8px 10px;border-radius:8px;background:var(--card);border:1px solid var(--border);color:var(--ink2);word-break:break-all;}
+.wa-build summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--indigo-t);min-height:44px;display:flex;align-items:center;}
+.wa-mark{display:inline-flex;align-items:center;vertical-align:-3px;color:var(--indigo-t);}
+#wa-panel .setting-sub,#wa-setup .setting-sub{font-size:12px;}
+#wa-name{min-height:44px;}
 #view-settings .settings-section[hidden]{display:none!important;}
 @media(max-width:600px){
   .hero-cur-card{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:baseline;gap:2px 12px;padding:10px 14px;}
@@ -3191,6 +3230,7 @@ html[data-theme="dark"] :is(.cal-panel,.cal-legend){
         <button type="button" role="tab" class="set-tab" data-group="account" onclick="setSettingsGroup('account')">Account</button>
         <button type="button" role="tab" class="set-tab" data-group="prefs" onclick="setSettingsGroup('prefs')">Preferences</button>
         <button type="button" role="tab" class="set-tab" data-group="alerts" onclick="setSettingsGroup('alerts')">Alerts</button>
+        <button type="button" role="tab" class="set-tab" data-group="watch" id="set-tab-watch" onclick="setSettingsGroup('watch')" hidden>Apple Watch &amp; Shortcuts</button>
         <button type="button" role="tab" class="set-tab" data-group="data" onclick="setSettingsGroup('data')">Data &amp; backup</button>
         <button type="button" role="tab" class="set-tab" data-group="security" onclick="setSettingsGroup('security')">Security</button>
       </div>
@@ -3387,6 +3427,18 @@ html[data-theme="dark"] :is(.cal-panel,.cal-legend){
           <h3>Quick add from Telegram</h3>
           <div class="setting-sub" style="margin-bottom:10px;line-height:1.5;">Message your PFMT bot <b>lunch 12.50</b> or <b>grab 18.40 maybank</b> and it is logged in your book, with the category and account you used before for the same thing. Send <b>undo</b> to take the last one back. Uses the chat id above.</div>
           <div class="setting-sub" data-lkey="tg_quick_note">Works once Telegram is linked above.</div>
+        </div>
+
+        <!-- Apple Watch & Shortcuts: quick add by Apple Shortcut (v2.9; design .claude/team/review/watch-add/design.md §3).
+             The key is made here, shown once and never stored; only its sha256 goes to pfmt_watch_key_add. -->
+        <div class="settings-section" data-group="watch" id="wa-panel">
+          <h3 class="wa-h"><span class="wa-ic" id="wa-ic"></span><span id="wa-title">Apple Watch &amp; Shortcuts</span></h3>
+          <p class="setting-sub wa-intro" id="wa-intro"></p>
+          <div id="wa-body" aria-live="polite"></div>
+        </div>
+        <div class="settings-section" data-group="watch" id="wa-setup">
+          <h3 id="wa-setup-h">How to set up</h3>
+          <div id="wa-setup-body"></div>
         </div>
 
         <!-- AI Configuration -->
@@ -4308,6 +4360,28 @@ const TRANSLATIONS = {
     tg_unlink_title:'Unlink Telegram?', tg_unlink_msg:'Alerts and quick add stop until you link again.', tg_unlink_ok:'Unlink', tg_unlinked:'Telegram unlinked',
     tg_moved:'Not linked. This Telegram chat is now linked to another PFMT account.',
     tg_quick_note:'Works once Telegram is linked above.', tg_link_first:'Link Telegram first (Alerts on Telegram, above)',
+    wa_tab:'Apple Watch & Shortcuts',
+    wa_intro:'Add a spend from your Apple Watch or iPhone: say “coffee 5.80” and PFMT logs it, the same way as a Telegram message.',
+    wa_none_t:'No devices yet', wa_none_p:'Make a key, paste it into the PFMT shortcut, and log from your wrist.',
+    wa_add:'Add a device key', wa_which:'Which device?', wa_name:'Name', wa_name_sub:'Shows in this list and on the rows it logs.',
+    wa_replies:'Replies in', wa_make:'Make key', wa_cancel:'Cancel', wa_key_for:'New key for {label}', wa_copy_key:'Copy key',
+    wa_once_b:'Shown once.', wa_once:'Paste it into the PFMT shortcut now. Lost it? Revoke this device and add a new key.',
+    wa_hide:'Done, hide key', wa_copied:'Key copied', wa_copy_select:'Couldn’t copy. The key is selected: copy it from there.',
+    wa_devices:'Devices', wa_added:'Added {day}', wa_used:'last used {when}', wa_unused:'not used yet', wa_today:'today {time}',
+    wa_revoke:'Revoke', wa_revoke_q:'Revoke {label}?', wa_revoke_msg:'Its shortcut stops logging at once. Rows it already logged stay in PFMT.',
+    wa_keep:'Keep', wa_revoked:'{label} revoked',
+    wa_foot:'Each device gets its own key. iCloud can copy your Shortcuts to your other Apple devices, so if you lose any device, revoke all keys.',
+    wa_max:'You have 5 keys. Revoke one first.', wa_label_used:'That name is in use. Pick another.', wa_label_bad:'Give it a name of 1 to 30 characters.', wa_label_tg:'That name is kept for Telegram. Pick another.',
+    wa_offline:'Connect to the internet to add or revoke a key.', wa_loading:'Loading your devices…',
+    wa_load_failed:'Couldn’t load your devices. Check your connection, then try again.', wa_retry:'Try again',
+    wa_not_ready:'Quick add from a watch isn’t switched on for PFMT yet. It starts working after the next PFMT server update.',
+    wa_make_failed:'Couldn’t make the key: {why}', wa_revoke_failed:'Couldn’t revoke it: {why}', wa_from:'Added from {label}',
+    wa_setup_h:'How to set up',
+    wa_steps:'Make a key here and copy it.\nOn your iPhone, build the PFMT shortcut (steps below) and paste the key.\nIn the shortcut’s details, turn on Show on Apple Watch.\nWatch face › Edit › Complications › Shortcuts › PFMT.\niPhone: Settings › Action Button › Shortcut › PFMT (or Back Tap).',
+    wa_url_l:'Shortcut address', wa_copy_url:'Copy address', wa_url_copied:'Address copied', wa_build_h:'Build the shortcut, step by step',
+    wa_build:'Add Ask for Input, type Text. Prompt: What did you spend? (new line) e.g. coffee 5.80\nAdd Text and paste your key into it (Copy key, above). Rename it Key.\nAdd Get Contents of URL with the address above. Method POST, Request Body JSON: key = Key, text = Provided Input. Rename it Reply.\nAdd Choose from List: list = Get Dictionary Value “menu” of Reply; prompt = Get Dictionary Value “show” of Reply.\nAdd Get Dictionary Value: the Chosen Item in “pick” of Reply. Rename it Action.\nIf Action is undo: Get Contents of URL (same address, POST JSON: key = Key, action = undo, id = “id” of Reply), then Choose from List with its “menu” and “show”.\nIf Action is again: Get Contents of URL (POST JSON: key = Key, text = Provided Input, confirm = true as a Boolean). Rename it Reply 2, then Choose from List with its “menu” and “show”; if its pick is undo, undo the same way with Reply 2’s “id”.\nIf Action is retry: Run Shortcut PFMT.\nIn Details, turn on Show on Apple Watch, and pick the colour Teal.',
+    wa_alert_note:'If you see Apple’s alert, check PFMT or try again: PFMT asks before logging the same thing twice.',
+    wa_never_share:'Never share this shortcut: it holds your key.',
     tg_429:'You\'ve asked for {n} codes today, the daily limit. Use your last code if it hasn\'t expired, or try again tomorrow.',
     notify_429:'You\'ve reached today\'s limit of {n} checks. Try again tomorrow.',
     tg_link_failed:'Couldn\'t get a code: {why}', tg_unlink_failed:'Couldn\'t unlink: {why}',
@@ -4541,6 +4615,28 @@ const TRANSLATIONS = {
     tg_unlink_title:'取消关联 Telegram？', tg_unlink_msg:'提醒和快速记账将停止，直到你重新关联。', tg_unlink_ok:'取消关联', tg_unlinked:'已取消关联 Telegram',
     tg_moved:'未关联。这个 Telegram 聊天现已关联到另一个 PFMT 账户。',
     tg_quick_note:'关联 Telegram 后即可使用。', tg_link_first:'请先关联 Telegram（见上方“Telegram 提醒”）',
+    wa_tab:'Apple Watch 与快捷指令',
+    wa_intro:'在 Apple Watch 或 iPhone 上记账：说「coffee 5.80」，PFMT 就会记下，和 Telegram 消息一样。',
+    wa_none_t:'还没有设备', wa_none_p:'生成密钥，粘贴到 PFMT 快捷指令，就能在手腕上记账。',
+    wa_add:'添加设备密钥', wa_which:'哪种设备？', wa_name:'名称', wa_name_sub:'会显示在这个列表和它记下的交易上。',
+    wa_replies:'回复语言', wa_make:'生成密钥', wa_cancel:'取消', wa_key_for:'{label} 的新密钥', wa_copy_key:'复制密钥',
+    wa_once_b:'只显示一次。', wa_once:'请现在粘贴到 PFMT 快捷指令里。弄丢了？停用这台设备，再添加新密钥。',
+    wa_hide:'完成，隐藏密钥', wa_copied:'已复制密钥', wa_copy_select:'未能复制。密钥已选中，请从那里复制。',
+    wa_devices:'设备', wa_added:'{day}添加', wa_used:'{when}用过', wa_unused:'还没用过', wa_today:'今天 {time}',
+    wa_revoke:'停用', wa_revoke_q:'停用 {label}？', wa_revoke_msg:'它的快捷指令会立即停止记账。它已记下的交易仍保留在 PFMT。',
+    wa_keep:'保留', wa_revoked:'已停用 {label}',
+    wa_foot:'每台设备各有一个密钥。iCloud 可能会把快捷指令同步到你的其他 Apple 设备，所以丢失任何一台设备时，请停用所有密钥。',
+    wa_max:'已有 5 个密钥，请先停用一个。', wa_label_used:'这个名称已在用，请换一个。', wa_label_bad:'请输入 1 到 30 个字的名称。', wa_label_tg:'这个名称留给 Telegram，请换一个。',
+    wa_offline:'请连接网络后再添加或停用密钥。', wa_loading:'正在读取你的设备…',
+    wa_load_failed:'读取设备失败。请检查网络后再试。', wa_retry:'再试一次',
+    wa_not_ready:'手表快速记账尚未在 PFMT 开通，下次 PFMT 服务器更新后即可使用。',
+    wa_make_failed:'未能生成密钥：{why}', wa_revoke_failed:'未能停用：{why}', wa_from:'来自 {label}',
+    wa_setup_h:'设置步骤',
+    wa_steps:'在这里生成密钥并复制。\n在 iPhone 上建立 PFMT 快捷指令（步骤见下），并粘贴密钥。\n在快捷指令详情里打开「在 Apple Watch 上显示」。\n表盘 › 编辑 › 复杂功能 › 快捷指令 › PFMT。\niPhone：设置 › 操作按钮 › 快捷指令 › PFMT（或轻点背面）。',
+    wa_url_l:'快捷指令网址', wa_copy_url:'复制网址', wa_url_copied:'已复制网址', wa_build_h:'逐步建立快捷指令',
+    wa_build:'添加「要求输入」，类型为「文本」。提示：花了什么？（换行）例如 coffee 5.80\n添加「文本」，粘贴你的密钥（上方的「复制密钥」）。重命名为 Key。\n添加「获取 URL 内容」，填入上方的网址。方法 POST，请求体 JSON：key = Key，text = 提供的输入。重命名为 Reply。\n添加「从列表中选取」：列表 = Reply 的词典值「menu」；提示 = Reply 的词典值「show」。\n添加「获取词典值」：Reply 的「pick」中所选项目。重命名为 Action。\n如果 Action 是 undo：获取 URL 内容（同一网址，POST JSON：key = Key，action = undo，id = Reply 的「id」），再用它的「menu」和「show」从列表中选取。\n如果 Action 是 again：获取 URL 内容（POST JSON：key = Key，text = 提供的输入，confirm = true（布尔值）），重命名为 Reply 2，再用它的「menu」和「show」从列表中选取；如果选的是 undo，用 Reply 2 的「id」照样撤销。\n如果 Action 是 retry：运行快捷指令 PFMT。\n在「详细信息」里打开「在 Apple Watch 上显示」，颜色选「青色」。',
+    wa_alert_note:'如果看到 Apple 的提示，请查看 PFMT 或再试一次：PFMT 在重复记同一笔前会先问你。',
+    wa_never_share:'请勿分享此快捷指令：里面有你的密钥。',
     tg_429:'今天已获取 {n} 个验证码，达到每日上限。如果上一个验证码还没过期，可以继续使用，否则请明天再试。',
     notify_429:'今天的检查次数已达 {n} 次上限。请明天再试。',
     tg_link_failed:'未能获取验证码：{why}', tg_unlink_failed:'未能取消关联：{why}',
@@ -4613,8 +4709,20 @@ function tFill(key, vals) {
 // Singapore time, and 3–5 lines in EN and ZH. test/wave1.test.js fails when
 // the page changes and the number doesn't, and the New version bar reads the
 // first entry's number from the fetched page, so keep "{ v: '…'" first.
+// v2.9 · Quick add from Apple Watch or iPhone (design .claude/team/review/watch-add): draft lines for the PM; the CEO sets the push day.
 // v2.8 · Honest figures (Finance Manager rulings, 30 Dec 2026): draft lines for the PM; the CEO sets the push day.
 const WHATS_NEW = [
+  { v: '2.9', date: '2027-01-01',
+    en: ["Quick add from your Apple Watch or iPhone: say \"coffee 5.80\" and PFMT logs it. Set it up in Settings › Apple Watch & Shortcuts.",
+         "Each device gets its own key, shown once. iCloud can copy your Shortcuts to your other Apple devices, so if you lose any device, revoke all keys.",
+         "Rows added this way show a small watch or phone mark, and their note says which device added them.",
+         "Quick add, on Telegram too, now reads Chinese amounts like 咖啡五块八 (S$5.80), and a stray comma or full stop no longer hides the amount.",
+         "A word after the amount can name the category, as in \"grab 12.40 transport\"."],
+    zh: ["可以在 Apple Watch 或 iPhone 上快速记账：说「coffee 5.80」，PFMT 就会记下。在「设置 › Apple Watch 与快捷指令」里设置。",
+         "每台设备各有一个密钥，只显示一次。iCloud 可能会把快捷指令同步到你的其他 Apple 设备，所以丢失任何一台设备时，请停用所有密钥。",
+         "用这种方式记下的交易会显示一个小手表或手机标记，备注里写着是哪台设备记的。",
+         "快速记账（Telegram 也一样）现在能读懂「咖啡五块八」（S$5.80）这样的中文金额，多余的逗号或句号也不会再挡住金额。",
+         "金额后面的词可以指定类别，例如「grab 12.40 transport」。"] },
   { v: '2.8', date: '2027-01-01',
     en: ["This month's figures count only up to today (\"so far\"). Anything dated later shows on its own line, such as \"+S$120.00 later this month\". Budgets still count the whole month.",
          "Net Balance is now \"Net this month\": how much your accounts went up or down this month so far.",
@@ -5742,6 +5850,7 @@ function showView(name, el) {
   if (name === 'settings') {
     useCaptcha('pw');   // Change Password's check (M-02)
     loadTelegramLink();
+    if (typeof loadWatchKeys === 'function') loadWatchKeys();
     renderDataCheckRow();
     _updateSNConnCard();
     _renderProfileView();
@@ -10007,6 +10116,7 @@ function applyLanguage() {
   document.querySelectorAll('.settings-section h3[data-lkey],.settings-section .setting-sub[data-lkey],.settings-section .setting-label[data-lkey],.settings-section button[data-lkey]').forEach(el => {
     el.textContent = t(el.dataset.lkey);
   });
+  if (typeof renderWatchPanel === 'function') renderWatchPanel();
   // The sign-in screen's Batch M panels, and placeholders, by key.
   document.querySelectorAll('#login-overlay [data-lkey]').forEach(el => { el.textContent = t(el.dataset.lkey); });
   document.querySelectorAll('[data-lkey-ph]').forEach(el => { el.placeholder = t(el.dataset.lkeyPh); });
@@ -11128,7 +11238,7 @@ function txnRowHTML(txn, showActions = true, forceBadge = false, selectMode = fa
     <div class="txn-ico" style="background:${isPayback?'var(--amber-s)':catBg(txn.category)};color:${isPayback?'var(--amber-t)':catColor(txn.category)}"><span class="emo">${isPayback?'↩️':catIcon(txn.category)}</span>${catLine(isPayback ? '__payback' : txn.category, 18)}</div>
     <div class="txn-body">
       <div class="txn-name">${esc(txn.description)}</div>
-      <div class="txn-meta">${[esc(catName(txn)), esc(txn.account), inDay ? '' : fmtDate(txn.date), isAsset ? `<span style="background:var(--violet-s);color:var(--violet-t);font-size:10px;font-weight:700;padding:1px 5px;border-radius:4px;">ASSET</span>` : '', isPayback ? `<span style="background:var(--amber-s);color:var(--amber-t);font-size:10px;font-weight:700;padding:1px 5px;border-radius:4px;" title="${t('payback_hint')}">${t('badge_payback')}</span>` : '', recurBadgeHTML(txn), showBadge ? `<span style="background:var(--sky-s);color:var(--sky-t);font-size:10px;font-weight:700;padding:1px 5px;border-radius:4px;">${txn.currency||state.currency}</span>` : '', _pendingTxnIds.has(String(txn.id)) ? '<span class="pending-chip" title="Saved on this device, not sent yet">⟳ Not synced</span>' : ''].filter(Boolean).join(' · ')}</div>
+      <div class="txn-meta">${[esc(catName(txn)), esc(txn.account), watchMarkHTML(txn), inDay ? '' : fmtDate(txn.date), isAsset ? `<span style="background:var(--violet-s);color:var(--violet-t);font-size:10px;font-weight:700;padding:1px 5px;border-radius:4px;">ASSET</span>` : '', isPayback ? `<span style="background:var(--amber-s);color:var(--amber-t);font-size:10px;font-weight:700;padding:1px 5px;border-radius:4px;" title="${t('payback_hint')}">${t('badge_payback')}</span>` : '', recurBadgeHTML(txn), showBadge ? `<span style="background:var(--sky-s);color:var(--sky-t);font-size:10px;font-weight:700;padding:1px 5px;border-radius:4px;">${txn.currency||state.currency}</span>` : '', _pendingTxnIds.has(String(txn.id)) ? '<span class="pending-chip" title="Saved on this device, not sent yet">⟳ Not synced</span>' : ''].filter(Boolean).join(' · ')}</div>
       ${txnNoteHTML(txn, showActions)}${txnExtrasHTML(txn)}
     </div>
     <div class="txn-amt ${isPos||isAsset||isPayback?'pos':'neg'}" ${isAsset?'style="color:#8B5CF6;"':isPayback?'style="color:var(--amber-t);"':''}>${isPos||isAsset||isPayback?'+':'-'}${fmtWithCur(txn.amount, txn.currency)}</div>
@@ -16357,6 +16467,217 @@ async function unlinkTelegram() {
     showToast(t('tg_unlinked'), 'info');
   } catch (e) { _notifyStatus(tFill('tg_unlink_failed', { why: (e && e.message) || e }), 'error'); }
 }
+// ── Apple Watch & Shortcuts: quick add by Apple Shortcut (v2.9) ────────────
+// Design: .claude/team/review/watch-add/design.md §3 (keys), §9 (the Shortcut).
+// A device key is made here: 32 random bytes, "pfw_" + base64url (43
+// characters). It is shown once, in groups of 4, with Copy key (no spaces),
+// and cleared at "Done, hide key" or sign-out. It is never written to state,
+// localStorage, the outbox, a backup or a log: only its sha256 goes to
+// pfmt_watch_key_add (migration 021). The list reads 8 named columns (the
+// hash column isn't granted, so select * is refused). Making and revoking a
+// key need the internet and are never queued. Hidden when signed out.
+// The row mark: a row noted "Added from <label>" shows a watch, a phone, or
+// (a label of no key, or of keys of both kinds) the Shortcuts layers.
+// Telegram's own note ("Added from Telegram") gets no mark.
+const WA_COLS = 'id,label,device,lang,created_at,last_used_at,uses,revoked_at';
+const WA_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+let _wa = { status: 'idle', keys: [], form: null, newKey: null };
+function resetWatch() { _wa = { status: 'idle', keys: [], form: null, newKey: null }; renderWatchPanel(); }
+async function loadWatchKeys() {
+  if (!state.userId) return;
+  if (_wa.status !== 'ready') { _wa.status = 'loading'; renderWatchPanel(); }
+  const before = JSON.stringify(_wa.keys.map(k => [k.label, k.device]));
+  try {
+    const { data, error } = await sb.from('pfmt_watch_keys').select(WA_COLS).order('created_at');
+    if (error) _wa.status = tableMissing(error) ? 'none' : (_wa.status === 'ready' ? 'ready' : 'error');
+    else { _wa.keys = (data || []).filter(k => k && WA_UUID.test(String(k.id))); _wa.status = 'ready'; }
+  } catch (e) { if (_wa.status !== 'ready') _wa.status = 'error'; }
+  renderWatchPanel();
+  // New labels change the marks on rows already drawn.
+  if (JSON.stringify(_wa.keys.map(k => [k.label, k.device])) !== before) renderAll();
+}
+const waLive = () => _wa.keys.filter(k => !k.revoked_at);
+function watchMark(txn) {
+  const m = /^Added from (.+)$/.exec(noteText(txn));
+  if (!m || m[1] === 'Telegram') return null;
+  const label = m[1], kinds = [...new Set(_wa.keys.filter(k => String(k.label).toLowerCase() === label.toLowerCase()).map(k => k.device))];
+  return { label, kind: kinds.length === 1 && (kinds[0] === 'watch' || kinds[0] === 'phone') ? kinds[0] : 'shortcut' };
+}
+function watchMarkHTML(txn) {
+  const w = watchMark(txn);
+  if (!w) return '';
+  const lab = esc(tFill('wa_from', { label: w.label }));
+  return `<span class="wa-mark" role="img" aria-label="${lab}" title="${lab}">${lineIcon(w.kind, 16)}</span>`;
+}
+// "Wed 23 Dec" / "12月23日 周三", in the device's own time zone (as every date on the page).
+function waDay(iso) {
+  const d = new Date(iso);
+  if (isNaN(d)) return '';
+  if (state.language === 'zh') return `${d.getMonth() + 1}月${d.getDate()}日 周${'日一二三四五六'[d.getDay()]}`;
+  return `${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getDay()]} ${d.getDate()} ${d.toLocaleDateString('en-SG', { month: 'short' })}`;
+}
+function waUsed(k) {
+  if (!k.last_used_at) return t('wa_unused');
+  const d = new Date(k.last_used_at);
+  const when = localDateStr(d) === localDateStr() ? tFill('wa_today', { time: `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}` }) : waDay(k.last_used_at);
+  return tFill('wa_used', { when });
+}
+function waDefaultLabel(device) {
+  const base = device === 'phone' ? 'iPhone' : 'Apple Watch', used = new Set(waLive().map(k => String(k.label).toLowerCase()));
+  if (!used.has(base.toLowerCase())) return base;
+  for (let i = 2; i < 10; i++) if (!used.has(`${base} ${i}`.toLowerCase())) return `${base} ${i}`;
+  return base;
+}
+function renderWatchPanel() {
+  const tab = document.getElementById('set-tab-watch'), signed = !!state.userId;
+  if (tab) { tab.hidden = !signed; tab.textContent = t('wa_tab'); }
+  if (!signed && typeof _settingsGroup !== 'undefined' && _settingsGroup === 'watch') setSettingsGroup('account');
+  const body = document.getElementById('wa-body');
+  if (!body) return;
+  document.getElementById('wa-ic').innerHTML = lineIcon('watch', 18);
+  document.getElementById('wa-title').textContent = t('wa_tab');
+  document.getElementById('wa-intro').textContent = t('wa_intro');
+  if (!signed) { body.innerHTML = ''; renderWatchSetup(); return; }
+  const off = navigator.onLine === false, dis = off ? ' disabled' : '';
+  const live = waLive();
+  let h = off ? `<div class="wa-note warn" id="wa-offline">${esc(t('wa_offline'))}</div>` : '';
+  if (_wa.newKey) {
+    const k = _wa.newKey;
+    h += `<div class="wa-key" role="region" aria-label="${esc(tFill('wa_key_for', { label: k.label }))}">
+      <div class="wa-key-h">${esc(tFill('wa_key_for', { label: k.label }))}</div>
+      <div class="wa-key-row"><code class="wa-key-v" id="wa-key-v">${esc(k.key.match(/.{1,4}/g).join(' '))}</code>
+        <button type="button" class="btn btn-primary wa-btn" onclick="waCopyKey()">${lineIcon('copy', 16)}<span>${esc(t('wa_copy_key'))}</span></button></div>
+      <p class="wa-warn">${lineIcon('warn', 16)}<span><b>${esc(t('wa_once_b'))}</b> ${esc(t('wa_once'))}</span></p>
+      <p class="setting-sub">${esc(t('wa_never_share'))}</p>
+      <div class="wa-acts"><button type="button" class="btn btn-ghost wa-btn" onclick="waHideKey()">${esc(t('wa_hide'))}</button></div>
+    </div>`;
+  }
+  if (_wa.form) {
+    const f = _wa.form, seg = (field, v, label, icon) =>
+      `<button type="button" aria-pressed="${f[field] === v}" onclick="waPick('${field}','${v}')">${icon ? lineIcon(icon, 16) : ''}<span>${esc(label)}</span></button>`;
+    h += `<div class="wa-form" role="group" aria-labelledby="wa-form-h">
+      <div class="wa-form-h" id="wa-form-h">${esc(t('wa_add'))}</div>
+      <div class="wa-fl" id="wa-which">${esc(t('wa_which'))}</div>
+      <div class="wa-seg" role="group" aria-labelledby="wa-which">${seg('device', 'watch', 'Apple Watch', 'watch')}${seg('device', 'phone', 'iPhone', 'phone')}</div>
+      <label class="wa-fl" for="wa-name">${esc(t('wa_name'))}</label>
+      <input class="form-input" id="wa-name" maxlength="30" autocomplete="off" value="${esc(f.label)}" oninput="_wa.form.label=this.value">
+      <div class="setting-sub" style="margin-top:4px;">${esc(t('wa_name_sub'))}</div>
+      <div class="wa-fl" id="wa-lang">${esc(t('wa_replies'))}</div>
+      <div class="wa-seg" role="group" aria-labelledby="wa-lang">${seg('lang', 'en', 'English')}${seg('lang', 'zh', '中文')}</div>
+      <div class="wa-err" id="wa-err" role="alert">${esc(f.err || '')}</div>
+      <div class="wa-acts"><button type="button" class="btn btn-primary wa-btn" id="wa-make" onclick="waMakeKey()"${f.busy || off ? ' disabled' : ''}>${lineIcon('key', 16)}<span>${esc(t('wa_make'))}</span></button>
+        <button type="button" class="btn btn-ghost wa-btn" onclick="waCancel()">${esc(t('wa_cancel'))}</button></div>
+    </div>`;
+  }
+  const addBtn = primary => `<button type="button" class="btn ${primary ? 'btn-primary' : 'btn-ghost'} wa-btn" id="wa-add" onclick="waOpenForm()"${dis}>${lineIcon('plus', 16)}<span>${esc(t('wa_add'))}</span></button>`;
+  if (_wa.status === 'none') h += `<div class="wa-note" id="wa-not-ready">${esc(t('wa_not_ready'))}</div>`;
+  else if (_wa.status === 'loading' && !_wa.keys.length) h += `<p class="setting-sub" id="wa-loading">${esc(t('wa_loading'))}</p>`;
+  else if (_wa.status === 'error' && !_wa.keys.length) h += `<div class="wa-note warn" id="wa-failed">${esc(t('wa_load_failed'))}
+      <div class="wa-acts"><button type="button" class="btn btn-ghost wa-btn" onclick="loadWatchKeys()">${esc(t('wa_retry'))}</button></div></div>`;
+  else {
+    if (!live.length && !_wa.form && !_wa.newKey) {
+      h += `<div class="wa-empty" id="wa-empty"><b>${esc(t('wa_none_t'))}</b><p>${esc(t('wa_none_p'))}</p>${addBtn(true)}</div>`;
+    } else if (live.length) {
+      h += `<div class="wa-devs-h">${esc(t('wa_devices'))}<span>${live.length}</span></div><div class="wa-devs" id="wa-devs">` + live.map(k =>
+        `<div class="wa-dev" data-key-id="${esc(k.id)}"><span class="wa-dev-ic">${lineIcon(k.device === 'phone' ? 'phone' : 'watch', 18)}</span>
+          <div class="wa-dev-t"><div class="wa-dev-n">${esc(k.label)}</div><div class="setting-sub">${esc(tFill('wa_added', { day: waDay(k.created_at) }))} · ${esc(waUsed(k))}</div></div>
+          <button type="button" class="btn btn-ghost wa-btn wa-revoke" aria-label="${esc(t('wa_revoke') + ' ' + k.label)}" onclick="waRevoke('${esc(k.id)}')"${dis}>${esc(t('wa_revoke'))}</button></div>`).join('') + '</div>';
+      if (!_wa.form) h += `<div class="wa-acts">${addBtn(false)}</div>`;
+    }
+    h += `<p class="setting-sub" style="margin-top:12px;">${esc(t('wa_foot'))}</p>`;
+  }
+  body.innerHTML = h;
+  renderWatchSetup();
+}
+function renderWatchSetup() {
+  const h3 = document.getElementById('wa-setup-h'), el = document.getElementById('wa-setup-body');
+  if (!h3 || !el) return;
+  h3.textContent = t('wa_setup_h');
+  const url = `${SUPABASE_URL}/functions/v1/pfmt-watch-add`;
+  el.innerHTML = `<ol class="wa-steps">${t('wa_steps').split('\n').map(x => `<li>${esc(x)}</li>`).join('')}</ol>
+    <div class="wa-fl">${esc(t('wa_url_l'))}</div>
+    <div class="wa-url"><code id="wa-url">${esc(url)}</code><button type="button" class="btn btn-ghost wa-btn" onclick="waCopyUrl()">${lineIcon('copy', 16)}<span>${esc(t('wa_copy_url'))}</span></button></div>
+    <details class="wa-build"><summary>${esc(t('wa_build_h'))}</summary><ol class="wa-steps">${t('wa_build').split('\n').map(x => `<li>${esc(x)}</li>`).join('')}</ol></details>
+    <p class="setting-sub">${esc(t('wa_alert_note'))}</p>
+    <p class="setting-sub"><b>${esc(t('wa_never_share'))}</b></p>`;
+}
+function waOpenForm() {
+  if (waLive().length >= 5) { showToast(t('wa_max'), 'warning'); return; }
+  _wa.form = { device: 'watch', label: waDefaultLabel('watch'), lang: state.language === 'zh' ? 'zh' : 'en', err: '', busy: false };
+  renderWatchPanel();
+  const input = document.getElementById('wa-name'); if (input) input.focus();
+}
+function waPick(field, v) {
+  const f = _wa.form; if (!f) return;
+  if (field === 'device' && f.label.trim() === waDefaultLabel(f.device)) f.label = waDefaultLabel(v);
+  f[field] = v; renderWatchPanel();
+}
+function waCancel() { _wa.form = null; renderWatchPanel(); }
+function waHideKey() { _wa.newKey = null; renderWatchPanel(); }
+async function waSha256(s) {
+  const sum = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
+  return [...new Uint8Array(sum)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+function waNewKey() {
+  const b = crypto.getRandomValues(new Uint8Array(32));
+  return 'pfw_' + btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+async function waMakeKey() {
+  const f = _wa.form; if (!f || f.busy) return;
+  const label = String(f.label || '').trim(), fail = msg => { f.err = msg; f.busy = false; renderWatchPanel(); };
+  if (navigator.onLine === false) return fail(t('wa_offline'));
+  if (label.length < 1 || label.length > 30 || /[\u0000-\u001f\u007f]/.test(label)) return fail(t('wa_label_bad'));
+  // "Added from Telegram" is the Telegram bot's own note: its undo would take such a row (cr-1 NIT 1).
+  if (label.normalize('NFKC').toLowerCase() === 'telegram') return fail(t('wa_label_tg'));
+  if (waLive().some(k => String(k.label).toLowerCase() === label.toLowerCase())) return fail(t('wa_label_used'));
+  if (waLive().length >= 5) return fail(t('wa_max'));
+  f.busy = true; f.err = ''; renderWatchPanel();
+  const key = waNewKey();
+  let error = null;
+  try { ({ error } = await sb.rpc('pfmt_watch_key_add', { p_key_hash: await waSha256(key), p_label: label, p_lang: f.lang, p_device: f.device })); }
+  catch (e) { error = e; }
+  if (error) {
+    const m = String((error && error.message) || error);
+    fail(/PFMT_WATCH_MAX/.test(m) ? t('wa_max') : /PFMT_WATCH_LABEL_USED/.test(m) ? t('wa_label_used') : /PFMT_WATCH_LABEL_RESERVED/.test(m) ? t('wa_label_tg')
+         : tableMissing(error) || error.code === 'PGRST202' ? t('wa_not_ready') : tFill('wa_make_failed', { why: m.slice(0, 120) }));
+    // The answer may be lost after the server saved the key: read the list again, so a key nobody
+    // holds shows up and can be revoked (cr-1 NIT 3).
+    loadWatchKeys();
+    return;
+  }
+  _wa.form = null;
+  _wa.newKey = { key, label, device: f.device };
+  renderWatchPanel();
+  loadWatchKeys();
+}
+async function waCopyText(text, okMsg, el) {
+  try { await navigator.clipboard.writeText(text); showToast(okMsg, 'success'); }
+  catch (e) {
+    if (el) { const r = document.createRange(); r.selectNodeContents(el); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); }
+    showToast(t('wa_copy_select'), 'info');
+  }
+}
+function waCopyKey() { if (_wa.newKey) waCopyText(_wa.newKey.key, t('wa_copied'), document.getElementById('wa-key-v')); }
+function waCopyUrl() { waCopyText(`${SUPABASE_URL}/functions/v1/pfmt-watch-add`, t('wa_url_copied'), document.getElementById('wa-url')); }
+async function waRevoke(id) {
+  const k = _wa.keys.find(x => String(x.id) === String(id));
+  if (!k || !WA_UUID.test(String(id))) return;
+  if (navigator.onLine === false) { showToast(t('wa_offline'), 'warning'); return; }
+  const cancel = document.querySelector('#confirm-modal .confirm-actions .btn-ghost'), was = cancel ? cancel.textContent : '';
+  if (cancel) cancel.textContent = t('wa_keep');
+  const yes = await showConfirm(tFill('wa_revoke_q', { label: k.label }), t('wa_revoke_msg'), t('wa_revoke'), 'btn-coral');
+  if (cancel) cancel.textContent = was;
+  if (!yes) return;
+  try {
+    const { error } = await sb.rpc('pfmt_watch_key_revoke', { p_id: k.id });
+    if (error) throw error;
+    showToast(tFill('wa_revoked', { label: k.label }), 'success');
+  } catch (e) { showToast(tFill('wa_revoke_failed', { why: String((e && e.message) || e).slice(0, 120) }), 'error'); }
+  await loadWatchKeys();
+}
+window.addEventListener('online', () => renderWatchPanel());
+window.addEventListener('offline', () => renderWatchPanel());
+
 function renderTelegramLink() {
   const st = document.getElementById('tg-link-status'), btn = document.getElementById('tg-link-btn'), box = document.getElementById('tg-code');
   if (!st || !btn || !box) return;
@@ -16747,7 +17068,13 @@ function lineIcon(name, size = 19) {
   link:   '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
   camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
   look:   '<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>',
-  download: '<path d="M12 4v11M7 10l5 5 5-5"/><path d="M5 20h14"/>'
+  download: '<path d="M12 4v11M7 10l5 5 5-5"/><path d="M5 20h14"/>',
+  // v2.9 quick add by Shortcut: the row's mark (a watch, a phone, or the Shortcuts layers when the device isn't known)
+  watch: '<rect x="6.5" y="6" width="11" height="12" rx="3.2"/><path d="M9 6l.8-3h4.4l.8 3M9 18l.8 3h4.4l.8-3M12 9.5v3l2 1.2"/>',
+  phone: '<rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18.5h2"/>',
+  shortcut: '<path d="M12 3 3 8l9 5 9-5z"/><path d="m3 13 9 5 9-5"/>',
+  copy: '<rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/>',
+  key: '<circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l3 3"/>'
   };
   return paths[name] ? `<svg class="line-ico" viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${paths[name]}</svg>` : '';
 }
@@ -17408,6 +17735,7 @@ async function _onSNAuthSuccess(session) {
   _setLoginLoading(false);
   renderAll();
   loadTelegramLink();
+  if (typeof loadWatchKeys === 'function') loadWatchKeys();
   // Someone new on this device: their own key, chat and profile in the boxes.
   if (prev !== uid) resetAccountFields();
   _revealAppAfterAuth(state.displayName || state.userEmail);
@@ -17960,6 +18288,7 @@ function fillAIKeyBox() {
 // be seen by, or saved to the account of, the next.
 function resetAccountFields() {
   try { stopTgPoll(); _tgCode = null; _confirmEmail = ''; } catch (e) {}
+  try { resetWatch(); } catch (e) {}
   ['prof-pw-current', 'prof-pw-new', 'prof-pw-confirm', 'applock-pin', 'applock-pin-confirm', 'save-search-name',
    'plan-text', 'plan-amount', 'plan-date'].forEach(id => {
     const el = document.getElementById(id); if (el) el.value = '';

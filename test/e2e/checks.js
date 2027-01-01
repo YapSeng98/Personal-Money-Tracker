@@ -3,7 +3,7 @@
   // stops, for screenshots. Results go into a pre#e2e element as JSON.
   const VIEW = P.get('view') || 'checks';
   setTimeout(async () => {
-    if (VIEW === 'fit' || VIEW === 'fuzz' || VIEW === 'health' || VIEW === 'none' || VIEW === 'fixes' || VIEW === 'fixture' || VIEW === 'calendar') return;
+    if (VIEW === 'fit' || VIEW === 'fuzz' || VIEW === 'health' || VIEW === 'none' || VIEW === 'fixes' || VIEW === 'fixture' || VIEW === 'calendar' || VIEW === 'watch') return;
     if (VIEW === 'review') { document.getElementById('analytics-chart').closest('.panel').scrollIntoView({ block: 'start' }); return; }
     if (VIEW === 'msum') { document.getElementById('monthly-summary').closest('.panel').scrollIntoView({ block: 'start' }); return; }
     if (VIEW === 'msum-open') { toggleMonthDetail('SGD|' + M1); document.getElementById('monthly-summary').closest('.panel').scrollIntoView({ block: 'start' }); return; }
@@ -1887,15 +1887,17 @@
         // Settings in groups
         nav('settings'); await wait(10);
         const visible = () => $$('#view-settings .settings-section').filter(shown).map(s => (s.querySelector('h3') || {}).textContent);
-        ok($$('#view-settings .set-tab').length === 5 && $('#view-settings .set-tab.active').dataset.group === 'account' && visible().length >= 2 && !visible().includes('App Lock'),
-           'design: Settings opens on Account, one group at a time', visible().join(', '));
+        // v2.9: six tabs; Apple Watch & Shortcuts shows only when signed in (the seed is signed out).
+        ok($$('#view-settings .set-tab').length === 6 && $$('#view-settings .set-tab').filter(shown).length === 5 && $('#set-tab-watch').hidden &&
+           $('#view-settings .set-tab.active').dataset.group === 'account' && visible().length >= 2 && !visible().includes('App Lock'),
+           'design: Settings opens on Account, one group at a time (signed out: no Apple Watch tab)', visible().join(', '));
         setSettingsGroup('security');
         ok(visible().includes('App Lock') && visible().includes('Change Password') && !visible().includes('Appearance') && $('#view-settings .set-tab[data-group="security"]').getAttribute('aria-selected') === 'true',
            'design: Security holds the PIN lock and password', visible().join(', '));
         setSettingsGroup('prefs');
         ok(visible().includes('Appearance'), 'design: Preferences holds the theme');
         const all = $$('#view-settings .settings-section').length, seen = new Set();
-        ['account', 'prefs', 'alerts', 'data', 'security'].forEach(g => { setSettingsGroup(g); $$('#view-settings .settings-section').filter(shown).forEach(s => seen.add(s)); });
+        ['account', 'prefs', 'alerts', 'watch', 'data', 'security'].forEach(g => { setSettingsGroup(g); $$('#view-settings .settings-section').filter(shown).forEach(s => seen.add(s)); });
         ok(seen.size === all, 'design: every settings section is under one of the tabs', `${seen.size} of ${all}`);
         setSettingsGroup('account');
         // The balance card: no "— · —" for a currency with nothing in or out.

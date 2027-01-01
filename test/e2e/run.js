@@ -40,6 +40,11 @@
  *       Any mode takes --now=2027-01-01T00:01 to run every page as if the phone's
  *                                         clock read that Singapore time (it still ticks);
  *                                         the calendar runs keep their own fixed clock
+ *       node test/e2e/run.js --watch [--rev=REV]
+ *                                         (watch.js: Settings › Apple Watch & Shortcuts and the ⌚ mark on
+ *                                          rows, signed in on the fake server, at 1366, 390 and 320, EN and
+ *                                          中文, all 8 looks; --rev=beea813 runs them on the app before v2.9)
+ *       node test/e2e/run.js --watch-shots DIR (screenshots of that tab and the marked rows, 390 and 1366)
  *       node test/e2e/run.js --pdf DIR [--backup ~/PFMT_Backups/<date> --user <id prefix>]
  *                                         (the monthly statement saved as PDF, as Print → Save as PDF
  *                                          makes it; with --backup, every month of a real book,
@@ -138,7 +143,7 @@ function buildPage(dir, backup, user, { rev, fixture } = {}) {
   const cdn = page.match(/<script src="https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js[^"]*"[^>]*><\/script>/);
   if (!cdn) throw new Error('could not find the supabase-js <script> tag in index.html');
   page = replaceOnce(page, cdn[0], `<script>${read('fake-supabase.js')}</script>`, 'supabase-js tag');
-  page = replaceOnce(page, '  startApp();\n})();', `${seedSource(backup, user)}\n${read('checks.js')}\n${read('fit.js')}\n${read('fuzz.js')}\n${fixtureScript()}\n${read('fixes.js')}\n${read('calendar.js')}\n})();`, 'startApp() call in init');
+  page = replaceOnce(page, '  startApp();\n})();', `${seedSource(backup, user)}\n${read('checks.js')}\n${read('fit.js')}\n${read('fuzz.js')}\n${fixtureScript()}\n${read('fixes.js')}\n${read('calendar.js')}\n${read('watch.js')}\n})();`, 'startApp() call in init');
   // Screenshots should show the finished state, not a modal's fade-in.
   page = page.replace('</style>', '.modal{animation:none!important}</style>');
   const file = path.join(dir, 'app.html');
@@ -734,6 +739,45 @@ async function calShots(dt, url, out) {
   console.log(`${shots.length} calendar screenshots saved to ${out}`);
 }
 
+// ── Apple Watch & Shortcuts (watch.js; --watch) ──────────────────────────────
+// Real time, the Mac's own time zone; the fake server answers everything.
+const WA_RUNS = [
+  { name: 'watch tab, laptop (1366px, Nebula)', q: '&theme=nebula', size: LAPTOP },
+  { name: 'watch tab, phone (390px, Aurora)', q: '&theme=aurora', size: P390, touch: true },
+  { name: 'watch tab, phone (390px, Ledger dark, 中文)', q: '&theme=dark&lang=zh', size: P390, touch: true },
+  { name: 'watch tab, small phone (320px, Command Center)', q: '&theme=command', size: P320, touch: true },
+  { name: 'watch tab, laptop (1366px, Pro light, 中文)', q: '&theme=pro-light&lang=zh', size: LAPTOP },
+  ...['auto', 'light', 'pro'].map(l => ({ name: `watch tab, phone (390px, ${l})`, q: `&theme=${l}`, size: P390, touch: true })),
+];
+const waSetup = ({ touch = false } = {}) => async (dt, sessionId) => {
+  if (touch) await dt.sendWithin(30000, 'Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 }, sessionId);
+};
+async function waShots(dt, url, out) {
+  fs.mkdirSync(out, { recursive: true });
+  const shots = [];
+  for (const [w, size] of [['390', { width: 390, height: 1500, mobile: true }], ['1366', { width: 1366, height: 1300, mobile: false }]])
+    for (const [look, lang] of [['dark', ''], ['light', ''], ['dark', 'zh']])
+      for (const st of ['empty', 'list', 'form', 'key', 'revoke', 'rows']) shots.push([`${st}-${w}-${look}${lang ? '-' + lang : ''}`, `&theme=${look}${lang ? '&lang=' + lang : ''}&shot=${st}`, size]);
+  let bad = 0;
+  for (const [name, q, size] of shots) {
+    const page = await openPage(dt, `${url}?view=watch${q}`, size, sid => waSetup({ touch: size.mobile })(dt, sid));
+    const ready = await pageUntil(page, 'window.__waReady === true', 20000);
+    // The look fades in: shoot once the colours stop changing.
+    let last = '', same = 0;
+    for (const end = Date.now() + 6000; Date.now() < end && same < 3;) {
+      const now = await page.evaluate("getComputedStyle(document.documentElement).backgroundColor + '|' + getComputedStyle(document.querySelector('.panel, .settings-section')).backgroundColor");
+      same = now === last ? same + 1 : 0; last = now;
+      await sleep(100);
+    }
+    const { data } = await dt.send('Page.captureScreenshot', { format: 'png' }, page.sessionId);
+    fs.writeFileSync(path.join(out, name + '.png'), Buffer.from(data, 'base64'));
+    if (!ready || page.errors.length) { bad++; console.log(`  ✗ ${name}: ${ready ? '' : 'not ready; '}${page.errors.join(' | ').slice(0, 300)}`); }
+    await dt.send('Target.closeTarget', { targetId: page.targetId });
+  }
+  console.log(`${shots.length} watch screenshots saved to ${out}; ${bad} with a page error or not ready`);
+  return bad;
+}
+
 async function main() {
   if (typeof WebSocket === 'undefined') { console.error('Node 22 or newer is needed (built-in WebSocket).'); process.exit(1); }
   const chrome = findChrome();
@@ -812,6 +856,28 @@ async function main() {
     try { await calShots(browser.dt, url, path.resolve(argOf('--cal-shots') || 'calendar-shots')); }
     finally { browser.stop(); fs.rmSync(dir, { recursive: true, force: true }); }
     return;
+  }
+  if (process.argv.includes('--watch-shots')) {
+    let bad = 0;
+    try { bad = await waShots(browser.dt, url, path.resolve(argOf('--watch-shots') || 'watch-shots')); }
+    finally { browser.stop(); fs.rmSync(dir, { recursive: true, force: true }); }
+    process.exit(bad ? 1 : 0);
+  }
+  if (process.argv.includes('--watch')) {
+    let failed = 0;
+    try {
+      for (const run of WA_RUNS) {
+        const { results, errors, retried } = await checked(`${url}?view=watch${run.q}`, run.size, 120000, waSetup({ touch: run.touch }));
+        if (retried) console.log(`  (${run.name}: the browser froze; ran again in a fresh one)`);
+        const bad = results.filter(r => !r.ok);
+        failed += bad.length + errors.length;
+        console.log(`${bad.length || errors.length ? 'FAIL' : 'PASS'} ${run.name}: ${results.length - bad.length} checks passed, ${bad.length} failed, ${errors.length} page errors`);
+        bad.forEach(r => console.log(`  ✗ ${r.name}${r.detail ? ' — ' + r.detail.slice(0, 400) : ''}`));
+        errors.forEach(e => console.log(`  ✗ page error: ${e.slice(0, 300)}`));
+      }
+    } finally { browser.stop(); fs.rmSync(dir, { recursive: true, force: true }); }
+    console.log(`\n${failed ? 'FAIL' : 'PASS'} — Apple Watch & Shortcuts${rev ? ` (app at ${rev})` : ''}${failed ? `: ${failed} problem${failed > 1 ? 's' : ''}` : ''}`);
+    process.exit(failed ? 1 : 0);
   }
   if (process.argv.includes('--calendar')) {
     // The month calendar: CAL-01 to CAL-11 at 1366, 390, 360 and 320, EN and

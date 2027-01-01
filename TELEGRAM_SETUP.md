@@ -210,18 +210,25 @@ Function logs are at
 ## Quick add from Telegram (optional)
 
 Message your bot and the transaction is added to your book, dated today. The
-account is the one you name after the amount, or the one you used before for
-the same thing, and the category is the one you used before.
+account is the one you name after the amount, or else the one you used before
+for the same thing. The category is a category name you say after the amount,
+or else the one you used before for the same thing, or else Other.
 
-The bot works as described here once `pfmt-telegram` has been deployed from
-this version (see "If you ever need to redeploy the function" below). Until
-then it keeps the behaviour of the version you last deployed.
+Telegram and the Apple Watch or iPhone Shortcut (v2.9) read a message the same
+way (`supabase/functions/_shared/quick-add.js`). The bot works as described here
+once `pfmt-telegram` has been deployed from this version (see "If you ever need
+to redeploy the functions" below). Until then it keeps the behaviour of the
+version you last deployed.
 
 | You send | What is added |
 |---|---|
 | `lunch 12.50` | An expense of S$12.50 |
+| `5.80` | An expense of S$5.80 named Expense, in Other, as before. Add a word next time (`coffee 5.80`) so it gets a name and a category |
 | `grab 18.40 maybank` | An expense from Maybank, in Maybank's currency (an account named after the amount) |
+| `grab 12.40 transport` | An expense of S$12.40 in Transport. A word after the amount that is one of your category names sets the category. Your category names are the app's list plus any you used in the last 180 days. Say the whole name (`food & drink`), or its first word when only one category starts with it (`food`). If the word matches one of your account names, even in part, it picks the account instead |
+| `咖啡五块八` or `咖啡5.8元` | An expense of S$5.80. Amounts said in 中文 are read: 五块八 5.80, 三块五毛五 3.55, 十块零五 10.05, 八毛五 0.85, 一百二块 120, 五块钱咖啡 5. 新币 or 新元 mean S$, 马币 or 令吉 RM, 美元 or 美金 US$, 澳元 or 澳币 A$. Words that are no amount stay words: `一块蛋糕 5` is S$5, and 三点一刻 is a time. A 中文 amount next to another number (`咖啡五块八 5`) makes the bot ask which one, and nothing is added |
 | `RM25 nasi lemak` or `lunch 25 usd` | An expense in that currency, from an account in that currency. With no account in it, nothing is added and the bot says so |
+| `ramen 1000 yen` or `拉面1000日元` | Nothing. PFMT keeps only S$, RM, US$, A$ and USDT, so the bot replies "No JPY account. Nothing was added." A 中文 currency word (日元, 人民币, 港币, 欧元, 英镑, 泰铢, 台币, 韩元) is refused anywhere in the message, and so are € and £. An English code (yen, JPY, RMB, HKD, EUR, GBP, THB, TWD, KRW) is refused only when it touches the amount: right after it (`1000 yen`, `1000jpy`), joined before it (`JPY1000`), right before it at the start (`yen 1000 ramen`), or in capitals right before it (`ramen JPY 1000`). Everyday words log as before: `CNY dinner 120` (Chinese New Year) and `lunch with yen 12` are S$ expenses |
 | `salary 4000`, `bonus 2000 dbs` or `dbs dividend 120` | Income. Salary, bonus, wages, allowance, commission and interest mean income when they are the whole description; dividend and payroll mean income anywhere, unless a cost word such as tax, fee or software is there too. `maid salary 750`, `pay rent 1500`, `card interest 25` and `dividend tax 30` stay expenses |
 | `+4000` or `income 4000 salary` | Income of S$4,000.00. A `+` or `income` at the start always means money in |
 | `got 46 from alex` | A payback, if Alex owes you at least about that much (the amount is at most 1.25 times what Alex owes). It is booked in the currency Alex owes and comes off what Alex owes in Owed to you. Otherwise it is income |
@@ -254,9 +261,11 @@ If it fits neither, it is income. Open claims in two currencies work the same
 way, except that a reimbursement is never income: the bot asks instead.
 
 Send `undo` to remove the last one added from Telegram, or `help` for the
-examples. With two numbers, the one with decimals or a currency mark is the
-amount (`2 coffees 9.80` is S$9.80). When neither stands out, as in `lunch 12 15`,
-the bot asks which one instead of guessing. A word such as salary or interest
+examples. Commas, a final full stop and full-width digits are fine:
+`Coffee, $5.80.` and `咖啡：５.８` both read as coffee 5.80. With two numbers,
+the one with decimals or a currency mark is the amount (`2 coffees 9.80` is
+S$9.80). When neither stands out, as in `lunch 12 15`, the bot asks which one
+instead of guessing. A word such as salary or interest
 means income only on its own; with other words it is spending. To be sure money
 is counted as in, start with `+` or `income`. A typed `-` always means money
 out: `-4000 salary` is an expense.

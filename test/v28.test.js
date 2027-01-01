@@ -413,7 +413,7 @@ group('Round 4 (1 Jan 2027): QA gate 1, the 中文 words');
 { const zh = (clock, st) => atS(clock, Object.assign({ language: 'zh' }, st)), en = (clock, st) => atS(clock, st);
   check('MUST-1: the Telegram budget row is 「预算阈值提醒」, never 「预算提醒」 (B-17); English unchanged', () => {
     const T = en('2026-12-23T10:00:00+08:00', { transactions: [] }).TRANSLATIONS; return [T.zh.notify_budget_label, T.en.notify_budget_label]; }, ['预算阈值提醒', 'Budget threshold alerts']);
-  check('What\'s new v2.8 is dated 1 Jan 2027, the push day', () => /\nconst WHATS_NEW = \[\n  \{ v: '2\.8', date: '2027-01-01',/.test(HTML), true);
+  check('What\'s new v2.8 is dated 1 Jan 2027, the push day', () => /\nconst WHATS_NEW = \[\n[\s\S]*?\n  \{ v: '2\.8', date: '2027-01-01',/.test(HTML), true);
   const st = { transactions: bookC(), accounts: accC, budgets: budC, filterMonth: '2026-12' };
   check('Budgets\' note: 「 · 整月，含已排定 S$120.00」 with a Chinese comma; English " · whole month, incl. S$120.00 scheduled"', () =>
     [zh('2026-12-23T10:00:00+08:00', st).budgetSchedNote('SGD'), en('2026-12-23T10:00:00+08:00', st).budgetSchedNote('SGD')], [' · 整月，含已排定 S$120.00', ' · whole month, incl. S$120.00 scheduled']);

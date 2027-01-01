@@ -499,6 +499,32 @@ line says how much of its total is booked for later this month, for example
 The figures in an alert are the same ones on the budget card, rollover included —
 an alert can never tell you something the app itself disagrees with.
 
+### Quick add from Apple Watch or iPhone
+
+Say what you spent on your wrist and PFMT logs it, the same way as a Telegram message. It works through an Apple Shortcut you build once on your iPhone; it then runs on the watch too.
+
+**Set up (once, about 15 minutes):**
+1. In PFMT, open **Settings → Apple Watch & Shortcuts → Add a device key**. Pick **Apple Watch** (or **iPhone**), keep or change the name, pick the reply language, and tap **Make key**.
+2. The key shows **once**. Tap **Copy key** and paste it into the shortcut right away. Lost it? Revoke that device and add a new key.
+3. On your iPhone, build the **PFMT** shortcut: the steps are under **How to set up → Build the shortcut, step by step** on the same Settings tab, with the address to paste (**Copy address**).
+4. In the shortcut's details, turn on **Show on Apple Watch**. Then on the watch face: **Edit → Complications → Shortcuts → PFMT**. On an iPhone you can also use the Action button or Back Tap.
+
+**Using it:** tap the complication (or say "Hey Siri, PFMT"), then say or type what and how much: `coffee 5.80`, `RM25 nasi lemak`, `salary 3000`, `got 46 from alex`, `taxi claim 18.40`. Chinese amounts work too: `咖啡五块八` (5.80), `午餐十二块五` (12.50), `面包三块五毛五分` (3.55), `糖五块零八` (5.08), `停车八毛` (0.80), `房租一千二百块` (1,200), `咖啡5.8元`. PFMT keeps S$, RM, US$, A$ and USDT only, so an amount in another currency (`拉面1000日元`, `ramen 1000 yen`, `港币200`) is not logged.
+
+The watch shows **Logged S$5.80 / Coffee / Food & Drink** with **Done** and **Undo (until 10:11)**: you can take it back for 2 minutes. If something is unclear, nothing is logged and the card says why, for example **No amount in "coffee". Try: coffee 5.80**.
+
+PFMT asks first in two cases: the same thing again within 60 seconds (**Log again?**), and an amount far above your usual for that item (**Log S$580.00?**, in case "five eighty" was heard as 580). It never shows your usual amount, a balance or any other row. Someone holding your unlocked watch or phone still could, by trying many amounts, guess your usual spend on an item, or whether a person owes you and roughly how much; each try counts toward the key's limits and shows under **last used** in Settings.
+
+The row appears in PFMT the next time it syncs, noted **"Added from Apple Watch"** (the key's name), with a small watch mark (a phone mark for an iPhone key). It is an ordinary row and counts like any other.
+
+**Words after the amount:** an account name picks the account (`grab 18.40 maybank`); a category name picks the category (`grab 12.40 transport`). A bare amount (`5.80`) logs as Expense · Other; fix the category later in PFMT.
+
+**If you see Apple's alert** (for example "The Internet connection appears to be offline"), check PFMT or try again: PFMT asks before logging the same thing twice.
+
+**Lost your watch or phone?** In PFMT on any signed-in device: **Settings → Apple Watch & Shortcuts → Revoke** (停用) that device. Its shortcut stops at once; rows it logged stay. The shortcut is copied by iCloud to every device signed in to your Apple Account with Shortcuts' iCloud Sync on, so if your iPhone, iPad or Mac is lost, revoke every key, not only one. To keep the key off an iPad or Mac, turn off iCloud Sync for Shortcuts on that device. **Never share the shortcut:** it holds your key.
+
+These changes also apply to Telegram quick add: Chinese amounts, a stray comma or full stop, and a category word after the amount now log as described above.
+
 ---
 
 ## 8. Savings Goals

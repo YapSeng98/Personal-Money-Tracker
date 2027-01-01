@@ -39,7 +39,7 @@ from a single HTML file hosted on GitHub Pages.
 | Frontend | Vanilla JS + HTML5 + CSS3, one file, no build step |
 | Backend | Supabase — Postgres with Row Level Security |
 | Auth | Supabase Auth (email + password, confirm by email, Forgot password), JWT sessions; Cloudflare Turnstile is built in but off until the owner switches it on |
-| Server logic | Two Supabase Edge Functions (Deno): `pfmt-notify` (alerts) and `pfmt-telegram` (quick add, Link Telegram) |
+| Server logic | Three Supabase Edge Functions (Deno): `pfmt-notify` (alerts), `pfmt-telegram` (quick add, Link Telegram) and `pfmt-watch-add` (quick add from an Apple Watch or iPhone Shortcut, v2.9) |
 | Scheduling | `pg_cron` + `pg_net`, one morning job (migration 010: written, not run yet) |
 | Local cache | Browser `localStorage` (`pfmt_state_v2`) |
 | Notifications | Telegram Bot API |
@@ -160,11 +160,17 @@ the rules live in a marked block in `index.html`:
 ```
 
 `index.html` is the source. `node tools/sync-shared-rules.js` copies the block
-verbatim into `supabase/functions/_shared/shared-money-rules.js`, which both
-Edge Functions (pfmt-notify and pfmt-telegram) import, and
+verbatim into `supabase/functions/_shared/shared-money-rules.js`, which the
+Edge Functions (pfmt-notify, pfmt-telegram and pfmt-watch-add) import, and
 `test/bills-and-alerts.test.js` compares the two character for character and
 fails if anyone forgot. **Never edit the generated copy.** After any change to
-the block, redeploy both functions from the same commit.
+the block, redeploy every function from the same commit.
+
+Quick add has one reading for Telegram and the watch: `supabase/functions/_shared/quick-add.js`
+(the message parser, the spoken-text clean-up and 中文 amounts, the shared
+decision, the "far above your usual" rule and the reads). It is hand-written,
+not generated; `pfmt-telegram/parse.js` re-exports its parser. After a change
+there, redeploy pfmt-telegram and pfmt-watch-add together.
 
 ---
 
@@ -628,10 +634,15 @@ wrong — not that a test is stale.
 | `batch3.test.js` | 109 | Batch 3 (v2.4): the AI switch, sample data, signing out with several people on one device, storage failure, notes sync, repeats, receipts |
 | `batchm.test.js` | 88 | Batch M (v2.5): limit messages, the robot check on all six password calls, 8 characters, confirm email, Forgot password, Link Telegram |
 | `pfmt-telegram.test.mjs` | 217 | quick add from Telegram under a stubbed Deno: reading a message, the webhook secret, linking by code, undo, daily limits |
+| `quick-add.test.mjs` | 267 | the quick add shared by Telegram and the watch: 中文 amounts and the spoken-text clean-up (29,706 seeded spoken forms read to the cent), everyday 中文 that is no amount (一块蛋糕, 一块儿, 三点一刻, 3个人), other currencies refused, Telegram's own test messages unchanged, "far above your usual", every refusal and note, the two owner switches, the reads by user_id, and 1,000 seeded messages that must give the same row from both functions |
+| `telegram-old-vs-new.test.mjs` | 85 | the Telegram bot as live (v2.8, frozen in `test/fixtures/telegram-v2.8/`) against today's, on a table of everyday phrases and 1,500 seeded messages: every difference must be an intended one (the 中文 amounts, end marks and commas, currency words, owner Q1, other currencies, two amounts, the tie order), and a message v2.8 logs is never logged with another amount (`SEED=n` replays a run) |
+| `pfmt-watch-add.test.mjs` | 374 | quick add from an Apple Watch or iPhone Shortcut under a stubbed Deno: every card in EN and 中文 (no stored name, item text or partly-named account on any card), the questions, undo, revoke, limits, faults, codes-only logs; each scenario on a stand-in and on migration 021 itself in PGlite (the team Mac's copy; CI runs the stand-in) |
 
 Counts are from `node test/run-all.js` on 9 Dec 2026, on the working copy (v2.5
 plus the function code that goes live with migration 012; the function tests
-committed in v2.5 give pfmt-notify 68 and pfmt-telegram 184).
+committed in v2.5 give pfmt-notify 68 and pfmt-telegram 184). The quick-add,
+telegram-old-vs-new and pfmt-watch-add counts are from QA's gate of v2.9
+(f85b242) on 1 Jan 2027.
 
 **Old books still load the same.** `node test/e2e/run.js --fixes=all` is the
 old-data gate run before every push: it loads books saved by earlier versions
@@ -762,9 +773,12 @@ functions are redeployed, and 010 after.
 
 ### The Edge Function
 
-Two: `pfmt-notify` (alerts) and `pfmt-telegram` (quick add). See
-[TELEGRAM_SETUP.md § redeploy](TELEGRAM_SETUP.md#if-you-ever-need-to-redeploy-the-functions).
-Remember `--no-verify-jwt` for both, and run `node tools/sync-shared-rules.js` first.
+Three: `pfmt-notify` (alerts), `pfmt-telegram` (quick add) and `pfmt-watch-add`
+(quick add by Apple Shortcut; needs migration 021, and its key in the request body is
+the credential). See
+[TELEGRAM_SETUP.md § redeploy](TELEGRAM_SETUP.md#if-you-ever-need-to-redeploy-the-functions)
+for the first two, and `.claude/team/review/watch-add/design.md` §11 for the watch.
+Remember `--no-verify-jwt` for all three, and run `node tools/sync-shared-rules.js` first.
 
 ### Before pushing anything
 
